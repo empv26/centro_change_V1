@@ -1,0 +1,30 @@
+const {chromium}=require('playwright'),fs=require('fs'),assert=require('assert')
+const fixture=JSON.parse(fs.readFileSync('/qa-fixture.json','utf8'))
+;(async()=>{
+  const browser=await chromium.launch({headless:true,args:['--host-resolver-rules=MAP centrochange.local 127.0.0.1','--no-proxy-server']})
+  const context=await browser.newContext({viewport:{width:1440,height:1000},locale:'it-IT'}),page=await context.newPage(),errors=[],checks=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  try{
+    async function login(role){await context.clearCookies();await page.goto(process.env.CC_BASE_URL+'/login?redirect-to=/validazione');await page.locator('#login_email').fill(fixture.users[role].name);await page.locator('#login_password').fill(fixture.users[role].password);await page.locator('.form-login .btn-login').click();await page.waitForURL('**/validazione');await page.getByRole('heading',{name:'Guida alla validazione',exact:true}).waitFor()}
+    await context.clearCookies()
+    await page.goto(process.env.CC_BASE_URL+'/primo_incontro')
+    await page.getByRole('radio',{name:/Primo Incontro in Sede/}).check()
+    await page.getByRole('button',{name:'Continua'}).click()
+    await page.getByRole('radio',{name:/Marco/}).check()
+    await page.getByRole('button',{name:'Continua'}).click()
+    await page.getByRole('button',{name:'Cerca disponibilità'}).click()
+    await page.getByRole('radio',{name:/\d\d:\d\d/}).first().waitFor()
+    await page.screenshot({path:'/qa-results/confirmation-public-form.png',fullPage:true})
+    checks.push('free public booking form loads real slots; synthetic backend acceptance separately validates writes and rollback')
+    await login('m')
+    await page.goto(process.env.CC_BASE_URL+'/centrochange')
+    await page.getByRole('button',{name:'Notifiche',exact:true}).click()
+    await page.getByRole('heading',{name:'Conferme primo incontro',exact:true}).waitFor()
+    checks.push('management confirmation administration visible')
+    await login('f')
+    assert.strictEqual(await page.evaluate(async()=> (await fetch('/api/method/centrochange_core.operations.booking_confirmation.records?'+new URLSearchParams({center:'CC-HTTP-UAT0000001 A'}))).status),403)
+    checks.push('Finance confirmation API denied')
+    assert.deepStrictEqual(errors,[])
+    console.log(JSON.stringify({status:'PASS',checks,errors}))
+  }finally{await browser.close()}
+})().catch(e=>{console.error(e.message);process.exit(1)})

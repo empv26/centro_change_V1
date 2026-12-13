@@ -1,0 +1,8 @@
+{
+  "sop_id": "EMPV-AI-SOFTWARE-FACTORY",
+  "sop_version": "1.1",
+  "project_id": "CENTROCHANGE-HC-0005",
+  "handoff_ref": "github:2008hitch-afk/hitch-client-discovery/clients/HC-0005/CLIENT-CONTEXT-MANIFEST.yaml",
+  "notice": "Baseline V1. Il registro raccoglie i nuovi mandati. Requisiti e prove trasferite sono indicizzati in docs/STATUS.md e docs/qa/FUNCTIONAL-COVERAGE-DETAIL.csv.",
+  "goals": []
+}

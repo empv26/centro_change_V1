@@ -1,0 +1,37 @@
+{
+ "doctype": "DocType",
+ "name": "CC Branch Opening",
+ "module": "Centro Change Core",
+ "engine": "InnoDB",
+ "istable": 1,
+ "fields": [
+  {
+   "fieldname": "weekday_index",
+   "fieldtype": "Select",
+   "label": "Day of week",
+   "in_list_view": 1,
+   "reqd": 1,
+   "options": "0\n1\n2\n3\n4\n5\n6"
+  },
+  {
+   "fieldname": "start_time",
+   "fieldtype": "Time",
+   "label": "From",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_time",
+   "fieldtype": "Time",
+   "label": "Until",
+   "in_list_view": 1,
+   "reqd": 1
+  }
+ ],
+ "field_order": [
+  "weekday_index",
+  "start_time",
+  "end_time"
+ ],
+ "permissions": []
+}

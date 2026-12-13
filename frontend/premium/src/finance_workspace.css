@@ -1,0 +1,80 @@
+.finance-workspace, .finance-workspace [role=tabpanel] { min-width: 0; max-width: 100%; }
+.finance-workspace .finance-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .125rem; overflow: visible; }
+.finance-workspace .finance-tabs button { white-space: normal; word-break: normal; overflow-wrap: anywhere; width: 100%; min-width: 0; height: auto; min-height: 2.5rem; padding: .5rem .35rem; }
+.finance-workspace .finance-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .8rem 1rem; align-items: end; }
+.finance-report-body { display: grid; gap: 1.15rem; min-width: 0; }
+.finance-report-body > h3, .finance-report-body > .scope-note { margin: 0; }
+.finance-definitions { border-block: 1px solid var(--border, #dce5ef); padding-block: .7rem; }
+.finance-definitions summary { cursor: pointer; font-weight: 600; }
+.finance-definitions p { max-width: 78ch; }
+.finance-line { display: block; font-size: .85em; font-weight: normal; }
+.finance-settings { padding: clamp(1rem, 2vw, 1.5rem); }
+.finance-settings > .section-head { padding: 0; margin-bottom: .8rem; }
+.finance-catalog { list-style: none; padding: 0; margin: .5rem 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .4rem 1.2rem; }
+.finance-catalog li { min-width: 0; display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding-block: .55rem; border-bottom: 1px solid var(--border, #dce5ef); }
+.finance-catalog .button { flex: 0 0 auto; min-height: 2.25rem; }
+.finance-settings:first-child .finance-catalog { max-width: 35rem; }
+.finance-settings form { max-width: 55rem; }
+.finance-workspace [role=tabpanel] > section + section { margin-top: 1rem; }
+@media (min-width: 1200px) { .finance-workspace .finance-tabs { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .finance-workspace .finance-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Patient selection and its ledger are adjacent panels, including in the patient drawer. */
+.finance-sections, .finance-directory { display: grid; gap: 1.15rem; }
+.finance-sections > .panel { margin-bottom: 0; }
+.finance-picker { display: grid; gap: .75rem; }
+.finance-picker .field, .finance-directory > .field { width: min(100%, 33rem); margin: 0; }
+.finance-panel .scope-note, .finance-picker > h2, .finance-directory h2, .finance-directory h3 { margin: 0; }
+.finance-settings > .scope-note { margin: .35rem 0 1rem; }
+.finance-directory-group { min-width: 0; display: grid; gap: .75rem; padding-top: 1rem; border-top: 1px solid var(--border, #dce5ef); }
+.finance-intake { display: grid; gap: 1rem; }
+.finance-intake > .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; }
+.finance-intake > .section-head h2, .finance-search-form .field { margin: 0; }
+.finance-search-form { display: flex; align-items: end; gap: .625rem; max-width: 36rem; }
+.finance-search-form .field { min-width: 0; flex: 1; }
+.finance-search-form .button { flex: 0 0 auto; align-self: end; height: 2.5rem; min-height: 2.5rem; }
+.finance-search-form input { height: 2.5rem; }
+.finance-panel .link-button { display: inline-block; font: inherit; color: #1b639a; background: transparent; padding: .2rem 0; border: 0; text-align: start; text-decoration: underline; text-underline-offset: .15em; cursor: pointer; }
+.finance-party-kind, .billing-table td small { display: block; margin-top: .2rem; color: var(--muted, #52667b); font-size: .82rem; }
+.finance-setup-note { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--border, #dce5ef); border-radius: .65rem; }
+.finance-intake-form { display: grid; gap: 1rem; }
+.finance-intake-form .field { margin: 0; }
+.finance-intake-form > .button { justify-self: start; }
+.finance-invoice-line { display: grid; gap: .75rem; min-width: 0; margin: 0; padding: 1rem; border: 1px solid var(--border, #dce5ef); border-radius: .65rem; }
+.finance-invoice-line legend { padding-inline: .4rem; font-size: .925rem; font-weight: 600; }
+.finance-invoice-line .field:last-child { margin-bottom: 0; }
+.finance-setup-note h4, .finance-setup-note p { margin: 0 0 .55rem; }
+.billing-workspace { padding: var(--panel-inset, 1.25rem); display: grid; gap: 1.15rem; min-width: 0; }
+.billing-workspace h3, .billing-workspace h4, .billing-workspace p { margin: 0; }
+.billing-workspace h4 { font-size: 1rem; }
+.billing-overview { display: flex; flex-wrap: wrap; gap: .9rem 1.5rem; align-items: center; justify-content: space-between; }
+.billing-overview h3 { font-size: 1.15rem; }
+.billing-overview p { margin-top: .4rem; color: var(--muted, #52667b); }
+.billing-balance { display: grid; gap: .12rem; min-width: 10rem; border-inline-start: 3px solid var(--blue, #1675bb); padding-inline-start: .85rem; }
+.billing-balance span, .billing-balance small { color: var(--muted, #52667b); }
+.billing-balance strong { font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.billing-section { display: grid; gap: .8rem; min-width: 0; border-top: 1px solid var(--border, #dce5ef); padding-top: 1.15rem; }
+.billing-section > .scope-note, .finance-settings > .scope-note, .finance-directory-group > .scope-note, .finance-picker > .scope-note { padding: 0; font-size: .875rem; line-height: 1.5; }
+.billing-notice p { line-height: 1.5; }
+.billing-section > .field { max-width: 33rem; }
+.billing-table { max-width: 100%; }
+.billing-table td:nth-last-child(-n+5) { font-variant-numeric: tabular-nums; }
+.billing-table input[type=number] { width: 6rem; }
+.billing-action, .billing-notice { display: grid; gap: .65rem; border-radius: .65rem; padding: 1rem; background: var(--canvas, #f5f8fc); }
+.billing-notice, .billing-confirmation { border-inline-start: 3px solid var(--blue, #1675bb); }
+.billing-action .field { margin: 0; }
+.billing-action .form-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr)); align-items: start; }
+.billing-action .form-actions, .billing-receipt .form-actions { justify-content: start; margin: .2rem 0 0; }
+.billing-action > .field { width: min(100%,44rem); }
+.billing-receipt { border: 1px solid var(--border, #dce5ef); border-radius: .6rem; }
+.billing-receipt summary { padding: .7rem .85rem; }
+.billing-receipt .disclosure-label { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem .8rem; }
+.billing-receipt .disclosure-content { display: grid; gap: .6rem; padding: 0 .85rem .85rem; }
+.billing-receipt .disclosure-content ul { margin: 0; padding-inline-start: 1.2rem; }
+.billing-invoices { display: grid; gap: .5rem; padding: 0; margin: 0; list-style: none; }
+.billing-confirmation { padding: .6rem .85rem; }
+@media (max-width: 600px) {
+  .billing-overview { align-items: start; }
+  .billing-workspace { padding: 1rem; }
+  .billing-action { padding: .8rem; }
+}

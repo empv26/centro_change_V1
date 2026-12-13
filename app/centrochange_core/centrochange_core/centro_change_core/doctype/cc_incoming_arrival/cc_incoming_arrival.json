@@ -1,0 +1,49 @@
+{
+ "doctype": "DocType",
+ "name": "CC Incoming Arrival",
+ "module": "Centro Change Core",
+ "custom": 0,
+ "istable": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "channel",
+  "message_reference",
+  "payload_digest",
+  "original_name",
+  "private_file"
+ ],
+ "fields": [
+  {
+   "fieldname": "channel",
+   "label": "Canale",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "message_reference",
+   "label": "Riferimento messaggio",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payload_digest",
+   "label": "Impronta del documento",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_name",
+   "label": "Nome del documento",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "private_file",
+   "label": "Originale privato",
+   "fieldtype": "Link",
+   "options": "File",
+   "read_only": 1
+  }
+ ],
+ "permissions": []
+}

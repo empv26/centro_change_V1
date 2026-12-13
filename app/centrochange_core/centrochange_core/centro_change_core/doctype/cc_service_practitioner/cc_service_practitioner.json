@@ -1,0 +1,21 @@
+{
+ "doctype": "DocType",
+ "name": "CC Service Practitioner",
+ "module": "Centro Change Core",
+ "engine": "InnoDB",
+ "istable": 1,
+ "fields": [
+  {
+   "fieldname": "practitioner",
+   "fieldtype": "Link",
+   "label": "Practitioner",
+   "in_list_view": 1,
+   "reqd": 1,
+   "options": "Healthcare Practitioner"
+  }
+ ],
+ "field_order": [
+  "practitioner"
+ ],
+ "permissions": []
+}

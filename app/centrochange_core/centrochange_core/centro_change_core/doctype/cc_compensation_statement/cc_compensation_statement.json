@@ -1,0 +1,103 @@
+{
+ "doctype": "DocType",
+ "name": "CC Compensation Statement",
+ "module": "Centro Change Core",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "fields": [
+  {
+   "fieldname": "center",
+   "label": "Center",
+   "fieldtype": "Link",
+   "options": "Branch",
+   "reqd": 1
+  },
+  {
+   "fieldname": "practitioner",
+   "label": "Practitioner",
+   "fieldtype": "Link",
+   "options": "Healthcare Practitioner",
+   "reqd": 1
+  },
+  {
+   "fieldname": "supplier",
+   "label": "Supplier",
+   "fieldtype": "Link",
+   "options": "Supplier"
+  },
+  {
+   "fieldname": "posting_date",
+   "label": "Posting Date",
+   "fieldtype": "Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "action",
+   "label": "Action",
+   "fieldtype": "Select",
+   "options": "Authorize\nDefer",
+   "reqd": 1
+  },
+  {
+   "fieldname": "total",
+   "label": "Total",
+   "fieldtype": "Currency"
+  },
+  {
+   "fieldname": "lines",
+   "label": "Lines",
+   "fieldtype": "Table",
+   "options": "CC Compensation Statement Line",
+   "reqd": 1
+  },
+  {
+   "fieldname": "request_key",
+   "label": "Request Key",
+   "fieldtype": "Data",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "request_hash",
+   "label": "Request Hash",
+   "fieldtype": "Data",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reason",
+   "label": "Reason",
+   "fieldtype": "Small Text",
+   "reqd": 1
+  },
+  {
+   "fieldname": "recorded_by",
+   "label": "Recorded By",
+   "fieldtype": "Link",
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "published_at",
+   "label": "Published At",
+   "fieldtype": "Datetime"
+  }
+ ],
+ "field_order": [
+  "center",
+  "practitioner",
+  "supplier",
+  "posting_date",
+  "action",
+  "total",
+  "lines",
+  "request_key",
+  "request_hash",
+  "reason",
+  "recorded_by",
+  "published_at"
+ ],
+ "permissions": [],
+ "actions": [],
+ "links": [],
+ "states": []
+}

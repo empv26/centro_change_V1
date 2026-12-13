@@ -1,0 +1,30 @@
+# Use together with compose.single-stack-full.yaml, only to provision a new stack.
+services:
+  site-init:
+    profiles: [first-install]
+    image: ${CC_SINGLE_FULL_IMAGE:?Pin the verified full image}
+    pull_policy: never
+    restart: "no"
+    # Check for an existing Site before the upstream entrypoint updates sites/assets.
+    entrypoint: ["bash", "/opt/centrochange/install_site.sh"]
+    command: []
+    environment:
+      SITE_NAME: ${SITE_NAME:-centrochange.local}
+      DB_PASSWORD: ${DB_PASSWORD:?Set a private database administrator password}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set a private Frappe Administrator password}
+    volumes:
+      - centrochange-dev-sites:/home/frappe/frappe-bench/sites
+    networks: [centrochange-dev-net]
+    depends_on:
+      db: {condition: service_healthy}
+      redis-cache: {condition: service_healthy}
+      redis-queue: {condition: service_healthy}
+
+volumes:
+  centrochange-dev-sites: {external: false}
+  centrochange-dev-db-data: {external: false}
+  centrochange-dev-redis-cache-data: {external: false}
+  centrochange-dev-redis-queue-data: {external: false}
+
+networks:
+  centrochange-dev-net: {external: false}

@@ -1,0 +1,73 @@
+/* Presentation fixes for pinned Frappe's native login. Authentication stays upstream. */
+body[data-path="login"] {
+  --font-stack: InterVariable, Inter, system-ui, sans-serif;
+  --tblr-font-sans-serif: var(--font-stack);
+  font-family: var(--font-stack);
+  line-height: 1.5;
+}
+body[data-path="login"] :is(button, input, select, textarea) { font-family: inherit; }
+body[data-path="login"] .page-card-head {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  column-gap: .75rem;
+  align-items: center;
+}
+body[data-path="login"] .page-card-head::before {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+body[data-path="login"] .page-card-head .app-logo {
+  display: block;
+  grid-column: 1;
+  grid-row: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+}
+body[data-path="login"] .page-card-head-text {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  margin-top: .75rem;
+}
+body[data-path="login"] .login-error-banner.hidden { display: none !important; }
+body[data-path="login"] .login-error-banner:not(.hidden) {
+  display: flex;
+  align-items: flex-start;
+  gap: .5rem;
+  padding: .75rem;
+  border-radius: .5rem;
+  background: #fff2ef;
+  color: #9f2920;
+}
+body[data-path="login"] .login-error-banner svg {
+  display: block;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+}
+body[data-path="login"] .password-field { position: relative; width: 100%; }
+body[data-path="login"] .password-field input { padding-right: 3rem; }
+body[data-path="login"] .toggle-password {
+  position: absolute;
+  top: 50%;
+  box-sizing: content-box;
+  padding: .5rem;
+  right: .35rem;
+  transform: translateY(-50%);
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: pointer;
+  fill: none;
+  stroke: currentColor;
+}
+body[data-path="login"] .toggle-password:focus-visible {
+  outline: 3px solid var(--tblr-primary, #12665f);
+  outline-offset: 4px;
+  border-radius: .25rem;
+}
+body[data-path="login"] footer { display: none; }

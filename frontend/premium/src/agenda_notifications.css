@@ -1,0 +1,56 @@
+/* Each bookable start remains a visible, independent touch and keyboard target. */
+.week-slot .week-add,
+.calendar-day .rbc-day-slot .day-slot-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 24px;
+  border: 1px solid #79a8c9;
+  border-radius: 6px;
+  background: #edf6fd;
+  color: #15537f;
+  cursor: pointer;
+}
+.week-slot .week-add:is(:hover, :focus-visible),
+.calendar-day .rbc-day-slot .day-slot-control:is(:hover, :focus-visible) {
+  color: #fff;
+  border-color: #21648f;
+  background: #21648f;
+}
+.calendar-day { overflow-x: auto }
+.calendar-day .rbc-calendar { min-width: calc(60px + var(--day-resource-count) * 90px) }
+.calendar-day .rbc-timeslot-group { min-height: max(58px, calc(var(--day-cell-capacity) * 54px)) }
+.calendar-day .day-slot-options {
+  position: absolute;
+  inset: 0 2px 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-around;
+}
+.calendar-day .rbc-day-slot .day-slot-control {
+  position: relative; inset: auto; height: 24px; padding: 0 4px;
+  font: inherit; font-size: 11px; font-weight: 600; line-height: 1;
+}
+.agenda-slot-status {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px clamp(12px, 2vw, 22px); background: #f5f9fd; color: #344e66;
+}
+.notice-list { margin: 0; padding: 0 clamp(14px, 2vw, 24px); list-style: none }
+.notice-entry {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line);
+}
+.notice-entry:first-child { border-top: 0 }
+.notice-icon { display: grid; place-items: center; width: 34px; height: 34px; color: #226899; background: #eaf3fb; border-radius: 9px }
+.notice-content { min-width: 0; display: grid; gap: 5px; overflow-wrap: anywhere }
+.notice-title, .notice-actions, .notice-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.notice-title h3 { margin: 0; font-size: 15px; line-height: 1.4 }
+.notice-content p { margin: 0; font-size: 14px; line-height: 1.45 }
+.notice-time { font-size: 12px; line-height: 1.5; color: #53687a }
+.notice-pages { padding: 12px 20px; border-top: 1px solid var(--line) }
+@media (max-width: 900px) {
+  .notice-entry { grid-template-columns: auto minmax(0, 1fr) }
+  .notice-actions { grid-column: 2 }
+}

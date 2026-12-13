@@ -1,0 +1,69 @@
+# Secrets / environment
+.env
+.env.*
+!.env.example
+*.env
+*.env.*
+!*.env.example
+!*.env.sample
+*.key
+*.pem
+*.p12
+*.pfx
+secrets/
+
+# Frappe runtime / sites
+sites/
+logs/
+/config/
+*.log
+
+# Backups / dumps
+*.sql
+*.sql.gz
+*.dump
+*.bak
+*.sql.xz
+*.sql.zst
+*.sql.bz2
+*.tar.gz.enc
+*.age
+*.sqlite3
+backups/
+private/backups/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Node
+node_modules/
+node_modules
+.npm/
+.yarn/
+
+# Build / cache
+dist/
+build/
+.cache/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local synthetic runtime artifacts
+runtime/
+tmp/
+/test-results/
+/docs/evidence/issue-*/
+
+# EMPV local development only
+/factory/dev-feedback.json
+/.factory-runtime/

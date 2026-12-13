@@ -1,0 +1,16 @@
+import {useEffect,useState} from 'react'
+import {finance,type Row,type FinanceBoot} from './api'
+import {Button,DataTable,Field,FormError,type Feedback,useAction} from './ui'
+import {financeFieldValue} from './finance_locale'
+
+export function FinanceQueue({center,boot,feedback}:{center:string;boot:FinanceBoot;feedback:Feedback}) {
+ const [rows,setRows]=useState<Row[]>([]),[revision,setRevision]=useState(0),[selected,setSelected]=useState<Row|null>(null)
+ const [reason,setReason]=useState(''),[priority,setPriority]=useState(2),[assignee,setAssignee]=useState(''),[due,setDue]=useState(''),[defer,setDefer]=useState(''),[error,setError]=useState('')
+ const {busy,error:saveError,run}=useAction(feedback,()=>{setRevision(v=>v+1);setSelected(null);setReason('')})
+ useEffect(()=>{let active=true;finance<Row[]>('admin_queue.list_items',{center}).then(r=>{if(active){setRows(r);setError('')}}).catch(e=>{if(active)setError(e.message)});return ()=>{active=false}},[center,revision])
+ const open=(row:Row)=>{setSelected(row);setReason('');setPriority(Number(row.priority)||2);setAssignee(String(row.assignee||''));setDue(String(row.due_at||'').replace(' ','T').slice(0,16));setDefer(String(row.defer_until||'').replace(' ','T').slice(0,16))}
+ return <section className="panel finance-panel"><div className="panel-toolbar"><h2>Coda amministrativa</h2>{boot.can_write && <Button variant="secondary" onClick={()=>open({})}>Verifica attività</Button>}</div><FormError error={error}/>
+ <div className="panel-body"><DataTable rows={rows} onRow={boot.can_write?open:undefined} columns={[{key:'exception_type',label:'Condizione',render:v=>financeFieldValue('exception_type',v)},{key:'reference_name',label:'Documento',render:(v,r)=>r.reference_doctype==='Purchase Invoice' ? String(v) : ({'Patient Appointment':'Seduta','CC Incoming Invoice':'Fattura ricevuta','CC Economic Source Link':'Prestazione'}[String(r.reference_doctype)] || 'Documento')},{key:'priority',label:'Priorità'},{key:'state',label:'Stato',render:v=>financeFieldValue('state',v)}]}/>
+ {selected && <form onSubmit={e=>{e.preventDefault();void run(()=>selected.name?finance('admin_queue.manage',{name:selected.name,priority,assignee:assignee||null,due_at:due.replace('T',' ')||null,defer_until:defer.replace('T',' ')||null,reason},true):finance('admin_queue.refresh',{center,reason},true),'Coda aggiornata.')}}>{Boolean(selected.name) && <div className="form-grid"><Field label="Priorità"><select value={priority} onChange={e=>setPriority(Number(e.target.value))}>{[1,2,3,4].map(v=><option key={v}>{v}</option>)}</select></Field><Field label="Assegnatario"><select value={assignee} onChange={e=>setAssignee(e.target.value)}><option value="">Nessuno</option>{boot.assignees.map(v=><option key={v}>{v}</option>)}</select></Field><Field label="Scadenza UTC"><input type="datetime-local" value={due} onChange={e=>setDue(e.target.value)}/></Field><Field label="Rinvio fino a UTC"><input type="datetime-local" value={defer} onChange={e=>setDefer(e.target.value)}/></Field></div>}
+ <Field label="Motivo"><input value={reason} onChange={e=>setReason(e.target.value)} required/></Field><FormError error={saveError}/><Button type="submit" disabled={busy}>Conferma</Button><Button variant="secondary" onClick={()=>setSelected(null)}>Chiudi</Button></form>}</div></section>
+}

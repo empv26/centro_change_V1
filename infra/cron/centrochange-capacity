@@ -1,0 +1,3 @@
+# Centro Change UAT shares the root filesystem. Read capacity without Docker privileges.
+# Send a local journal warning from 80 percent and a critical event from 90 percent.
+17 * * * * nobody LC_ALL=C /usr/bin/df -kP / | /usr/bin/awk 'NR == 2 && $5 + 0 >= 80 {priority = ($5 + 0 >= 90 ? "<10>" : "<12>"); print priority "UAT filesystem root: used=" $5 " available_KiB=" $4}' | /usr/bin/logger --prio-prefix --skip-empty -t centrochange-capacity

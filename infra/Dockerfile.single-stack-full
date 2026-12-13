@@ -1,0 +1,44 @@
+# Centro Change V1. Verified base, upstream refs, application files and Premium assets.
+ARG ERP_IMAGE=frappe/erpnext:v16.50.0@sha256:833bceb57233908cbc949d7aa533942b18e54b329d846b933b66937c62b7e4ae
+
+FROM ${ERP_IMAGE} AS react-build
+USER frappe
+WORKDIR /tmp/cc148/frontend/premium
+COPY --chown=frappe:frappe frontend/premium/package.json frontend/premium/package-lock.json ./
+RUN node --version && npm ci --ignore-scripts --no-audit --no-fund
+COPY --chown=frappe:frappe frontend/premium/ ./
+RUN npm run typecheck && npm run build
+
+FROM ${ERP_IMAGE} AS candidate
+ARG BUILDER_TAG=v1.35.1
+ARG BUILDER_REF=37e958bc4f801d06d0438c21b97b42c45c4eaa51
+ARG HEALTHCARE_TAG=v16.6.1
+ARG HEALTHCARE_REF=dda107b26e3a0fe1dbd65c7257371235de054a04
+USER frappe
+WORKDIR /home/frappe/frappe-bench
+
+# Official upstream applications, exact release commits. No floating branch.
+RUN bench get-app --branch "${BUILDER_TAG}" builder https://github.com/frappe/builder.git \
+    && test "$(git -C apps/builder rev-parse HEAD)" = "${BUILDER_REF}" \
+    && bench set-config -gp socketio_port 9000 \
+    && bench get-app --branch "${HEALTHCARE_TAG}" healthcare https://github.com/earthians/marley.git \
+    && test "$(git -C apps/healthcare rev-parse HEAD)" = "${HEALTHCARE_REF}"
+
+# Full application, including the React source built in the first stage.
+COPY --chown=frappe:frappe app/centrochange_core/ apps/centrochange_core/
+COPY --from=react-build --chown=frappe:frappe /tmp/cc148/app/centrochange_core/centrochange_core/public/premium/ apps/centrochange_core/centrochange_core/public/premium/
+COPY --chown=frappe:frappe infra/full-single-stack-manifest.json /opt/centrochange/full-single-stack-manifest.json
+COPY --chown=frappe:frappe infra/verify_full_single_stack.py infra/install_site.sh /opt/centrochange/
+
+ARG SINGLE_STACK_SOURCE_SHA
+RUN test "${#SINGLE_STACK_SOURCE_SHA}" -eq 40 \
+    && uv pip install --no-cache --python /home/frappe/frappe-bench/env/bin/python --editable apps/centrochange_core \
+    && printf '%s\n' frappe erpnext healthcare builder centrochange_core > sites/apps.txt \
+    && /home/frappe/frappe-bench/env/bin/python /opt/centrochange/verify_full_single_stack.py --image /home/frappe/frappe-bench \
+    && bench build --force \
+    && cp -a sites/assets/. assets/ \
+    && /home/frappe/frappe-bench/env/bin/python /opt/centrochange/verify_full_single_stack.py --image /home/frappe/frappe-bench --built
+
+LABEL centrochange.mode="single-stack-full" \
+      centrochange.source="${SINGLE_STACK_SOURCE_SHA}" \
+      centrochange.site="centrochange.local"

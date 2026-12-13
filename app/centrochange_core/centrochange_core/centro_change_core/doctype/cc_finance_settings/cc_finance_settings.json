@@ -1,0 +1,112 @@
+{
+ "doctype": "DocType",
+ "name": "CC Finance Settings",
+ "module": "Centro Change Core",
+ "custom": 0,
+ "is_submittable": 0,
+ "issingle": 1,
+ "track_changes": 0,
+ "autoname": "hash",
+ "field_order": [
+  "company",
+  "income_account",
+  "expense_account",
+  "bank_account",
+  "unpaid_compensation_policy",
+  "fiscal_configuration_verified",
+  "simulation_only",
+  "sales_tax_template",
+  "receipt_mode",
+  "cc_test_stamp_note",
+  "cc_test_exemption"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "label": "Accounting Company",
+   "fieldtype": "Link",
+   "options": "Company"
+  },
+  {
+   "fieldname": "income_account",
+   "label": "Configured Income Account",
+   "fieldtype": "Link",
+   "options": "Account"
+  },
+  {
+   "fieldname": "expense_account",
+   "label": "Configured Expense Account",
+   "fieldtype": "Link",
+   "options": "Account"
+  },
+  {
+   "fieldname": "bank_account",
+   "label": "Configured Bank GL Account",
+   "fieldtype": "Link",
+   "options": "Account"
+  },
+  {
+   "fieldname": "unpaid_compensation_policy",
+   "label": "Performed Unpaid Compensation Policy",
+   "fieldtype": "Select",
+   "default": "Management Discretion",
+   "options": "Management Discretion",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fiscal_configuration_verified",
+   "label": "Fiscal Configuration Verified",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "simulation_only",
+   "label": "Simulated Fiscal Adapters Only",
+   "fieldtype": "Check",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sales_tax_template",
+   "label": "Configured Sales Tax Template",
+   "fieldtype": "Link",
+   "options": "Sales Taxes and Charges Template"
+  },
+  {
+   "fieldname": "receipt_mode",
+   "label": "Configured Receipt Mode",
+   "fieldtype": "Link",
+   "options": "Mode of Payment"
+  },
+  {
+   "fieldname": "cc_test_stamp_note",
+   "label": "Bollo, indicazione configurata per il test",
+   "fieldtype": "Small Text"
+  },
+  {
+   "fieldname": "cc_test_exemption",
+   "label": "Esenzioni e diciture di prova",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "CC Manager",
+   "read": 1,
+   "write": 1,
+   "create": 0,
+   "delete": 0,
+   "submit": 0,
+   "cancel": 0,
+   "amend": 0,
+   "report": 0,
+   "export": 0,
+   "import": 0,
+   "share": 0,
+   "print": 0,
+   "email": 0,
+   "select": 0
+  }
+ ],
+ "engine": "InnoDB"
+}
