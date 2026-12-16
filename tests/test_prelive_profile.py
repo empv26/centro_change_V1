@@ -52,3 +52,15 @@ class LocalAccountingTests(unittest.TestCase):
         self.conf['cc_synthetic_dev'] = 1
         self.assertEqual(self.guards.require_receivables('A'), 'DEMO')
         self.assertEqual(self.guards.receivable_profile(), 'SYNTHETIC_UNVERIFIED')
+
+    def test_posting_requires_every_original_session_in_scope(self):
+        check = self.guards.require_session_scope
+        self.db.get_values.return_value = ['A']
+        self.assertRaises(PermissionError, check, 'S', 'TEST', ['A', 'B'], patient='P')
+        self.db.get_values.assert_called_with('Patient Appointment', filters={
+            'name': ['in', ['A', 'B']], 'company': 'TEST', 'cc_center': 'S',
+            'cc_currency_snapshot': 'EUR', 'patient': 'P',
+        }, fieldname='name', pluck=True, for_update=True)
+        self.assertRaises(PermissionError, check, 'S', 'TEST', [], practitioner='DR')
+        check('S', 'TEST', ['A'], practitioner='DR')
+        self.assertEqual(self.db.get_values.call_args.kwargs['filters']['practitioner'], 'DR')

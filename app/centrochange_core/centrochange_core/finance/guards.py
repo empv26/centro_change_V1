@@ -70,6 +70,17 @@ def require_receivables(center=None):
     return company
 
 
+def require_session_scope(center, company, appointments, **identity):
+    """Retained sessions never move to a new company when a Branch is remapped."""
+    names = set(appointments)
+    rows = frappe.db.get_values('Patient Appointment', filters={
+        'name': ['in', sorted(names)], 'company': company, 'cc_center': center,
+        'cc_currency_snapshot': 'EUR', **identity,
+    }, fieldname='name', pluck=True, for_update=True) if names else []
+    if not names or set(rows) != names:
+        frappe.throw('Seduta estranea al contesto contabile autorizzato.', frappe.PermissionError)
+
+
 def receivable_profile():
     return 'SYNTHETIC_UNVERIFIED' if frappe.conf.get('cc_synthetic_dev') == 1 else 'LOCAL_ONLY'
 

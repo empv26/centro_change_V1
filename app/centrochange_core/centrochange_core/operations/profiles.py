@@ -6,7 +6,7 @@ from centrochange_core.scoped_api import bounded, create, deny_extra, manager, m
 from centrochange_core.security.guards import is_manager, patient_contexts, practitioner_for, require_center, require_operational_center, roles
 
 
-def validate_patient_email(email, presentation):
+def validate_patient_email(email, presentation, previous=None):
     if not email:
         return
     if (len(email)>140 or not re.fullmatch(r'[^@,;<>\s]+@[^@,;<>\s]+', email)
@@ -14,7 +14,9 @@ def validate_patient_email(email, presentation):
         frappe.throw('Indica un solo indirizzo email valido.')
     if frappe.conf.get('cc_synthetic_dev') == 1:
         domain = 'presentation.example.invalid' if presentation else 'example.invalid'
-        if email.rsplit('@', 1)[1] != domain:
+        actual = email.rsplit('@', 1)[1]
+        unchanged = email == (previous or '').strip().lower() and actual in ('example.invalid', 'presentation.example.invalid')
+        if actual != domain and not unchanged:
             frappe.throw(f'Usa un indirizzo di prova del dominio {domain}.')
 
 
@@ -120,6 +122,7 @@ def fiscal_payers(center, search=''):
 
 
 @frappe.whitelist(methods=['POST'])
+@retry_deadlock_once
 def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_key,reason,
                              payer_customer=None,payer_first_name=None,payer_last_name=None,payer_tax_id=None):
     from hashlib import sha256
@@ -130,7 +133,12 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
     from centrochange_core.operations.workspace import _fiscal_customer_create,_fiscal_existing_in_center
 
     def apply():
-        manager(center);lock();require_company(center)
+        lock()
+        manager(center)
+        require_company(center)
+        if not frappe.db.get_value('CC Patient Assignment',
+                {'patient': bounded(name, 'Paziente'), 'center': center, 'active': 1}, 'name', for_update=True):
+            frappe.throw('Paziente non disponibile per questo centro', frappe.PermissionError)
         bounded(request_key, 'Chiave richiesta', 160)
         mode=bounded(payer_mode,'Tipo intestatario',20)
         if mode not in ('self','existing','new'):
@@ -148,7 +156,7 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         reason_text=bounded(reason,'Motivo',500)
         digest=sha256(serialize([frappe.session.user,center,name,request_key]).encode()).hexdigest()
         fingerprint=sha256(serialize([center,name,mode,selected,first,last,tax_id,expected_version]).encode()).hexdigest()
-        events=frappe.db.get_values('CC Audit Event',{'event_type':'PATIENT_FISCAL_PAYER_CHANGED','actor':frappe.session.user,
+        events=frappe.db.get_values('CC Audit Event',{'event_type':['in',['PATIENT_FISCAL_PAYER_CHANGED','PATIENT_FISCAL_PAYER_CONFIRMED']],'actor':frappe.session.user,
                  'reference_name':name,'before_state':['like','%'+digest+'%']},
                  fieldname=['before_state','after_state','reason'],as_dict=True,for_update=True)
         for event in events:
@@ -159,6 +167,7 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
                 doc=frappe.get_doc('Patient',name)
                 _patient(center,doc)
                 return {'name':name,'modified':str(doc.modified),'replay':True}
+        require_operational_center(center)
         doc=frappe.get_doc('Patient',bounded(name,'Paziente'),for_update=True)
         doc.check_permission('write')
         _patient(center,doc)
@@ -166,9 +175,8 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
             frappe.throw('La scheda è stata modificata: ricaricala.')
         # The relationship can affect all centers; refuse changes once a session
         # or economic source exists anywhere, not merely in the selected center.
-        if (frappe.db.exists('Patient Appointment',{'patient':doc.name})
-                or frappe.db.exists('CC Economic Source Link',{'patient':doc.name})
-                or frappe.db.exists('Sales Invoice',{'patient':doc.name})):
+        if any(frappe.db.get_value(dt, {'patient':doc.name}, 'name', for_update=True)
+               for dt in ('Patient Appointment', 'CC Economic Source Link', 'Sales Invoice')):
             frappe.throw('Intestatario non modificabile con appuntamenti o documenti esistenti. Richiedi una rettifica amministrativa.')
         before=doc.get('customer')
         if mode=='existing':
@@ -176,18 +184,16 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         elif mode=='new':
             next_customer=_fiscal_customer_create(first+' '+last,tax_id)
         else:
-            if not bool(doc.get('cc_external_payer')):
-                return {'name':doc.name,'modified':str(doc.modified),'replay':False}
-            next_customer=_fiscal_customer_create(doc.patient_name)
-        if next_customer==before and bool(doc.get('cc_external_payer'))==(mode!='self'):
-            return {'name':doc.name,'modified':str(doc.modified),'replay':False}
-        with internal_write('cc_finance_mapping_write'):
-            # Marley marks Customer set_only_once. Like bridge.map_patient, change
-            # only the guarded mapping after the locked no-history check above.
-            doc.db_set({'customer': next_customer, 'cc_external_payer': int(mode != 'self'),
-                        'cc_fiscal_mapping_confirmed': 1})
-            doc.reload()
-        append('PATIENT_FISCAL_PAYER_CHANGED','Patient',doc.name,
+            next_customer = _fiscal_customer_create(doc.patient_name) if doc.get('cc_external_payer') else before
+        changed = next_customer != before or bool(doc.get('cc_external_payer')) != (mode != 'self')
+        if changed:
+            with internal_write('cc_finance_mapping_write'):
+                # Marley marks Customer set_only_once. Like bridge.map_patient, change
+                # only the guarded mapping after the locked no-history check above.
+                doc.db_set({'customer': next_customer, 'cc_external_payer': int(mode != 'self'),
+                            'cc_fiscal_mapping_confirmed': 1})
+                doc.reload()
+        append('PATIENT_FISCAL_PAYER_CHANGED' if changed else 'PATIENT_FISCAL_PAYER_CONFIRMED','Patient',doc.name,
                {'request_key_hash':digest,'fingerprint':fingerprint,'customer_hash':sha256(str(before).encode()).hexdigest()},
                {'customer_hash':sha256(str(next_customer).encode()).hexdigest(),'external':mode!='self'},reason_text)
         return {'name':doc.name,'modified':str(doc.modified),'replay':False}
@@ -202,7 +208,6 @@ def patient_save(center, name, first_name, last_name, email, expected_version, r
     if frappe.conf.get('cc_synthetic_dev') == 1:
         from centrochange_core.operations.workspace import presentation_intake_enabled
         presentation = presentation_intake_enabled()
-    validate_patient_email(email, presentation)
     if presentation and (mobile or phone):
         frappe.throw('La presentazione non prevede numeri di telefono.')
     if ts_preference is not None and ts_preference not in ('', 'No Opposition', 'Opposed'):
@@ -211,6 +216,10 @@ def patient_save(center, name, first_name, last_name, email, expected_version, r
               **({'mobile': bounded(mobile, 'Cellulare', 140, required=False)} if mobile is not None else {}),
               **({'phone': bounded(phone, 'Telefono', 140, required=False)} if phone is not None else {}),
               **({'cc_ts_preference': ts_preference} if ts_preference is not None else {})}
+    def validate_changes(doc):
+        _patient(center, doc)
+        validate_patient_email(email, presentation, doc.get('email'))
+
     def audit_preference(doc):
         previous = doc.get_doc_before_save()
         old = (previous.get('cc_ts_preference') or '') if previous else ''
@@ -219,10 +228,10 @@ def patient_save(center, name, first_name, last_name, email, expected_version, r
             from centrochange_core.security.audit import append
             append('PATIENT_TS_PREFERENCE_CHANGED', 'Patient', doc.name, {'preference': old}, {'preference': new}, reason)
     if ts_preference is None:
-        return mutate('patient', center, 'Patient', name, values, tuple(values), expected_version, request_key, reason, lambda doc: _patient(center, doc))
+        return mutate('patient', center, 'Patient', name, values, tuple(values), expected_version, request_key, reason, validate_changes)
     from centrochange_core.security.audit import internal_write
     def validate_preference_write(doc):
-        _patient(center, doc)
+        validate_changes(doc)
         # mutate() has already checked manager, center and native document write
         # permission. The scoped whitelist is the only path allowed to update
         # this permlevel-1 field; native APIs must not expose it to other roles.

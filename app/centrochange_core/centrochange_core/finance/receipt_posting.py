@@ -3,7 +3,7 @@ from collections import defaultdict
 import json
 
 import frappe
-from centrochange_core.finance.guards import require_receivables
+from centrochange_core.finance.guards import require_receivables, require_session_scope
 from centrochange_core.finance.native_adapter import payment_mode_account
 from centrochange_core.security.audit import append, internal_write
 from centrochange_core.security.guards import current_rows
@@ -61,10 +61,12 @@ def post_new_receipt(receipt_name, reason):
 
 def native_payment(receipt, customer, reason):
     company = require_receivables(receipt.center)
+    entries = json.loads(receipt.allocations)
+    require_session_scope(receipt.center, company, [a['appointment'] for a in entries], patient=receipt.patient)
     existing = frappe.db.get_value('Payment Entry', {'cc_operational_receipt': receipt.name}, 'name', for_update=True)
     if existing:
         payment = frappe.get_doc('Payment Entry', existing, for_update=True)
-        if payment.docstatus != 1 or payment.party != customer or payment.company != company:
+        if payment.docstatus != 1 or payment.party != customer or payment.company != company or payment.cc_center != receipt.center:
             frappe.throw('Verifica il pagamento nativo già collegato a questo incasso.')
         return payment
     original = frappe.db.get_value('CC Audit Event', {'event_type':'RECEIPT_POSTING_PENDING',
@@ -84,7 +86,7 @@ def native_payment(receipt, customer, reason):
             or details.account_currency != 'EUR' or details.is_group or details.disabled
             or get_party_gle_currency('Customer', customer, company) not in (None, '', 'EUR')):
         frappe.throw('Verifica il conto crediti EUR dell’intestatario fiscale.')
-    amount = sum(a['cents'] for a in json.loads(receipt.allocations)) / 100
+    amount = sum(a['cents'] for a in entries) / 100
     if amount <= 0:
         frappe.throw('Seleziona un incasso originale con importo positivo.')
     payment = frappe.get_doc({'doctype': 'Payment Entry', 'company': company, 'payment_type': 'Receive',
@@ -151,7 +153,8 @@ def cancel_receipt_payment(receipt, reason):
     payment = frappe.db.get_value('Payment Entry', {'cc_operational_receipt': receipt}, 'name', for_update=True)
     if payment:
         doc = frappe.get_doc('Payment Entry', payment, for_update=True)
-        if doc.company != require_receivables(doc.cc_center):
+        center = frappe.db.get_value('CC Operational Receipt', receipt, 'center', for_update=True)
+        if not center or doc.cc_center != center or doc.company != require_receivables(center):
             frappe.throw('Pagamento estraneo alla società abilitata.', frappe.PermissionError)
         if doc.docstatus != 1:
             frappe.throw('Verifica lo stato del movimento contabile collegato prima della rettifica.')

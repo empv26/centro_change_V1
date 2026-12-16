@@ -41,7 +41,6 @@ def rehearse(center, practitioner, service, day, first='09:00', second='10:00'):
         return book(patient, practitioner, center, service, day, time, 'migration-visit-' + source, reason)
 
     before = counts()
-    frappe.db.savepoint('cc_migration_rehearsal')
     try:
         # Source keys, never names or email, correlate the two input tables.
         primary = intake('001', 'Alfa')
@@ -65,16 +64,23 @@ def rehearse(center, practitioner, service, day, first='09:00', second='10:00'):
         reject(lambda: save(**{**args, 'request_key': ' '}))
         assert not save(**args)['replay'] and save(**args)['replay']
         reject(lambda: save(**{**args, 'reason': 'Causale diversa'}))
+        unchanged = {**args, 'request_key': 'migration-confirm-003',
+                     'expected_version': str(frappe.db.get_value('Patient', third['name'], 'modified'))}
+        assert not save(**unchanged)['replay'] and save(**unchanged)['replay']
+        reject(lambda: save(**{**unchanged, 'reason': 'Causale diversa'}))
         for key, row, time in [('A', primary, first), ('B', linked, second)]:
             entry = visit(key, row['name'], time)
             replay = visit(key, row['name'], time)
             assert not entry['replay'] and replay == {'name': entry['name'], 'replay': True}
         reject(lambda: visit('C', third['name'], first))
+        reject(lambda: save(**{**args, 'name': linked['name'], 'request_key': 'migration-history',
+                               'expected_version': str(frappe.db.get_value('Patient', linked['name'], 'modified'))}))
         after = counts()
         for dt, delta in [('Patient', 3), ('Customer', 2), ('Patient Appointment', 2),
                           ('Sales Invoice', 0), ('Payment Entry', 0), ('Email Queue', 0)]:
             assert after[dt] == before[dt] + delta, dt
     finally:
-        frappe.db.rollback(save_point='cc_migration_rehearsal')
+        # Dedicated console transaction, including all registered callbacks.
+        frappe.db.rollback()
     assert counts() == before
-    return {'patients': 3, 'appointments': 2, 'replay': True, 'rejected': 4, 'rollback': True}
+    return {'patients': 3, 'appointments': 2, 'replay': True, 'rejected': 6, 'rollback': True}
