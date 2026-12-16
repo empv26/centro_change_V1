@@ -27,21 +27,39 @@ Ogni riga raggruppa una sola richiesta per tema, anche quando interessa più req
 | Responsabile della migrazione | Definire fonti autorizzate, identificativi stabili e profondità dello storico. Pianificare export protetti per pazienti, assegnazioni, appuntamenti, pacchetti e saldi residui applicabili | Nessun trasferimento reale nel mandato attuale |
 | Gestore infrastruttura e direzione | Destinazione cifrata fuori host, custodia delle chiavi, conservazione, perdita dati e tempi di ripristino tollerati. Concordare referenti, formazione e finestra di passaggio | Resta provato il ripristino isolato. Nessun avvio in produzione |
 
+## Collaudo operativo Owner
+
+Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede aperte prima dell’aggiornamento. I percorsi seguenti permettono di orientarsi senza creare dati. Per l’accettazione finale considerare tutte le interfacce interessate e indicare quelle ancora da esaminare.
+
+| Percorso | Cosa osservare |
+|---|---|
+| [Primo incontro](https://centro-uat.empv.it/primo-incontro) | Scegliere modalità e direttore, cercare un orario e proseguire fino al modulo. Per una prova senza registrazione fermarsi prima dell’invio. |
+| [Gestionale](https://centro-uat.empv.it/premium) · direzione e segreteria | Filtrare agenda e professionisti per sede, consultare una seduta, aprire Nuovo paziente e controllare i campi dell’intestatario. Chiudere senza salvare. |
+| Professionista | Verificare il proprio calendario, gli assistiti assegnati, lo storico e i compensi personali. Controllare che le note riservate siano visibili solo all’autore. |
+| Direzione · Finanza | In Compensi professionisti confrontare le condizioni nelle due sedi, poi controllare incassi e importi senza associazione. Le condizioni dei direttori sono esempi. |
+| Direzione · Notifiche | In Gestisci modelli email scegliere una comunicazione e aprire l’anteprima. Controllare il testo e la sostituzione delle variabili senza salvare né inviare. |
+
+Riportare sulla [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) le osservazioni secondo lo [schema di ripresa](../STATUS.md#come-riprendere). L’accesso contabile di laboratorio e le scritture del mese sintetico sono documentati nelle [prove isolate](MESE-V1.md).
+
 ## Checklist di preparazione
 
-- [x] Verificare [CAP-038 e i sette criteri isolati](CC-V1-PRELIVE.md) sulla candidata identificata da SHA e ID immagine. Le tabelle distinguono controlli di sessione e azioni con dati applicativi.
-- [x] Registrare l’[accettazione Owner](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462) del collaudo isolato e della schermata Nuovo paziente desktop e mobile.
-- [ ] Verificare la CI sulla revisione da integrare. Ripetere le prove di ruolo e ripristino se cambia il pacchetto applicativo.
-- [ ] Riprodurre il profilo italiano su clone vuoto. Controllare società predefinita, EUR, singole sedi, centri di costo distinti, intestatari, conti di pagamento e categorie. Usare i [prerequisiti contabili](CONTABILITA-LOCALE.md).
+- [x] [Sette criteri isolati e CAP-038](CC-V1-PRELIVE.md), review e [accettazione Owner del perimetro PRELIVE](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462).
+- [x] [CI sulla revisione finale della PR #11](https://github.com/empv26/centro_change_V1/pull/11/checks) e [merge](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789008083).
+- [x] [Installazione UAT e controlli mirati](../RUNTIME-BASELINE.md), inclusi ripristino isolato sullo stesso host, ritorno sul clone, accessi e otto anteprime.
+- [ ] Raccogliere il riscontro operativo dell’Owner e verificare le eventuali correzioni.
+
+### Configurazione definitiva nel relativo mandato
+
+- [ ] Convalidare il profilo italiano con i parametri definitivi autorizzati in ambiente separato. Controllare società predefinita, EUR, singole sedi, centri di costo distinti, intestatari, conti di pagamento e categorie. Usare i [prerequisiti contabili](CONTABILITA-LOCALE.md).
 - [ ] Configurare da fonte riservata orari, sedi, servizi, listini, incontri gratuiti di 20 minuti e disponibilità. Verificare che entrambe le modalità pubbliche occupino la stessa agenda del direttore.
 - [ ] Controllare gli account personali, l'assegnazione della sede, il primo accesso e la disattivazione. Provare storico e note con utenti distinti e accesso contabile in sola lettura.
 - [ ] Applicare le regole per decorrenza e verificare sedute svolte e insolute senza sospensione del maturato. Riconciliare prospetti, fatture ricevute, pagamenti parziali e residui.
 - [ ] Validare PDF e campioni XML applicabili. Controllare natura e classificazione di ogni prestazione e distinguere la preferenza in anagrafica dalla scelta sulla singola spesa.
-- [ ] Verificare su Site separato i [modelli](COMUNICAZIONI-FISCO-V1.md) con variabili di prova. Confermare che non siano configurati recapiti di produzione né code da spedire.
+- [ ] Verificare su Site separato i testi definitivi dei [modelli](COMUNICAZIONI-FISCO-V1.md) con variabili di prova. Confermare che non siano configurati recapiti di produzione né code da spedire.
 
 ## Migrazione e Go-Live
 
-- [ ] Definire mapping e chiavi sorgente. Provare il [replay sintetico](../../infra/prelive_rehearsal.py), gli scarti e il ritorno. Distinguere paziente e intestatario, collegare appuntamenti, pacchetti e residui senza duplicare movimenti già contabilizzati.
+- [ ] Definire mapping e chiavi sorgente. Adattare il [replay sintetico](../../infra/prelive_rehearsal.py) di AC-6 ai tracciati concordati e verificare scarti e ritorno. Distinguere paziente e intestatario, collegare appuntamenti, pacchetti e residui senza duplicare movimenti già contabilizzati.
 - [ ] Prima di un passaggio autorizzato, congelare le scritture nel periodo concordato, rilevare conteggi e saldi, registrare il checkpoint protetto e provarne il ripristino fuori host. Non importare dati reali senza mandato.
 - [ ] Confrontare prima e dopo per sede e periodo. Verificare saldi di apertura, partite ancora aperte, documenti, allegati privati, numerazione, scritture dare/avere, audit e isolamento tra ruoli.
 - [ ] In caso di discordanza sospendere la riapertura, conservare le scritture successive al checkpoint e riconciliarle. Tornare al pacchetto precedente solo dopo verifica di compatibilità. Ripristinare un backup solo nel gate autorizzato.
