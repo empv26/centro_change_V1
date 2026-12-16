@@ -28,7 +28,7 @@ async function openStatement(panel, summary, name) {
   await buttons.nth(index).click()
 }
 
-async function checkFinance(browser, fixture, {contextFor,login,artifacts}) {
+async function checkFinance(browser, fixture, {contextFor,login,artifacts,progress=()=>{}}) {
   const f=fixture.finance
   let statementName
   for(const width of [390,1440]){
@@ -36,6 +36,7 @@ async function checkFinance(browser, fixture, {contextFor,login,artifacts}) {
     try{
       const page=await context.newPage()
       await login(page,fixture.users.director)
+      progress('pagamenti pazienti '+width)
       await open(page,f.center,'Finanza')
       await page.getByRole('tab',{name:'Pagamenti pazienti'}).click()
       await select(page,'Paziente',f.patient,f.label)
@@ -65,6 +66,7 @@ async function checkFinance(browser, fixture, {contextFor,login,artifacts}) {
           return (await response.json()).message
         },accounting.invoice)
         assert.equal(Number(native.total),166);assert.equal(Number(native.outstanding),0)
+        progress('compensi professionisti')
         await page.getByRole('tab',{name:'Compensi professionisti'}).click()
         await select(page,'Professionista',f.practitioner)
         const panel=page.getByRole('region',{name:'Compensi professionisti'})
@@ -85,6 +87,7 @@ async function checkFinance(browser, fixture, {contextFor,login,artifacts}) {
         await details.getByRole('button',{name:'Pubblica per il professionista'}).click()
         assert.equal((await published).status(),200)
       }
+      progress('fatture ricevute '+width)
       await checkSupplier(page,{evidenceDir:artifacts})
     } finally {await context.close()}
   }
@@ -92,6 +95,7 @@ async function checkFinance(browser, fixture, {contextFor,login,artifacts}) {
   try {
     const page=await personal.newPage()
     await login(page,fixture.users.professional)
+    progress('prospetto personale')
     const own=page.waitForResponse(r=>r.url().includes('finance.compensation.summary') && r.ok())
     await open(page,f.center,'I miei compensi')
     const panel=page.getByRole('region',{name:'Compensi professionisti'})

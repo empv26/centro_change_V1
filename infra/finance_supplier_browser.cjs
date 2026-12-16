@@ -17,7 +17,7 @@ async function checkSupplier(page, { evidenceDir }) {
   await section.getByRole('button', {name:'Acquisisci fattura',exact:true}).click()
   const form = page.getByRole('dialog',{name:'Acquisisci fattura'})
   await form.getByLabel('Denominazione fornitore').fill('Fornitore sintetico ' + tag)
-  await form.getByLabel('Identificativo fiscale sintetico').fill(tag)
+  await form.getByLabel('Identificativo fiscale').fill(tag)
   await form.getByLabel('Numero documento').fill(tag)
   await form.getByLabel('Descrizione').fill('Manutenzione sintetica')
   await form.getByLabel('Prezzo unitario').fill('35')
