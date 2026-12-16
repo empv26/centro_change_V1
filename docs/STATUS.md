@@ -4,7 +4,7 @@ Il [repository V1](https://github.com/empv26/centro_change_V1) è la fonte per l
 
 ## UAT attuale
 
-Dal 16 dicembre 2026 la demo esegue `ecae9dc`, dopo i merge delle PR [#3](https://github.com/empv26/centro_change_V1/pull/3) e [#4](https://github.com/empv26/centro_change_V1/pull/4). Disponibili [gestionale](https://centro-uat.empv.it/premium) e [primo incontro](https://centro-uat.empv.it/primo-incontro). Usare solo dati fittizi e, sul pubblico, indirizzi `@example.invalid`. Il [collaudo della demo](RUNTIME-BASELINE.md) comprende ripristino isolato, migrazione, accesso con 26 account, prenotazioni, riservatezza, incasso e persistenza. Le disponibilità e le condizioni economiche di prova sono distinte dai valori operativi ancora da validare.
+Dal 16 dicembre 2026 la demo esegue `ecae9dc`, dopo i merge delle PR [#3](https://github.com/empv26/centro_change_V1/pull/3) e [#4](https://github.com/empv26/centro_change_V1/pull/4). Disponibili [gestionale](https://centro-uat.empv.it/premium) e [primo incontro](https://centro-uat.empv.it/primo-incontro). Usare solo dati fittizi e, sul pubblico, indirizzi `@example.invalid`. Il [collaudo della demo](RUNTIME-BASELINE.md) comprende ripristino isolato, migrazione, accesso con 26 account, prenotazioni, riservatezza, incasso e persistenza. Le aperture, le disponibilità dei direttori e le condizioni dei 23 collaboratori sono state riallineate al registro riservato. Le nuove regole decorrono dalla prima data delle sedute demo. Turni individuali e condizioni dei direttori restano dimostrativi.
 
 ## Evidenze di collaudo precedenti
 
