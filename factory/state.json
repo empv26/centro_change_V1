@@ -8,7 +8,7 @@
     {
       "id": "CC-V1-PRELIVE",
       "title": "Completamento operativo pre-Go-Live",
-      "outcome": "Percorso dalla prenotazione alla quadratura e migrazione verificato in ambiente isolato, lacune e gate documentati per il collaudo Owner",
+      "outcome": "Percorso dalla prenotazione alla quadratura e migrazione verificato in isolamento, demo sintetica aggiornata e collaudata per il walkthrough Owner",
       "type": "FEATURE",
       "status": "ACTIVE",
       "issue_ref": "github:empv26/centro_change_V1/issues/1",
@@ -51,27 +51,46 @@
           "status": "PENDING"
         }
       ],
-      "tests": [],
+      "tests": [
+        {
+          "name": "Restore isolato e rollback backend",
+          "status": "PASS",
+          "evidence": "docs/RUNTIME-BASELINE.md"
+        },
+        {
+          "name": "Accessi UAT e controlli gestionali sui dati sintetici",
+          "status": "PASS",
+          "evidence": "docs/RUNTIME-BASELINE.md"
+        }
+      ],
       "skill_runs": {},
       "review": {
         "status": "PENDING"
       },
       "result_report": "docs/STATUS.md",
-      "commit_sha": "",
+      "commit_sha": "ecae9dc265dcc66b65c08380238e8fd55242d04c",
       "risk_flags": [
-        "sensitive_permissions"
+        "sensitive_permissions",
+        "controlled_dev_deploy"
       ],
-      "approvals": {},
+      "approvals": {
+        "controlled_dev_deploy": {
+          "status": "APPROVED",
+          "reference": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7768816729"
+        }
+      },
       "implementer": "Codex",
       "ui_impact": "YES",
-      "ui_rationale": "Nuovo paziente distingue il profilo operativo da quello sintetico mantenendo il modulo Premium.",
+      "ui_rationale": "Nuovo paziente distingue il profilo operativo da quello sintetico mantenendo il modulo Premium. In demo gli operatori leggono il nome della sede in agenda e il pubblico riconosce gli orari simulati fino al modulo.",
       "ui_identity_change": "NO",
       "ui_design_contract": "",
       "ui_interfaces": [
-        "PATIENT-INTAKE"
+        "PATIENT-INTAKE",
+        "AGENDA",
+        "PUBLIC-BOOKING"
       ],
       "uat_results": [],
-      "uat_report": "",
+      "uat_report": "docs/RUNTIME-BASELINE.md",
       "owner_ui_acceptance": []
     }
   ]

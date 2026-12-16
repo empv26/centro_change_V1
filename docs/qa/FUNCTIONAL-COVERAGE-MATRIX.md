@@ -10,13 +10,15 @@ La verifica UAT della stampa italiana, degli incassi e delle fatture su `ff2b168
 
 La #214 riguarda il modello di fattura definitivo. Le prove tecniche usano documenti di test. Le condizioni economiche effettive e il walkthrough con gli operatori rimangono nella [roadmap](../ROADMAP.md).
 
+La [verifica V1 del 16 dicembre](../RUNTIME-BASELINE.md) identifica separatamente le prove sul clone e sul Site UAT con la versione integrata `ecae9dc`.
+
 ## Come leggere la matrice
 
 La colonna `Scope` riporta il perimetro autorizzato. `Stato` e `Owner` conservano gli esiti storici. Per i dodici requisiti multisede della Issue #211, `Stato_consolidamento` considera la candidata `2610daa`, integrata su main dalla PR #212 e installata in UAT. I requisiti estranei a #211 e #215 mantengono la valutazione del consolidamento #207. `Prova_puntuale` identifica revisione, ambiente e scenario. `Gap_da_verificare` descrive l’attività residua. Per le interfacce il contratto Factory richiede l’accettazione finale Owner prima dello stato VERIFIED. [PR #212](https://github.com/2008hitch-afk/centrochange_core/pull/212)
 
 Sul clone Frappe con dati sintetici, Chromium ha completato la prenotazione interna dal calendario e il primo incontro Guest con indirizzo. I test server hanno verificato assegnazioni, riservatezza delle note, conflitti tra sedi e conservazione dei dati delle sedute. Cinque schermate documentano agenda con entrambe le tariffe, weekend mobile, catalogo, sedi e modulo pubblico. [Collaudo integrato](https://github.com/2008hitch-afk/centrochange_core/actions/runs/48952984015) · [Cinque schermate](https://github.com/2008hitch-afk/centrochange_core/actions/runs/48952984015/artifacts/16607629598) · [Primo incontro](https://github.com/2008hitch-afk/centrochange_core/actions/runs/48952988332)
 
-Sul sito HTTPS UAT due account sintetici hanno verificato login, ruolo e logout. Il gestore ha aperto catalogo e sedi e applicato il filtro professionista. Il pubblico ha visto quattro offerte da 20 minuti a 0 EUR. La settimana UAT osservata era vuota. Tutte le prenotazioni di prova e le verifiche di colore su un’agenda popolata provengono dal clone. Per i dodici requisiti #211 risultano VERIFIED i due vincoli server CC-CAP-010 e CC-CAP-013 e PARTIAL gli altri dieci. Il walkthrough Owner resta aperto. [Stato operativo](../STATUS.md) · [Issue #211](https://github.com/2008hitch-afk/centrochange_core/issues/211)
+Nel collaudo storico #211 sul sito HTTPS UAT due account sintetici hanno verificato login, ruolo e logout. Il gestore ha aperto catalogo e sedi e applicato il filtro professionista. Il pubblico ha visto quattro offerte da 20 minuti a 0 EUR. La settimana UAT osservata era vuota. Tutte le prenotazioni di prova e le verifiche di colore su un’agenda popolata provengono dal clone. Per i dodici requisiti #211 risultano VERIFIED i due vincoli server CC-CAP-010 e CC-CAP-013 e PARTIAL gli altri dieci. Il walkthrough Owner resta aperto. [Stato operativo](../STATUS.md) · [Issue #211](https://github.com/2008hitch-afk/centrochange_core/issues/211)
 
 | Stato di consolidamento | Criterio |
 |---|---|

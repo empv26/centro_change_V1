@@ -62,3 +62,28 @@ La CI esegue build da lockfile, controlli backend offline, regressioni Chromium 
 I vecchi driver facoltativi per permessi, hook e parità sono riusabili su un laboratorio sintetico dedicato. Per questi driver configurare `CC_STACK_NAME=centrochange-m97-lab`, `SITE_NAME=centrochange.local` e `HTTP_PORT=8094` con i due file Compose V1. La creazione di fixture sintetiche si applica al solo laboratorio. Prima delle prove eseguire `python3 infra/mission97_lab.py verify-synthetic` e verificare che il laboratorio contenga il dataset richiesto dalla suite.
 
 Per trattenere una release su GHCR serve un pacchetto privato preesistente `ghcr.io/empv26/centro-change-v1-uat` con i permessi espliciti del repository privato. Il workflow pubblica soltanto su `main` quando la variabile `CC_RETAIN_UAT_SHA` corrisponde alla SHA selezionata e supera la verifica di accesso privato. I test funzionano anche senza un registro privato configurato.
+
+## Avviso per la sola demo sintetica
+
+La configurazione del proxy UAT distingue gli orari simulati dalle disponibilità del centro. Mostra il dominio di prova sul percorso pubblico e mantiene leggibile il nome lungo della sede nella barra mobile. L’avviso è esterno al contenitore React. I controlli su indirizzi, invii e accessi restano sul server applicativo.
+
+Nel solo virtual host UAT, includere [uat-demo-notice.conf](uat-demo-notice.conf) una volta nel contesto `http`. Servono il modulo Nginx `http_sub_module` e queste due direttive nella location HTTPS che inoltra le richieste a Frappe.
+
+```nginx
+proxy_set_header Accept-Encoding $cc_demo_encoding;
+sub_filter '<div id="root"></div>' '${cc_demo_header}${cc_demo_notice}<div id="root"></div>';
+```
+
+Verificare con `nginx -t` prima del reload. Controllare le due pagine dopo ogni cambio di template, redirect o compressione. La sostituzione dipende dal markup esatto. Dalla radice del progetto con le dipendenze di frontend/premium già installate, usare il browser pinned della suite.
+
+```bash
+browser_image=$(awk 'NR==1 {print $2}' infra/browser/Dockerfile)
+docker run --rm --shm-size=512m -w /qa \
+  -v "$PWD/infra/browser/uat_demo_notice.cjs:/qa/notice.cjs:ro" \
+  -v "$PWD/frontend/premium/node_modules:/qa/node_modules:ro" \
+  "$browser_image" node notice.cjs
+```
+
+Il [controllo pubblico](browser/uat_demo_notice.cjs) usa solo GET sul dominio UAT e arriva al modulo vuoto. Nel gestionale verificare con un professionista monosede a 390 px che l’etichetta sia contenuta nell’intestazione. Confrontare anche gli asset con la versione installata.
+
+Per annullare la configurazione rimuovere le due direttive e l’include, validare e ricaricare il virtual host. Tenere separata questa configurazione dal sito reale. Prima di un rollback applicativo fermare gli ingressi e i job, preservare le nuove scritture e verificare la compatibilità delle conferme e dei job pianificati con la versione di destinazione.
