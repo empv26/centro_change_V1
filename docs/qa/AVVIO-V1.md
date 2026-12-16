@@ -20,12 +20,12 @@ Ogni riga raggruppa una sola richiesta per tema, anche quando interessa più req
 | Direzione e commercialista | Stabilire se ammettere il cambio di intestatario dopo il solo colloquio gratuito e con quali vincoli | Il blocco dopo la prima prenotazione resta attivo. Documenti e saldi storici non sono riassegnati |
 | Direzione e commercialista | Validare base delle percentuali, trattamento di contributi e bollo, condizioni dei direttori e decorrenze | Il calcolo di prova usa il prezzo intero. Il margine non è determinabile se mancano regole |
 | Amministrazione e commercialista | Validare dati societari e coordinate già ricevuti, modello, numerazione, classificazioni, profilo fiscale e casi di rettifica | Emissione e adempimenti reali esclusi |
-| Amministrazione | Completare conti di pagamento per metodo, centri di costo, categorie, fornitori recuperabili e collegamenti. Chiarire gli importi privi di imputazione | Il ciclo passivo e i prospetti usano dati fittizi |
+| Amministrazione | Indicare conti per metodo e sede, categorie di costo e abbinamenti tra professionisti e fornitori. Chiarire gli importi non attribuiti. Se disponibile, fornire un XML passivo anonimizzato | Il ciclo passivo e i prospetti usano dati fittizi |
 | Commercialista | Definire destinatario e accesso contabile, software, versione, tracciato, periodicità, rettifiche, scarti ed esempio anonimizzato | Disponibili CSV standard e file autorizzati. Tracciato dedicato rinviato |
 | Direzione | Specificare le modifiche richieste ai testi, mittente, indirizzo di risposta, recapito e anticipo del promemoria. Decidere se inviare solleciti facoltativi, quando e a chi | Testi provvisori e invii spenti. Resta autonomo il promemoria interno di chiusura |
 | Direzione e referente privacy | Risolvere la formulazione discordante sulle 48 ore. Convalidare informativa pubblica, conservazione, opposizione TS e polizze per eventuali consensi precompilati | Resta la regola gestionale vigente. Nessuna raccolta reale o firma digitale nel collaudo |
 | Responsabile della migrazione | Definire fonti autorizzate, identificativi stabili e profondità dello storico. Pianificare export protetti per pazienti, assegnazioni, appuntamenti, pacchetti e saldi residui applicabili | Nessun trasferimento reale nel mandato attuale |
-| Gestore infrastruttura e direzione | Destinazione fuori host, custodia, conservazione, perdita dati e tempi di ripristino tollerati. Concordare referenti, formazione e finestra di passaggio | Resta provato il ripristino isolato. Nessun avvio in produzione |
+| Gestore infrastruttura e direzione | Destinazione cifrata fuori host, custodia delle chiavi, conservazione, perdita dati e tempi di ripristino tollerati. Concordare referenti, formazione e finestra di passaggio | Resta provato il ripristino isolato. Nessun avvio in produzione |
 
 ## Checklist di preparazione
 

@@ -3294,7 +3294,9 @@ test('V1 tastiera e titolo della pagina personale dei compensi', async ({page})=
   await page.goto('./#I%20miei%20compensi')
   await expect(page.getByRole('heading',{level:1,name:'I miei compensi'})).toBeVisible()
   await expect(page.locator('main h1')).toHaveCount(1)
-  await expect(page.getByRole('button',{name:'Nuova condizione economica'})).toHaveCount(0)
-  await expect(page.getByRole('button',{name:'Autorizza compensi'})).toHaveCount(0)
+  await expect(page.getByRole('heading',{level:3,name:'Prospetti e fatture'})).toBeVisible()
+  for (const name of ['Nuova condizione','Autorizza selezione','Rinvia selezione']) {
+    await expect(page.getByRole('button',{name,exact:true})).toHaveCount(0)
+  }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
 })

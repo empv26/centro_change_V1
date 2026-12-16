@@ -58,6 +58,21 @@ def _check(counts, label, permitted, call, *, private=False, csv=False):
     return result
 
 
+def _assignment_views(doc, visible):
+    """The monthly professional has exactly one assigned appointment in this center."""
+    window = (doc.cc_center, *PERIOD)
+    found = workspace.patient_search(doc.cc_center)
+    assert (doc.patient in {p['name'] for p in found['patients']}) == visible
+    sessions = activity.sessions(*window)
+    assert sessions['total'] == int(visible)
+    assert [row.name for row in sessions['appointments']] == ([doc.name] if visible else [])
+    frappe.local.response.pop('filecontent', None)
+    activity.export_csv(*window)
+    lines = frappe.local.response.pop('filecontent').splitlines()
+    assert len(lines) == 1 + int(visible)
+    assert (doc.patient_name in '\n'.join(lines[1:])) == visible
+
+
 def _matrix(sample, users, counts):
     for i,(doc,bill) in enumerate(sample):
         center, patient, hp = doc.cc_center, doc.patient, doc.practitioner
@@ -112,7 +127,8 @@ def _matrix(sample, users, counts):
                         assert captured['replay'] and previous == captured['name']
                     previous = captured['name']
                     source = frappe.get_doc('CC Economic Source Link',previous)
-                    assert source.appointment == doc.name and source.customer == bill.customer
+                    assert source.appointment == doc.name and source.patient == patient
+                    assert source.customer == bill.customer
                     assert source.center == center and source.practitioner == hp and source.price == bill.grand_total
             check('posting',writer,lambda:guards.require_finance(center,True))
             check('invoice',financial,lambda:frappe.get_doc('Sales Invoice',bill.name).check_permission('read'))
@@ -137,9 +153,12 @@ def _matrix(sample, users, counts):
             check('management',writer,lambda:economics.dashboard(*window))
             check('management csv',writer,lambda:exports.management(*window),csv=True)
             check('compensation',writer or own,lambda:compensation.summary(center,hp,*PERIOD))
+        frappe.set_user(users[owner])
+        _assignment_views(doc, True)
         frappe.set_user(users['m'])
         lifecycle.set_assignment(patient,center,hp,0,'Verifica revoca sintetica')
         frappe.set_user(users[owner])
+        _assignment_views(doc, False)
         _check(counts,'history after revocation',False,lambda:workspace.patient_history(patient,center))
         _check(counts,'note after revocation',False,lambda:frappe.get_doc('CC Private Note',note).check_permission('read'))
         frappe.set_user('Administrator')

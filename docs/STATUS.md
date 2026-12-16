@@ -4,7 +4,7 @@ Il [repository V1](https://github.com/empv26/centro_change_V1) è la fonte per l
 
 ## Candidata di sviluppo V1
 
-La [PR #6](https://github.com/empv26/centro_change_V1/pull/6) riguarda contabilità locale ed esportazioni, la [#7](https://github.com/empv26/centro_change_V1/pull/7) modelli e verifiche fiscali, la [#8](https://github.com/empv26/centro_change_V1/pull/8) storico, riservatezza e collaudo. Sono revisioni progressive in attesa di integrazione. La [matrice](qa/FUNCTIONAL-COVERAGE-DETAIL.csv) separa l'esito tecnico dai residui operativi. Consultare [prove e limiti](qa/MESE-V1.md) e [checklist di avvio](qa/AVVIO-V1.md). La candidata non ha sostituito il software della [demo UAT documentata nella PR #5](https://github.com/empv26/centro_change_V1/pull/5).
+La [PR #6](https://github.com/empv26/centro_change_V1/pull/6) riguarda contabilità locale ed esportazioni, la [#7](https://github.com/empv26/centro_change_V1/pull/7) modelli e verifiche fiscali, la [#8](https://github.com/empv26/centro_change_V1/pull/8) storico, riservatezza e collaudo. La [#9](https://github.com/empv26/centro_change_V1/pull/9) confronta i parametri con il registro e verifica i percorsi per profilo sulle 13 aree. Restano aperti i controlli per singola azione, gli export dopo revoca, il ciclo Finance sul pacchetto finale e il focus nei dialoghi. Sono revisioni progressive in attesa di integrazione. La [matrice](qa/FUNCTIONAL-COVERAGE-DETAIL.csv) separa l'esito tecnico dai residui operativi. Consultare [prove e limiti](qa/MESE-V1.md) e [checklist di avvio](qa/AVVIO-V1.md). La candidata non ha sostituito il software della [demo UAT documentata nella PR #5](https://github.com/empv26/centro_change_V1/pull/5).
 
 ## UAT attuale
 

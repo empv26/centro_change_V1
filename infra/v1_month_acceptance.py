@@ -219,17 +219,17 @@ def _check(percentage=50):
     vouchers.extend(_supplier(f['centers'][0],f['catalog']['Item'][0],f['users']['m']['name']))
     totals = economics.dashboard('*',START,END)['totals']
     # Two unconfigured director terms must prevent a guessed margin.
-    assert totals['missing']==2 and totals['margin'] is None, totals
+    assert totals['missing']==2 and totals['margin'] is None, 'Monthly reconciliation mismatch'
     for i,route in enumerate(('Marco','Francesca')):
         director = frappe.db.get_value('CC Public Booking Route',route,'practitioner')
         professional_economics.configure_rule(f['centers'][0],director,None,START,'Fixed Amount',0,'EUR',
             f'director-rule-synth-{i}',REASON,unpaid_policy='Include Unpaid')
     totals = economics.dashboard('*',START,END)['totals']
-    assert totals['revenue']==1012 and totals['collected']==468 and totals['receivables']==544, totals
-    assert totals['theoretical']==totals['authorized']==len(people)*entitlement and totals['missing']==0, totals
-    assert totals['purchase']==100 and totals['supplier_paid']==40 and totals['supplier_due']==60, totals
+    assert totals['revenue']==1012 and totals['collected']==468 and totals['receivables']==544, 'Monthly reconciliation mismatch'
+    assert totals['theoretical']==totals['authorized']==len(people)*entitlement and totals['missing']==0, 'Monthly reconciliation mismatch'
+    assert totals['purchase']==100 and totals['supplier_paid']==40 and totals['supplier_due']==60, 'Monthly reconciliation mismatch'
     margin = Decimal(912)-len(people)*entitlement
-    assert totals['margin']==margin, totals
+    assert totals['margin']==margin, 'Monthly reconciliation mismatch'
     exports.management('*',START,END)
     assert ('Margine gestionale;'+format(margin,'.2f').replace('.',',')) in frappe.response.filecontent
     for voucher in vouchers:
@@ -249,7 +249,10 @@ def _check(percentage=50):
         for report in ('general_ledger','trial_balance'):
             native_reports.export_csv(center,report,START,END)
             assert frappe.response.filecontent.count('\n')>1
-    return dict(days=len(days),public=2,invoices=len(people),vouchers=len(vouchers),totals=totals)
+    summary = dict(days=len(days),public=2,invoices=len(people),vouchers=len(vouchers))
+    if percentage == 50:
+        summary['totals'] = totals
+    return summary
 
 
 @dev_acceptance.synthetic_test
