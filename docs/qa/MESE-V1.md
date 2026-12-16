@@ -94,7 +94,7 @@ Dopo la persistenza del mese, eseguire in processi distinti sullo stesso Site is
 3. Per [Chromium](../../infra/v1_month_browser.cjs) avviare il frontend su 8080 nella sola rete interna. Con lo stesso flag nel processo temporaneo passare direttamente via pipe il JSON di `disposable_login_fixture()` allo standard input dello script Node. Questo passaggio rinnova le credenziali sintetiche. Non salvare la risposta su file o log. Usare l'immagine Playwright di `infra/browser/Dockerfile`, le dipendenze Premium e lo script montati in sola lettura, la rete del container frontend e `CC_SYNTHETIC_CLONE_BROWSER=1`. Distruggere il clone, inclusi i volumi, al termine.
 4. Su desktop e mobile, con la prima sede selezionata, verificati menu e percorsi diretti delle 13 aree per le sette identità. 102 aperture e 80 reindirizzamenti alla pagina consentita. Per Guest, 26 ritorni al login. Effettuati 62 accessi ai pannelli Finance e 48 download CSV. Verificati larghezza della pagina, titolo principale e nomi accessibili di dieci tipi di controlli esposti da Chromium. I conteggi comprendono le ripetizioni per profilo e viewport.
 
-Questa matrice riguarda le aree di navigazione e le operazioni indicate. Restano da verificare le singole azioni residue, le operazioni massive dopo revoca, il ciclo Finance completo sul pacchetto finale e il focus nei dialoghi anche con lettore di schermo. I controlli automatici dell'albero di accessibilità non attestano una prova manuale con tecnologie assistive.
+Per le prove successive di revoca, permessi, ciclo Finance, focus e ripristino consultare la [demo integrata](DEMO-INTEGRATA-V1.md).
 
 ## Verifiche automatiche
 

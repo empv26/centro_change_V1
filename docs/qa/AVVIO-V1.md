@@ -1,6 +1,6 @@
 # Configurazione e passaggio operativo
 
-Usare la [matrice dei requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) per le singole attività. Usare il registro riservato per valori, persone e documenti. Le condizioni dei collaboratori, le aperture e il calendario unico dei direttori già raccolti nella [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756) vanno riutilizzati. I numeri del [mese di prova](MESE-V1.md) hanno il solo scopo di verificare le quadrature.
+La [demo integrata](DEMO-INTEGRATA-V1.md) documenta i parametri già provati sulle due sedi. Usare la [matrice dei requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) per le singole attività. Usare il registro riservato per valori, persone e documenti. Le condizioni dei collaboratori, le aperture e il calendario unico dei direttori già raccolti nella [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756) vanno riutilizzati. I numeri del [mese di prova](MESE-V1.md) hanno il solo scopo di verificare le quadrature.
 
 ## Cosa riutilizzare
 
@@ -29,7 +29,7 @@ Ogni riga raggruppa una sola richiesta per tema, anche quando interessa più req
 
 ## Checklist di preparazione
 
-- [ ] Chiudere le attività rosse, registrare SHA e digest definitivi e ripetere review indipendente, CI, percorsi desktop/mobile e prove per ruolo sullo stesso pacchetto.
+- [ ] Chiudere la verifica di accesso CAP-038, registrare SHA e digest definitivi e ripetere review indipendente, CI, percorsi desktop/mobile e prove per ruolo sullo stesso pacchetto.
 - [ ] Riprodurre il profilo italiano su clone vuoto. Controllare società predefinita, EUR, singole sedi, centri di costo distinti, intestatari, conti di pagamento e categorie. Usare i [prerequisiti contabili](CONTABILITA-LOCALE.md).
 - [ ] Configurare da fonte riservata orari, sedi, servizi, listini, incontri gratuiti di 20 minuti e disponibilità. Verificare che entrambe le modalità pubbliche occupino la stessa agenda del direttore.
 - [ ] Controllare gli account personali, l'assegnazione della sede, il primo accesso e la disattivazione. Provare storico e note con utenti distinti e accesso contabile in sola lettura.
