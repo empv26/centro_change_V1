@@ -425,7 +425,7 @@ try:
             'last_name': f'CC9Last{i:02d}',
             'sex': 'Other',
             'invite_user': 0,
-            'email': f'cc9_{i:02d}_{secrets.token_hex(2)}@example.com'
+            'email': f'cc9_{i:02d}_{secrets.token_hex(2)}@example.invalid'
         })
         pdoc.insert(ignore_permissions=True)
         set_assignment(pdoc.name, center, prac_a, 1, 'AUDIT-09 Synthetic Search Test')
@@ -585,8 +585,20 @@ try:
     p_info = profiles.patient_detail(center=center, name=target_patient)
     v1 = str(p_info['modified'])
 
+    # Synthetic sites must reject a new address outside the reserved domain.
+    try:
+        profiles.patient_save(center=center, name=target_patient,
+            first_name='CC9First00', last_name='CC9Last00', email='blocked@example.com',
+            expected_version=v1, request_key=f'req-domain-{secrets.token_hex(4)}',
+            reason='AUDIT-09 Synthetic email domain guard')
+    except frappe.ValidationError as exc:
+        assert 'example.invalid' in str(exc)
+    else:
+        raise AssertionError('Synthetic patient email domain restriction was bypassed')
+    assert frappe.db.get_value('Patient', target_patient, 'email').endswith('@example.invalid')
+
     # Successful update
-    new_email = f'updated_{secrets.token_hex(4)}@example.com'
+    new_email = f'updated_{secrets.token_hex(4)}@example.invalid'
     patient_key = f'req-upd-pat-{secrets.token_hex(4)}'
     upd_res = profiles.patient_save(
         center=center,
@@ -619,7 +631,7 @@ try:
             name=target_patient,
             first_name='ShouldFail',
             last_name='ShouldFail',
-            email='fail@example.com',
+            email='fail@example.invalid',
             expected_version=v1,  # STALE!
             request_key=f'req-upd-pat-stale-{secrets.token_hex(4)}',
             reason='Should fail stale'
@@ -638,7 +650,7 @@ try:
             name=target_patient,
             first_name='HackerFirst',
             last_name='HackerLast',
-            email='hacker@example.com',
+            email='hacker@example.invalid',
             expected_version=upd_res['modified'],
             request_key=f'req-upd-pat-hack-{secrets.token_hex(4)}',
             reason='Hacker attempt'

@@ -30,7 +30,7 @@ class DirectorReconcileTest(unittest.TestCase):
         guards.enabled = lambda user: True
         guards.is_manager = lambda user=None: user == 'director'
         guards.roles = lambda user: ['CC Manager'] if user == 'director' else ['CC Professional']
-        guards.patient_names = lambda user: []
+        guards.patient_names = lambda user, *, patient=None: []
         def rows(doctype, filters=None, **kwargs):
             if doctype == 'User Permission': return [types.SimpleNamespace(for_value='old')]
             if doctype == 'Healthcare Practitioner': return ['own']
@@ -48,6 +48,28 @@ class DirectorReconcileTest(unittest.TestCase):
             self.assertEqual(len(removed), 1)
             mod.reconcile_user('professional')
             self.assertEqual(added, [('Healthcare Practitioner', 'own', 'professional')])
+            # A single assignment must never recreate unrelated patient shares
+            # or enqueue removal of a practitioner's unchanged User Permission.
+            requests, deleted, shares = [], [], []
+            def lookup(doctype, filters=None, **kwargs):
+                requests.append((doctype, filters))
+                return ['managed']
+            mod.current_rows = lookup
+            f.delete_doc = lambda dt, name, **kwargs: deleted.append(name)
+            f.share.add_docshare = lambda dt, name, **kwargs: shares.append((name, kwargs['write']))
+            mod.patient_names = lambda user, *, patient: [patient] if user == 'professional' else []
+            mod.reconcile_user('professional', only_patient='A')
+            mod.reconcile_user('revoked', only_patient='A')
+            self.assertEqual(requests, [('DocShare', {'share_doctype': 'Patient', 'user': user, 'share_name': 'A'})
+                                        for user in ('professional', 'revoked')])
+            self.assertEqual(deleted, ['managed', 'managed'])
+            self.assertEqual(shares, [('A', 0)])
+            self.assertEqual(len(removed), 2)
+            self.assertEqual(len(added), 1)
+            mod.reconcile_user = lambda user: requests.append(user)
+            mod.practitioner_updated(types.SimpleNamespace(user_id='new',
+                get_doc_before_save=lambda: types.SimpleNamespace(user_id='previous')))
+            self.assertEqual(requests[-2:], ['new', 'previous'])
 
 if __name__ == '__main__':
     unittest.main()

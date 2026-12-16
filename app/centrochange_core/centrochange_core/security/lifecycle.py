@@ -29,25 +29,29 @@ def _active_value(value):
 	return int(str(value).strip())
 
 
-def reconcile_user(user):
-	"""Rebuild only managed Patient shares and Practitioner permissions for one principal."""
+def reconcile_user(user, *, only_patient=None):
+	"""Assignment changes affect one Patient. Account changes also rebuild User Permissions."""
 	lock()
 	with internal_write("cc_permission_write"):
-		for name in current_rows("DocShare", filters={"share_doctype": "Patient", "user": user}, pluck="name"):
+		scope = {"share_doctype": "Patient", "user": user}
+		if only_patient is not None:
+			scope["share_name"] = only_patient
+		for name in current_rows("DocShare", filters=scope, pluck="name"):
 			frappe.delete_doc("DocShare", name, ignore_permissions=True,
 				flags={"ignore_share_permission": True})
 		if enabled(user):
-			for patient in set(patient_names(user)):
+			for patient in set(patient_names(user, patient=only_patient)):
 				write = int("CC Secretariat" in roles(user) and "CC Professional" not in roles(user))
 				frappe.share.add_docshare("Patient", patient, user=user, read=1, write=write,
 					flags={"ignore_share_permission": True})
-		for permission in current_rows("User Permission", filters={"user": user, "allow": "Healthcare Practitioner"},
-			fields=["for_value"]):
-			remove_user_permission("Healthcare Practitioner", permission.for_value, user, ignore_permissions=True)
-		# A director retains full center scope even when linked to a personal practitioner.
-		if enabled(user) and not is_manager(user):
-			for name in current_rows("Healthcare Practitioner", filters={"user_id": user, "status": "Active"}, pluck="name"):
-				add_user_permission("Healthcare Practitioner", name, user, ignore_permissions=True)
+		if only_patient is None:
+			for permission in current_rows("User Permission", filters={"user": user, "allow": "Healthcare Practitioner"},
+				fields=["for_value"]):
+				remove_user_permission("Healthcare Practitioner", permission.for_value, user, ignore_permissions=True)
+			# A director retains full center scope even when linked to a personal practitioner.
+			if enabled(user) and not is_manager(user):
+				for name in current_rows("Healthcare Practitioner", filters={"user_id": user, "status": "Active"}, pluck="name"):
+					add_user_permission("Healthcare Practitioner", name, user, ignore_permissions=True)
 	frappe.clear_cache(user=user)
 	frappe.db.after_commit.add(lambda: frappe.clear_cache(user=user))
 
@@ -61,7 +65,7 @@ def reconcile_patient(patient):
 			users.add(frappe.db.get_value("Healthcare Practitioner", assignment.practitioner, "user_id"))
 		users.update(current_rows("CC Center Membership", filters={"center": assignment.center, "active": 1}, pluck="user"))
 	for user in sorted(user for user in users if user):
-		reconcile_user(user)
+		reconcile_user(user, only_patient=patient)
 
 
 @frappe.whitelist(methods=["POST"])
