@@ -397,7 +397,7 @@ def run_transitions():
     return dict(centers=2,grants=2,rebookings=2,reclosures=2,comparisons=2,partial_payments=2,rollback=True)
 
 
-def run_live_permissions():
+def run_live_permissions(*, management_only=False):
     """Only on the throwaway monthly Site. Check writes and revoke grants mid-session."""
     import base64
     import json
@@ -510,6 +510,68 @@ def run_live_permissions():
         assert not list(folder.glob(filename[:-4] + '*'))
         counts['rejected_pdf'] += 1
 
+    def management():
+        """Use allowed requests unchanged with the six non-manager identities and Guest."""
+        import secrets
+
+        def restricted(method, args, *, replay=False, first_access=False):
+            for key in users:
+                if key != 'm':
+                    call(key, method, args, False, True)
+            saved = call('m', method, args, write=True)
+            if first_access:
+                assert saved['first_access_url'].startswith('/cc-first-access#')
+            if replay:
+                repeated = call('m', method, args, write=True)
+                assert repeated['replay'] and repeated['name'] == saved['name'], method
+                assert 'first_access_url' not in repeated
+            return saved
+
+        def version(doctype, name):
+            frappe.db.rollback()
+            return str(frappe.db.get_value(doctype, name, 'modified'))
+
+        for i, (doc, _) in enumerate(samples):
+            center = doc.cc_center
+            tag = 'SYNTHETIC-' + secrets.token_hex(7)
+            scope = dict(center=center, reason=reason)
+            assert restricted('security.center_state.set_operational', dict(scope,active=1))['replay']
+            assert restricted('finance.bridge.map_center',scope)['cost_center']
+            profile = restricted('operations.profiles.practitioner_create',dict(scope,
+                first_name='Prova', last_name=tag, email=tag.lower()+'@example.invalid',
+                request_key=tag+'-profile', account_mode='new'), replay=True, first_access=True)
+            hp = profile['name']
+            restricted('operations.profiles.practitioner_regenerate_access', dict(scope,name=hp,
+                expected_version=version('Healthcare Practitioner',hp), request_key=tag+'-rotate'),
+                replay=True, first_access=True)
+            patient = restricted('operations.workspace.create_patient', dict(scope,first_name=tag,
+                last_name='Prova',sex='Female',uid=tag,practitioner=hp,request_key=tag+'-patient'),
+                replay=True)['name']
+            restricted('operations.profiles.patient_fiscal_payer_save',dict(scope,name=patient,
+                expected_version=version('Patient',patient), payer_mode='self', request_key=tag+'-payer'),
+                replay=True)
+            restricted('operations.profiles.patient_save',dict(scope,name=patient,first_name=tag,
+                last_name='Verifica',email='',expected_version=version('Patient',patient),
+                request_key=tag+'-edit'),replay=True)
+            # An unrelated practitioner cannot use the record or add a note.
+            for key in 'abctf':
+                call(key,'operations.profiles.patient_detail',dict(center=center,name=patient),False)
+                call(key,'operations.notes.add_note',dict(center=center,patient=patient,content=tag),False,True)
+            frappe.db.rollback()
+            assert frappe.db.count('Patient',{'uid':tag})==1
+            assert frappe.db.get_value('Patient',patient,'last_name')=='Verifica'
+            assert frappe.db.count('CC Audit Event',{'event_type':'PATIENT_INTAKE_CREATED',
+                                                    'reference_name':patient})==1
+            assert not frappe.db.exists('CC Organizational Note',{'content':tag})
+            assert not frappe.db.count('Email Queue')
+            # Director accounts already exist. Only check denials here. Their
+            # positive creation was exercised by the initial isolated setup.
+            for key in users:
+                if key!='m':
+                    call(key,'operations.directors.provision',dict(scope,route=('Marco','Francesca')[i],
+                        email=tag.lower()+'-dir@example.invalid',request_key=tag+'-dir'),False,True)
+        return dict(counts)
+
     with ExitStack() as stack:
         for key in users:
             client=clients[key]=stack.enter_context(requests.Session())
@@ -523,6 +585,8 @@ def run_live_permissions():
             token=BeautifulSoup(html.text,'html.parser').select_one('meta[name=csrf-token]')
             assert token and token['content']
             client.headers['X-Frappe-CSRF-Token']=token['content']
+        if management_only:
+            return management()
         for i,(doc,bill) in enumerate(samples):
             owner='ab'[i]
             summary=dict(center=doc.cc_center,start=PERIOD[0],end=PERIOD[1],practitioner=doc.practitioner)
@@ -596,13 +660,45 @@ def run_post_guards():
                 if args.get('methods') == ['POST'] and not args.get('allow_guest'):
                     commands.add('.'.join((*path.relative_to(base).with_suffix('').parts, fn.name)))
     assert len(commands) >= 98 and 'security.lifecycle.set_membership' in commands
-    manager = disposable_login_fixture()['users']['m']
+    credentials = disposable_login_fixture()['users']
+    samples, _ = _fixture()
+    frappe.db.rollback()
     origin = 'http://127.0.0.1:8000/api/method/'
+    def rejected(response, method):
+        assert response.status_code in (400,403) and response.json().get('exc_type') == 'CSRFTokenError', (
+            'CSRF', method, response.status_code)
+
+    def login(client, role):
+        client.trust_env = False
+        client.headers.update({'Host': frappe.local.site, 'X-Frappe-Site-Name': frappe.local.site})
+        result = client.post(origin+'login', data=credentials[role], timeout=30, allow_redirects=False)
+        assert result.status_code == 200 and result.json()['message'] == 'Logged In'
+
+    # Each attempt is the first request after a fresh login. Use a valid note
+    # payload, then verify both the protected write and its audit did not occur.
+    note = 'V1 first post ' + frappe.generate_hash(length=16)
+    event = {'event_type': 'ORGANIZATIONAL_NOTE_CREATED'}
+    previous = frappe.db.count('CC Audit Event',event)
+    for role in credentials:
+        for i, (doc, _) in enumerate(samples):
+            with requests.Session() as client:
+                login(client, role)
+                response = client.post(origin+'centrochange_core.operations.notes.add_note',
+                    data=dict(patient=doc.patient, center=doc.cc_center, content=note, private=0),
+                    headers={'X-Frappe-CSRF-Token':'v1-invalid'} if i else {},
+                    timeout=30, allow_redirects=False)
+                rejected(response, 'notes.add_note')
+    frappe.db.rollback()
+    assert not frappe.db.exists('CC Organizational Note', {'content': note})
+    assert frappe.db.count('CC Audit Event',event) == previous
     with requests.Session() as guest, requests.Session() as signed:
         for client in (guest, signed):
             client.trust_env = False
             client.headers.update({'Host': frappe.local.site, 'X-Frappe-Site-Name': frappe.local.site})
-        assert signed.post(origin+'login', data=manager, timeout=30).json()['message']=='Logged In'
+        login(signed, 'm')
+        for method in sorted(commands):
+            url = origin+'centrochange_core.'+method
+            rejected(signed.post(url, timeout=30, allow_redirects=False), method)
         page = signed.get('http://127.0.0.1:8000/premium', timeout=30, allow_redirects=False)
         assert page.status_code == 200 and 'csrf-token' in page.text
         for method in sorted(commands):
@@ -612,6 +708,29 @@ def run_post_guards():
                 'Guest', method, response.status_code)
             denied = signed.post(url, headers={'X-Frappe-CSRF-Token':'v1-invalid'}, timeout=30,
                                  allow_redirects=False)
-            assert denied.status_code in (400,403,417) and 'CSRFTokenError' in denied.text, (
-                'CSRF', method, denied.status_code, denied.json().get('exc_type'))
-    return dict(guest=len(commands), csrf=len(commands))
+            rejected(denied, method)
+    return dict(guest=len(commands), csrf=len(commands), before_page=len(commands),
+                first_action=len(credentials)*len(samples))
+
+
+def run_management_http():
+    return run_live_permissions(management_only=True)
+
+
+@synthetic_test
+def run_regressions():
+    """Run the composed checks with the monthly accounts, without fixed UAT logins."""
+    from centrochange_core.operations import confirmation_acceptance, integration_acceptance
+    from centrochange_core.security import audit_view_acceptance
+
+    _, users = _fixture()
+    tag = users['m'].removesuffix('-m@example.invalid')
+    frappe.conf.allow_tests = 1
+    frappe.conf.cc_fiscal_simulation_test = 1
+    counts = {}
+    for module, args in ((integration_acceptance, ()), (audit_view_acceptance, ()),
+                         (confirmation_acceptance, (tag,))):
+        result = module.run(*args)
+        assert result['status'] == 'PASS' and not frappe.db.count('Email Queue')
+        counts[module.__name__] = len(result['checks'])
+    return counts

@@ -166,3 +166,46 @@ def restore_demo(source,image):
                 assert migrated==after
         print('Restore PASS',dict(backup_seconds=round(backed-started),restore_seconds=round(restored-backed),
             files=after['files'][0],events=len(before['events']),after_migrate=len(after['events'])),flush=True)
+        rehearse_import(target)
+
+
+def rehearse_import(container):
+    """Prepare a separate synthetic context only after every recovery comparison."""
+    src = (Path(__file__).parent / 'prelive_rehearsal.py').read_text() + """
+from centrochange_core.security.audit import internal_write
+from centrochange_core.security.lifecycle import set_membership
+from centrochange_core.scheduling.availability import set_schedule
+from centrochange_core.finance import bridge
+import json
+
+frappe.init('recovery.local', sites_path='/home/frappe/frappe-bench/sites')
+frappe.connect()
+frappe.set_user('Administrator')
+assert frappe.conf.cc_synthetic_dev == 1 and frappe.conf.cc_uat_demo == 1
+assert frappe.conf.mute_emails == 1 and not frappe.db.count('Email Account')
+assert frappe.db.count('Patient Appointment') == 25 and frappe.db.count('Branch') == 2
+frappe.in_test = True
+service = 'SYNTHETIC V1 MIG'
+reason = 'Prova migrazione'
+with internal_write('cc_center_state_write'):
+    center = frappe.get_doc(dict(doctype='Branch', branch='SYNTHETIC MIG', cc_operational=1)).insert().name
+base = frappe.get_doc('Patient Appointment', {'cc_price_snapshot':44})
+prices = frappe.db.get_value('Branch', base.cc_center, 'cc_price_list')
+frappe.db.set_value('Branch', center, 'cc_price_list', prices)
+bridge.map_center(center, reason)
+kind = frappe.get_doc(dict(doctype='Appointment Type', appointment_type=service, allow_booking_for='Practitioner',
+    default_duration=45, cc_service_item=base.cc_service_item, cc_first_meeting=0)).insert().name
+frappe.get_doc(dict(doctype='CC Center Service', center=center, appointment_type=kind, enabled=1)).insert()
+user = frappe.db.get_value('Healthcare Practitioner', base.practitioner, 'user_id')
+set_membership(user, center, 1, reason)
+set_schedule(base.practitioner, center, [dict(day='Monday', from_time='09:00:00', to_time='16:00:00')], reason)
+day = frappe.utils.getdate() + timedelta(days=14)
+day += timedelta(days=(-day.weekday())%7)
+# Only this temporary setup is committed. rehearse rolls back its own records.
+frappe.db.commit()
+print(json.dumps(rehearse(center, base.practitioner, kind, day)))
+"""
+    output = docker('exec','-i','-w',BENCH+'/sites',container,BENCH+'/env/bin/python','-',data=src.encode())
+    result = json.loads(output.splitlines()[-1])
+    assert result == dict(patients=3, appointments=2, replay=True, rejected=6, rollback=True)
+    print('Import PASS', result, flush=True)

@@ -8,7 +8,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from security_acceptance import acceptance_base_url, execute
+from security_acceptance import acceptance_base_url, execute, use_premium_session
 
 
 def main():
@@ -37,6 +37,7 @@ def main():
         for label,row in fixture['users'].items():
             clients[label]=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
             call(label,'/api/method/login',{'usr':row['name'],'pwd':row['password']})
+            use_premium_session(clients[label], root)
         prepared=execute('centrochange_core.finance.incoming_acceptance.prepare_http',{'fixture':fixture})
         center=fixture['centers'][0];tag=fixture['tag'];prefix='/api/method/centrochange_core.finance.incoming.'
         intake={'center':center,'xml':prepared['xml'],'reason':tag}

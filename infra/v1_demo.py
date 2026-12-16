@@ -107,10 +107,12 @@ def browser(prefix):
     package=HERE.parent/'frontend/premium/node_modules'
     image=(HERE/'browser/Dockerfile').read_text().splitlines()[0].split()[1]
     fixture=check(prefix+'-backend','v1_role_acceptance.py','disposable_login_fixture()')
-    lines=docker('run','--rm','--ulimit','core=0','--network','container:'+prefix+'-frontend',
-        '--shm-size=512m','-v',str(package)+':/qa/node_modules:ro',
-        '-v',str(HERE/'v1_month_browser.cjs')+':/qa/month.cjs:ro','-w','/qa',
-        '-e','CC_SYNTHETIC_CLONE_BROWSER=1','-i',image,'node','month.cjs',data=json.dumps(fixture).encode())
+    def run(script):
+        return docker('run','--rm','--ulimit','core=0','--network','container:'+prefix+'-frontend',
+            '--shm-size=512m','-v',str(package)+':/qa/node_modules:ro',
+            '-v',str(HERE/script)+':/qa/month.cjs:ro','-w','/qa',
+            '-e','CC_SYNTHETIC_CLONE_BROWSER=1','-i',image,'node','month.cjs',data=json.dumps(fixture).encode())
+    lines=run('v1_month_browser.cjs')
     from collections import Counter
     totals=Counter()
     for line in lines.decode().splitlines():
@@ -121,6 +123,10 @@ def browser(prefix):
     if any(totals[k]!=v for k,v in dict(views=102,redirects=80,guest=26,downloads=48,tabs=62).items()):
         raise RuntimeError('Incomplete browser matrix')
     print('Chromium',dict(totals),flush=True)
+    intake=run('v1_patient_browser.cjs')
+    if intake.count(b'profile verified')!=2 or intake.count(b'creation hidden')!=4:
+        raise RuntimeError('Incomplete patient task')
+    print('Patient task PASS',flush=True)
 
 
 def rehearse(image,profile):
@@ -147,8 +153,9 @@ assert result['status']=='PASS' and result['cleanup']=='rollback'
         print('month', check(backend,'v1_month_acceptance.py','prepare_demo(**'+repr(profile)+')'),flush=True)
         for script,fn in [('scope','run'),('role','run'),('role','run_transitions')]:
             print(script,fn,check(backend,'v1_'+script+'_acceptance.py',fn+'()'),flush=True)
+        print('regressions',check(backend,'v1_role_acceptance.py','run_regressions()'),flush=True)
         web(prefix,clone.CLONE_IMAGE)
-        for fn in ('run_http','run_live_permissions','run_post_guards'):
+        for fn in ('run_http','run_live_permissions','run_post_guards','run_management_http'):
             print(fn,check(backend,'v1_role_acceptance.py',fn+'()'),flush=True)
         browser(prefix)
         from v1_restore import restore_demo

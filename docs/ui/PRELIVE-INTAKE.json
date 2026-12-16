@@ -1,0 +1,29 @@
+{
+  "design_id": "HC-0005-DECISION-060-PREMIUM",
+  "status": "APPROVED",
+  "approval_ref": "decision:HC-0005-DECISION-060",
+  "approval_scope": "Identità e direzione Premium approvate il 21 ottobre 2026. Si riusa la baseline esistente senza variazioni di identità. Le immagini riproducono il comportamento della candidata cf88e39 e non costituiscono accettazione Owner della singola schermata.",
+  "interfaces": [
+    {
+      "interface_id": "PATIENT-INTAKE",
+      "reference_screenshot": "docs/evidence/prelive/reference-desktop.png",
+      "reference_mobile_screenshot": "docs/evidence/prelive/reference-mobile.png",
+      "visual_identity": "Identità Centro Change, logo originale e componenti React Premium del sistema esistente.",
+      "user_role": "Direzione o segreteria con ruolo CC Manager. Il ruolo limitato CC Secretariat non abilita la creazione.",
+      "user_goal": "Registrare un nuovo paziente con intestatario coerente e poterlo ritrovare senza duplicarlo.",
+      "entry_point": "Pazienti · Nuovo paziente",
+      "primary_action": "Crea paziente",
+      "user_journey": "Aprire dalla rubrica, inserire i dati, confermare l'intestatario, salvare e consultare la scheda.",
+      "journey_steps": [
+        "Controllare la sede e cercare la persona in Pazienti.",
+        "Aprire Nuovo paziente e compilare i dati identificativi.",
+        "Mantenere il paziente come intestatario oppure scegliere la persona corretta. Indicare il motivo.",
+        "Correggere eventuali errori, confermare e verificare la scheda aperta."
+      ],
+      "success_outcome": "Una sola scheda con intestatario collegato e assegnazione alla sede. La registrazione è ritrovabile dopo il ricaricamento.",
+      "layout_rationale": "Un modulo nella rubrica mantiene il contesto. Identità e contatti precedono le opzioni fiscali. Su mobile la finestra scorre in verticale e conserva il comando di chiusura.",
+      "backend_mapping": "operations.workspace.create_patient e operations.profiles.patient_detail collegano Patient, Customer e CC Patient Assignment nella sede autorizzata.",
+      "technical_fields_policy": "Chiave di ripetizione, riferimenti interni e collegamenti tecnici rimangono nel gestionale. L'identificativo richiesto è quello del centro. Il clone richiede un valore esplicitamente sintetico."
+    }
+  ]
+}

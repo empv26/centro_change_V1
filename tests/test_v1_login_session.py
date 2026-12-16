@@ -55,3 +55,23 @@ class LoginSession(unittest.TestCase):
         self.form["cmd"] = "login"
         self.guard()
         self.generate.assert_called_once_with()
+
+
+class SyntheticClient(unittest.TestCase):
+    def test_scoped_header_not_forwarded_on_redirect(self):
+        import urllib.request
+        helper = MODULE.parents[4] / "infra/security_acceptance.py"
+        spec = importlib.util.spec_from_file_location("cc_http_session", helper)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        base = "http://centrochange.local"
+        handler = module._CsrfHeader(base, "fixture")
+        for url, method, expected in (
+                (base+"/api/resource/Patient", "POST", True),
+                (base+"/api/resource/Patient", "GET", False),
+                (base+"/premium", "POST", False),
+                (base+".invalid/api/resource/Patient", "POST", False)):
+            with self.subTest(method=method, url=url):
+                request = handler.http_request(urllib.request.Request(url,method=method))
+                self.assertEqual(request.has_header("X-frappe-csrf-token"), expected)
+                self.assertNotIn("X-frappe-csrf-token",request.headers)

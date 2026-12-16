@@ -1,7 +1,7 @@
 """Audit visibility test with a unique rollback-only synthetic business event."""
 import frappe
 from centrochange_core.security import dev_acceptance
-from centrochange_core.security.audit import append
+from centrochange_core.security.audit import append, internal_write
 from centrochange_core.security.audit_view import events
 
 
@@ -12,6 +12,8 @@ def run():
     user=frappe.session.user;frappe.db.savepoint('cc_audit_view_regression')
     try:
         event_name='MVP-AUDIT-'+frappe.generate_hash(length=10)
+        with internal_write('cc_center_state_write'):
+            event_name=frappe.get_doc({'doctype':'Branch','branch':event_name,'cc_operational':0}).insert().name
         append('MVP_AUDIT_VIEW_TEST','Branch',event_name,{}, {'synthetic':True},'Synthetic audit visibility regression')
         managers=frappe.get_all('Has Role',filters={'role':'CC Manager'},pluck='parent',limit_page_length=0)
         manager=next((name for name in managers if frappe.db.get_value('User',name,'enabled')),None)
@@ -23,7 +25,7 @@ def run():
         assert any(item.name==row.name for item in result['events'])
         for role in ('CC Professional','CC Secretariat','CC Finance','CC Accountant'):
             principals=frappe.get_all('Has Role',filters={'role':role},pluck='parent',limit_page_length=0)
-            principal=next((name for name in principals if frappe.db.get_value('User',name,'enabled')),None)
+            principal=next((name for name in principals if frappe.db.get_value('User',name,'enabled') and 'CC Manager' not in frappe.get_roles(name)),None)
             if not principal:continue
             frappe.set_user(principal)
             try:events(str(date),str(date))
