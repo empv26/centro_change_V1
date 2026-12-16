@@ -1,7 +1,7 @@
 """Independent synthetic TS snapshots, gates, protocol, retry and correction."""
 import frappe
 from centrochange_core.security import dev_acceptance as security
-from centrochange_core.finance import sdi_acceptance,receivables_acceptance,ts,fiscal,admin_queue
+from centrochange_core.finance import sdi_acceptance,receivables_acceptance,ts,fiscal
 
 
 def checks(fixture):
@@ -13,9 +13,8 @@ def checks(fixture):
     assert fiscal.status(pending)['status']=='ELIGIBILITY_PENDING'
     assert ts.prepare(source,invoice,'synthetic-ts-pending','Synthetic pending replay')['replay']
     reject(lambda:ts.queue(pending,'synthetic-ts-pending-send','Accepted','Synthetic unresolved eligibility cannot submit'))
-    admin_queue.refresh(center,'Synthetic TS eligibility condition')
-    exception=frappe.db.get_value('CC Admin Exception',{'reference_doctype':'CC Fiscal Transaction','reference_name':pending},'name');assert exception
-    result.append('TS source document patient and opposition snapshot default pending; unknown eligibility cannot submit or disappear from admin queue')
+    assert next(r for r in fiscal.records(center,'TS') if r.name==pending).needs_review
+    result.append('TS source document patient and opposition snapshot default pending; unknown eligibility cannot submit or disappear from fiscal records')
     args={'source':source,'invoice':invoice,'opposition':'Opposed','eligibility':'SYNTHETIC_ELIGIBLE','expense_amount':float(frappe.db.get_value('Sales Invoice',invoice,'grand_total')),
         'expense_code':'SYNTHETIC_EXPENSE','request_key':'synthetic-ts-opposed','reason':'Synthetic explicit opposition review'}
     opposed=ts.review_inputs(**args)['name'];assert ts.review_inputs(**args)['replay']
@@ -43,8 +42,7 @@ def checks(fixture):
     assert receipt['items'][0]['source']==source and receipt['items'][0]['status']=='ACCEPTED'
     assert ts.dispatch(ready)['replay']
     reject(lambda:ts.queue(ready,'synthetic-ts-third-attempt','Accepted','Synthetic accepted resubmit denied'))
-    admin_queue.refresh(center,'Synthetic accepted reviewed eligibility resolves original')
-    assert frappe.db.get_value('CC Admin Exception',exception,'state')=='Closed'
+    assert not next(r for r in fiscal.records(center,'TS') if r.name==pending).needs_review
     result.append('explicit DEV eligibility ready independent TS submitted transient retry accepted protocol item result and original condition auto-close')
     duplicate_review=ts.review_inputs(**{**args,'opposition':'No Opposition','expense_code':'SYNTHETIC_DUPLICATE','request_key':'synthetic-ts-duplicate'})['name']
     reject(lambda:ts.prepare(source,invoice,'synthetic-ts-independent-duplicate','Synthetic duplicate expense denial',duplicate_review))
@@ -69,16 +67,14 @@ def checks(fixture):
     source,invoice=pairs[1];args.update(source=source,invoice=invoice,expense_amount=float(frappe.db.get_value('CC Economic Source Link',source,'price')))
     chain_review=ts.review_inputs(**{**args,'opposition':'UNSET','eligibility':'UNSET','request_key':'synthetic-ts-chain-root'})['name']
     chain=ts.prepare(source,invoice,'synthetic-ts-chain-root-payload','Synthetic unresolved correction ancestor',chain_review)['name']
-    admin_queue.refresh(center,'Synthetic chain root condition')
-    chain_exception=frappe.db.get_value('CC Admin Exception',{'reference_name':chain,'reference_doctype':'CC Fiscal Transaction'},'name');assert chain_exception
+    assert next(r for r in fiscal.records(center,'TS') if r.name==chain).needs_review
     middle_review=ts.review_inputs(**{**args,'opposition':'No Opposition','expense_code':'SYNTHETIC_CHAIN_MIDDLE','request_key':'synthetic-ts-chain-middle'})['name']
     middle=ts.prepare(source,invoice,'synthetic-ts-chain-middle-payload','Synthetic first reviewed correction',middle_review,corrects=chain)['name']
     ts.queue(middle,'synthetic-ts-chain-middle-attempt','Correction Required','Synthetic second correction needed');ts.dispatch(middle)
     final_review=ts.review_inputs(**{**args,'opposition':'No Opposition','expense_code':'SYNTHETIC_CHAIN_FINAL','request_key':'synthetic-ts-chain-final'})['name']
     final=ts.prepare(source,invoice,'synthetic-ts-chain-final-payload','Synthetic final reviewed correction',final_review,corrects=middle)['name']
     ts.queue(final,'synthetic-ts-chain-final-attempt','Accepted','Synthetic accepted correction descendant');ts.dispatch(final)
-    admin_queue.refresh(center,'Synthetic accepted descendant resolves entire retained chain')
-    assert frappe.db.get_value('CC Admin Exception',chain_exception,'state')=='Closed'
+    assert not next(r for r in fiscal.records(center,'TS') if r.name==chain).needs_review
     result.append('accepted fiscal correction descendant auto-closes original unresolved ancestor through a retained multi-version chain')
     source,invoice=pairs[2];args.update(source=source,invoice=invoice,expense_amount=float(frappe.db.get_value('CC Economic Source Link',source,'price')))
     exhausted_review=ts.review_inputs(**{**args,'opposition':'No Opposition','expense_code':'SYNTHETIC_EXHAUSTION','request_key':'synthetic-ts-exhaustion'})['name']

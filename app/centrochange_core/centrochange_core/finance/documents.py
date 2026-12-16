@@ -251,3 +251,46 @@ def pdf(center, doctype, name):
     frappe.local.response.filecontent = content
     frappe.local.response.type = 'pdf'
     frappe.local.response.display_content_as = 'inline'
+
+
+@frappe.whitelist(methods=['GET'])
+def readiness(center, name):
+    """Report missing inputs without treating master data as a transmission decision."""
+    from centrochange_core.finance.guards import require_company, require_finance_manager
+
+    require_finance_manager()
+    doc = _document(center, 'Sales Invoice', name)
+    if doc.docstatus != 1 or doc.company != require_company(center):
+        frappe.throw('Seleziona una fattura contabilizzata della società corrente.')
+    checks = []
+    company = frappe.db.get_value('Company', doc.company, ['tax_id','fiscal_regime'], as_dict=True)
+    customer = frappe.db.get_value('Customer', doc.customer, ['tax_id','fiscal_code'], as_dict=True)
+    if not (company and company.tax_id and company.fiscal_regime):
+        checks.append('Completa partita IVA e regime fiscale della società.')
+    if not (customer and (customer.tax_id or customer.fiscal_code)):
+        checks.append('Verifica i riferimenti fiscali dell’intestatario.')
+    if not doc.customer_address or not doc.company_address:
+        checks.append('Verifica gli indirizzi di fatturazione del documento.')
+    if doc.return_against or doc.amended_from:
+        checks.append('Rettifica da confrontare con il documento originale.')
+    if not frappe.db.exists('File', {'attached_to_doctype': doc.doctype, 'attached_to_name': doc.name,
+                                     'is_private': 1, 'file_name': ['like', '%.xml']}):
+        checks.append('Nessun allegato XML privato. Verifica prima se il documento lo richiede.')
+    preferences = set()
+    for item in doc.items:
+        source = frappe.db.get_value('CC Economic Source Link', item.cc_economic_source,
+            ['center','patient','customer','service_item'], as_dict=True) if item.cc_economic_source else None
+        if not source or not source.patient or source.customer != doc.customer or source.service_item != item.item_code:
+            checks.append('Verifica il collegamento tra riga, prestazione e intestatario.')
+            continue
+        if require_company(source.center) != doc.company:
+            frappe.throw('Prestazione di altra società.', frappe.PermissionError)
+        preferences.add(frappe.db.get_value('Patient', source.patient, 'cc_ts_preference'))
+    if 'Opposed' in preferences:
+        checks.append('Opposizione TS presente. Escludi le prestazioni interessate dall’invio.')
+    if preferences - {'No Opposition','Opposed'}:
+        checks.append('Preferenza TS da acquisire per una o più prestazioni.')
+    if 'No Opposition' in preferences:
+        checks.append('Per almeno una prestazione non risulta opposizione in anagrafica. Verifica la scelta sul documento.')
+    checks.append('Conferma per ogni prestazione natura fiscale, applicabilità SdI e codice di spesa TS.')
+    return list(dict.fromkeys(checks))

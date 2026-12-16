@@ -1,3 +1,4 @@
+import { MailTemplates } from './mail_templates'
 import { CompensationPanel } from './compensation'
 import { ReportDashboard } from './report_dashboard'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
@@ -1470,6 +1471,7 @@ export function Notifications({ boot, center, feedback }: Context) {
         )}
         {(offset > 0 || more) && !loading && !error && <nav className="notice-pages" aria-label="Pagine delle notifiche"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(n=>Math.max(0,n-20))}>Precedenti</Button><span>Pagina {offset/20+1}</span><Button variant="secondary" disabled={!more} onClick={()=>setOffset(n=>n+20)}>Successive</Button></nav>}
       </section>
+      {isManager && <MailTemplates/>}
       {isManager && <section className="panel detail-section" aria-label="Esiti da verificare"><h2>Esiti da verificare</h2><p>Contatta il professionista per le sedute concluse senza esito.</p>{pendingError && <p role="alert">{pendingError}</p>}{!pendingError && !pendingOutcomes.length && <p>Nessun esito da verificare.</p>}{pendingOutcomes.map(item => <div className="notification-outcome" key={`${item.date}:${item.practitioner}`}><span><strong>{demoText(item.practitioner_name || item.practitioner)}</strong> · {displayDate(item.date)} · {String(item.count)} {Number(item.count) === 1 ? 'seduta senza esito' : 'sedute senza esito'}</span><Button variant="secondary" onClick={() => openOutcome(String(item.date))}>Apri situazione</Button></div>)}</section>}
       {retryTarget && (
         <Modal title="Nuovo tentativo notifica" onClose={() => setRetryTarget(null)}>

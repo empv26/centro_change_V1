@@ -91,7 +91,20 @@ def records(center,domain):
     if domain not in ('SDI','TS'):frappe.throw('Il tipo di simulazione fiscale non è supportato.')
     rows=current_rows('CC Fiscal Transaction',{'center':center,'domain':domain},fields=['name','direction','reference_doctype','reference_name','status','attempt_count','retryable','error_class','external_protocol','corrects'])
     if len(rows)>500:frappe.throw('Riduci la ricerca fiscale per visualizzare meno di 500 record.')
+    # Retain the source outcome even when an accepted correction resolved its incident.
+    links = {r.name:r.corrects for r in rows}
+    resolved = set()
+    for entry in rows:
+        if entry.status not in ('ACCEPTED','ACCEPTED_OR_DELIVERED'):
+            continue
+        parent = entry.corrects
+        while parent in links and parent not in resolved:
+            resolved.add(parent)
+            parent = links[parent]
     for row in rows:
+        row.needs_review = (row.name not in resolved and row.status in (
+            'REJECTED','FAILED_TERMINAL','CORRECTION_REQUIRED','ELIGIBILITY_PENDING',
+            'FAILED_RETRYABLE','RETRY_REQUIRED'))
         if row.reference_doctype=='Sales Invoice':
             invoice=frappe.db.get_value('Sales Invoice',row.reference_name,['customer','cc_center'],as_dict=True)
             if invoice and invoice.cc_center==center:

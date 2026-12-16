@@ -98,7 +98,16 @@ function PatientDesk({center,boot,operations,feedback}: Props) {
   </div>
 }
 
-function InvoiceFiles({center,name}: {center:string;name:string}) {
+function InvoiceFiles({center,name,manager}: {center:string;name:string;manager:boolean}) {
+  const [checks,setChecks]=useState<string[]>([])
+  const [running,setRunning]=useState(false)
+  const [issue,setIssue]=useState('')
+  async function check() {
+    setRunning(true);setIssue('');setChecks([])
+    try { setChecks(await finance<string[]>('documents.readiness',{center,name})) }
+    catch(cause) { setIssue(failure(cause)) }
+    finally { setRunning(false) }
+  }
   const [files,setFiles]=useState<{file_name:string;file_url:string}[]>([])
   const [error,setError]=useState('')
   useEffect(()=>{
@@ -112,7 +121,13 @@ function InvoiceFiles({center,name}: {center:string;name:string}) {
   return <><div className="button-group">
     <a className="button secondary" href={pdf} target="_blank" rel="noreferrer">PDF e stampa</a>
     {files.map(file=><a className="button secondary" download key={file.file_url} href={file.file_url}>Scarica XML · {file.file_name}</a>)}
-  </div><FormError error={error}/></>
+    {manager&&<Button variant="secondary" disabled={running} onClick={check}>{running?'Verifica in corso…':'Controlli SdI e TS'}</Button>}
+  </div><FormError error={error}/><FormError error={issue}/>
+    {manager&&checks.length>0&&<section aria-live="polite">
+      <h4>Verifica preliminare</h4>
+      <ul>{checks.map(line=><li key={line}>{line}</li>)}</ul>
+      <p className="scope-note">I controlli usano le anagrafiche attuali. Nessuna trasmissione attiva.</p>
+    </section>}</>
 }
 
 function IssuedInvoices({boot,center,feedback}: Omit<Props,'operations'>) {
@@ -127,7 +142,7 @@ function IssuedInvoices({boot,center,feedback}: Omit<Props,'operations'>) {
   return <section className="panel finance-panel"><div className="panel-toolbar"><h2>Fatture emesse</h2><Field label="Cerca fattura o intestatario"><input value={term} onChange={e=>{setTerm(e.target.value);setPage(0);setSelected(null)}}/></Field></div><FormError error={error}/>
     <DataTable rows={rows} onRow={setSelected} columns={[{key:'name',label:'Numero'},{key:'posting_date',label:'Data',render:displayDate},{key:'party_label',label:'Intestatario',render:(_,r)=>demoText(r.party_label||r.customer_name||r.customer)},{key:'grand_total',label:'Totale',render:moneyCell},{key:'outstanding_amount',label:'Residuo',render:moneyCell}]}/>
     {(page>0||more) && <div className="button-group"><Button variant="secondary" disabled={!page} onClick={()=>{setSelected(null);setPage(page-1)}}>Precedente</Button><Button variant="secondary" disabled={!more} onClick={()=>{setSelected(null);setPage(page+1)}}>Successiva</Button></div>}
-    {selected && <section className="detail-section" key={String(selected.name)}><h3>{String(selected.name)}</h3>{Number(selected.docstatus)===1 && <InvoiceFiles center={center} name={String(selected.name)}/>}<FinanceActions row={selected} center={center} canWrite={boot.can_write} feedback={feedback} onChange={()=>{setSelected(null);setRevision(revision+1)}}/></section>}</section>
+    {selected && <section className="detail-section" key={String(selected.name)}><h3>{String(selected.name)}</h3>{Number(selected.docstatus)===1 && <InvoiceFiles manager={boot.is_manager} center={center} name={String(selected.name)}/>}<FinanceActions row={selected} center={center} canWrite={boot.can_write} feedback={feedback} onChange={()=>{setSelected(null);setRevision(revision+1)}}/></section>}</section>
 }
 
 function SupplierDirectory({center}: {center: string}) {

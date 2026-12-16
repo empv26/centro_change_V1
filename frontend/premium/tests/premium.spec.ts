@@ -652,6 +652,8 @@ async function mockApi(page: Page, writes: { method: string; body: Record<string
       ? { key: 'CUS-001', customer_label: 'Soggetto sintetico', state: 'Scaduto', counts: { sessions: 1, performed: 1 }, totals: { invoiced: 80, collected: 60, outstanding: 20, overdue: 20, open_invoices: 1 }, next_due_date: today, blocked: false, deferred: true, sessions: [{ name: 'APP-001', appointment_date: today, patient_label: 'Paziente Sintetico', cc_service_label: 'Prima visita', category: 'performed' }], invoices: [{ name: 'INV-001', posting_date: today, grand_total: 80 }], payments: [{ name: 'PAY-001', posting_date: today, collected_amount: 60 }], open_invoices: [{ name: 'INV-001', outstanding_amount: 20, original_due_date: today, effective_due_date: today, overdue: true }], scope_note: 'Dati sintetici.' }
       : { rows: [{ key: 'CUS-001', customer: 'CUS-001', customer_label: 'Soggetto sintetico', state: 'Scaduto', totals: { outstanding: 20, overdue: 20 }, next_due_date: today }] }
     else if (method.endsWith('finance.reporting.professional_view')) message = { practitioner_name: 'Dott.ssa Rossi', counts: { sessions: 1, performed: 1 }, sessions: [{ name: 'APP-001', appointment_date: today, patient_label: 'Paziente Sintetico', cc_service_label: 'Prima visita', category: 'performed' }], economics: { expected: 40, suspended: 0, review: 0, supplier_paid: 10, supplier_invoices: [{ name: 'PUR-001', posting_date: today, grand_total: 40 }], expectations: [{ name: 'EXPECT-001', appointment: 'APP-001', state: 'OK', amount: 40 }], missing_expectation_sessions: [], comparisons: [] }, scope_note: 'Dati sintetici.' }
+    else if (method.endsWith('finance.documents.readiness')) message=['Preferenza TS da acquisire per una o più prestazioni.']
+    else if (method.endsWith('finance.attachments.list_for_document')) message=[]
     else if (method.endsWith('finance.reporting.records')) {
       const doctype = new URL(req.url()).searchParams.get('doctype')
       message = doctype === 'CC Economic Source Link' ? [{ name: 'SOURCE-001', appointment: 'APP-001', session_date: today, practitioner: 'PR-001', price: 80 }]
@@ -3162,4 +3164,53 @@ test('profilo locale collega un fornitore verificato ai compensi', async ({page}
   const req=page.waitForRequest(r=>r.url().endsWith('finance.bridge.map_practitioner'))
   await link.click()
   expect((await req).postDataJSON()).toMatchObject({supplier:'SUP-001',practitioner:'PR-001'})
+})
+
+test('modelli email gestionali, anteprima, salvataggio e storico',async({page},testInfo)=>{
+  await mockApi(page)
+  const model={can_simulate:true,kind:'reminder',title:'Promemoria appuntamento',variables:['data'],body:'Seduta del [[data]]',version:''}
+  let saved=false
+  await page.route('**/centrochange_core.operations.mail_templates.*',route=>{
+    const action=new URL(route.request().url()).pathname.split('.').pop()
+    if(action==='catalog')return route.fulfill({json:{message:[model]}})
+    if(action==='history')return route.fulfill({json:{message:saved?[{reason:'Testo più breve',event_time:'2026-12-16'}]:[]}})
+    expect(route.request().headers()['x-frappe-csrf-token']).toBe('synthetic-test-token')
+    const body=route.request().postDataJSON()
+    expect(body.kind).toBe('reminder')
+    if(action==='preview')return route.fulfill({json:{message:'Visita del 18/12/2026'}})
+    if(action==='simulate'){
+      expect(body.version).toBe('v2')
+      return route.fulfill({json:{message:{replay:false}}})
+    }
+    expect(action).toBe('save')
+    expect(body).toMatchObject({body:'Visita del [[data]]',version:'',reason:'Testo più breve'})
+    saved=true
+    return route.fulfill({json:{message:{...model,body:body.body,version:'v2'}}})
+  })
+  await page.goto('./#Notifiche')
+  await page.getByRole('button',{name:'Gestisci modelli email'}).click()
+  const modal=page.getByRole('dialog',{name:'Modelli email'})
+  await modal.getByLabel('Testo del modello').fill('Visita del [[data]]')
+  await modal.getByRole('button',{name:'Anteprima email'}).click()
+  await expect(modal.getByText('Visita del 18/12/2026')).toBeVisible()
+  await modal.getByLabel('Motivo della modifica').fill('Testo più breve')
+  await modal.getByRole('button',{name:'Salva modello'}).click()
+  await expect(modal.getByText('Modello salvato.')).toBeVisible()
+  await expect(modal.getByText(/16\/12\/2026 · Testo più breve/)).toBeVisible()
+  await modal.getByRole('button',{name:'Registra simulazione'}).click()
+  await expect(modal.getByText('Simulazione registrata senza invio.')).toBeVisible()
+  await modal.screenshot({path:testInfo.outputPath('modelli.png')})
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+})
+
+test('controlli fiscali sulla fattura senza invio',async({page})=>{
+  await mockApi(page)
+  await page.goto('./#Finanza')
+  await page.getByRole('tab',{name:'Fatture emesse'}).click()
+  await page.getByText('INV-001',{exact:true}).click()
+  await page.getByRole('button',{name:'Controlli SdI e TS'}).click()
+  await expect(page.getByText(/Preferenza TS da acquisire/)).toBeVisible()
+  await expect(page.getByText(/Nessuna trasmissione attiva/)).toBeVisible()
+  await expect(page.getByRole('link',{name:'PDF e stampa'})).toHaveAttribute('href',/documents.pdf.*INV-001/)
 })
