@@ -2,6 +2,10 @@
 
 Il [repository V1](https://github.com/empv26/centro_change_V1) è la fonte per lo sviluppo. La baseline iniziale V1 riprende la release UAT `e5a2179`. Nel dettaglio seduta è stata aggiunta una distanza tra il bordo di focus del pulsante di ritorno e il titolo, verificata in Chromium su desktop e mobile. Nel backend della baseline iniziale la sola differenza riguarda il collaudo sintetico `dev_bootstrap.smoke`, che usa un account professionale di prova e rimuove i callback creati dalla fixture. La V1 include inoltre la ricetta di prima installazione e i controlli portabili per il nuovo repository.
 
+## Candidata di sviluppo V1
+
+La [PR #6](https://github.com/empv26/centro_change_V1/pull/6) riguarda contabilità locale ed esportazioni, la [#7](https://github.com/empv26/centro_change_V1/pull/7) modelli e verifiche fiscali, la [#8](https://github.com/empv26/centro_change_V1/pull/8) storico, riservatezza e collaudo. Sono revisioni progressive in attesa di integrazione. La [matrice](qa/FUNCTIONAL-COVERAGE-DETAIL.csv) separa l'esito tecnico dai residui operativi. Consultare [prove e limiti](qa/MESE-V1.md) e [checklist di avvio](qa/AVVIO-V1.md). La candidata non ha sostituito il software della [demo UAT documentata nella PR #5](https://github.com/empv26/centro_change_V1/pull/5).
+
 ## UAT attuale
 
 La V1 è installata dopo la reinstallazione della VPS e opera in modalità sintetica. Il controllo del 15 dicembre 2026 ha verificato immagine, servizi, HTTPS, WebSocket e stato aggregato del database. La [baseline runtime](RUNTIME-BASELINE.md) contiene le evidenze e i limiti del controllo.

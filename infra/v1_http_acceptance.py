@@ -1,7 +1,7 @@
-"""Loopback HTTP read checks after the synthetic presentation browser fixture.
+"""Loopback HTTP read checks on disposable presentation or migration fixtures.
 
-Run inside the disposable backend only, after the browser posted its EUR 166
-invoice. Creates throwaway users. The caller destroys the entire clone.
+Run in a disposable backend after the EUR 166 browser invoice or on the
+restored monthly fixture. Creates users. Destroy the entire clone afterwards.
 """
 import secrets
 
@@ -12,24 +12,29 @@ from centrochange_core.security.lifecycle import set_membership
 
 
 def run():
-    if (frappe.local.site!='centrochange.local' or frappe.session.user!='Administrator'
-            or frappe.conf.get('cc_presentation_site')!=frappe.local.site
-            or not all(str(frappe.conf.get(k))=='1' for k in ('cc_director_clone_ci',
-                'cc_director_clone_test','cc_synthetic_dev','mute_emails'))
+    site = frappe.local.site
+    migration = (site=='migration.local' and frappe.conf.get('cc_v1_disposable_http')==1
+                 and frappe.db.count('Patient Appointment')==25
+                 and frappe.db.exists('Patient',{'uid':'V1-SYNTH-0'}))
+    presentation = (site=='centrochange.local' and frappe.conf.get('cc_presentation_site')==site
+                    and frappe.conf.get('cc_director_clone_ci')==1 and frappe.conf.get('cc_director_clone_test')==1)
+    if (not (migration or presentation) or frappe.session.user!='Administrator'
+            or not all(str(frappe.conf.get(k))=='1' for k in ('cc_synthetic_dev','mute_emails'))
             or frappe.db.count('Email Account') or frappe.conf.get('cc_email_booking_confirmation_enabled')):
-        raise RuntimeError('Disposable presentation clone required')
-    invoice = frappe.get_doc('Sales Invoice',{'docstatus':1,'grand_total':166})
+        raise RuntimeError('Disposable isolated clone required')
+    invoice = frappe.get_doc('Sales Invoice',{'docstatus':1,'grand_total':44 if migration else 166})
     center = invoice.cc_center
     other = frappe.db.get_value('Branch',{'name':['!=',center],'cc_operational':1},'name')
     assert other and center and invoice.cc_fiscal_profile=='SYNTHETIC_UNVERIFIED'
     key = frappe.generate_hash(length=10)
     users = {}
     for role,profile in [('manager','CC Manager'),('accountant','CC Accountant'),
-                         ('other','CC Accountant'),('professional','CC Professional')]:
+                         ('other','CC Accountant'),('professional','CC Professional'),
+                         ('secretary','CC Secretariat'),('finance','CC Finance'),('other_pro','CC Professional')]:
         user = f'v1-{key}-{role}@example.invalid'
         frappe.get_doc(dict(doctype='User',email=user,first_name='Test '+role,
             enabled=1,send_welcome_email=0,roles=[dict(role=profile)])).insert(ignore_permissions=True)
-        set_membership(user,other if role=='other' else center,1,'Verifica HTTP V1 sintetica')
+        set_membership(user,other if role in ('other','other_pro') else center,1,'Verifica HTTP V1 sintetica')
         password = secrets.token_urlsafe(32)
         update_password(user,password)
         users[role] = dict(usr=user,pwd=password)
@@ -57,13 +62,13 @@ def run():
     for role in (*users,'guest'):
         with requests.Session() as session:
             session.trust_env=False
-            session.headers.update({'Host':'centrochange.local','X-Frappe-Site-Name':'centrochange.local'})
+            session.headers.update({'Host':site,'X-Frappe-Site-Name':site})
             if role!='guest':
                 login=session.post(origin+'/api/method/login',data=users[role],timeout=30,allow_redirects=False)
                 assert login.status_code==200 and login.json()['message']=='Logged In', (role,login.status_code)
             for check,(path,params) in paths.items():
                 response=session.get(origin+path,params=params,timeout=40,allow_redirects=False)
-                allowed = role=='manager' or (role=='accountant' and check not in ('models','preflight'))
+                allowed = role=='manager' or (role in ('accountant','secretary','finance') and check not in ('models','preflight'))
                 status=response.status_code
                 if allowed:
                     assert status==200, (role,check,status)
@@ -82,4 +87,4 @@ def run():
                     assert status in (401,403,404), (role,check,status)
                     assert not response.headers.get('X-Accel-Redirect')
                 checked+=1
-    return dict(cases=checked,roles=5,session_scope='isolated')
+    return dict(cases=checked,roles=len(users)+1,session_scope='isolated')
