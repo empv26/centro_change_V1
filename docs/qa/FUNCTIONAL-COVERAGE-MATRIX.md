@@ -32,7 +32,7 @@ Sul sito HTTPS UAT due account sintetici hanno verificato login, ruolo e logout.
 
 ## Lettura operativa V1
 
-Le 110 righe conservano i campi tecnici e gli esiti delle [prove UAT del 16 dicembre](https://github.com/empv26/centro_change_V1/pull/5). La colonna `Evidenza_V1` precisa l'ultimo riscontro applicabile. La [prova mensile](MESE-V1.md) distingue scenari, ruoli e limiti. Per ogni attività aperta leggere insieme informazione richiesta, responsabile, conseguenza e attività necessaria. Non copiare le risposte private nella matrice.
+Le 110 righe conservano i campi tecnici e gli esiti delle [prove UAT del 16 dicembre](https://github.com/empv26/centro_change_V1/pull/5). La colonna `Evidenza_V1` precisa l'ultimo riscontro applicabile. Per le 19 righe gialle e le 16 arancioni della revisione `d55bab3`, leggere prima `Dati_disponibili`, `Applicazione_verificata` e `Fonte_configurazione`. L'indicazione di un foglio rimanda al registro riservato. La presenza dei dati, la prova in UAT sintetica e la configurazione reale sono distinte. Le tre colonne restano vuote per le righe esterne al riesame. La [prova mensile](MESE-V1.md) distingue scenari, ruoli e limiti. Per ogni attività aperta leggere insieme informazione richiesta, responsabile, conseguenza e attività necessaria. Non copiare le risposte private nella matrice.
 
 | Stato operativo | Uso |
 |---|---|

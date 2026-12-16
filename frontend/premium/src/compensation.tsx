@@ -120,7 +120,7 @@ export function CompensationPanel({center,practitioner,readOnlyPersonal=false,fe
   },[center,id,readOnlyPersonal,from,through,carryover,version])
   const choices=(boot?.practitioners || []).map(p=>({value:p.name,label:demoText(p.practitioner_name || p.name)}))
   return <section className="panel panel-body finance-panel" aria-label="Compensi professionisti">
-    <div className="panel-heading"><h2>{readOnlyPersonal?'I miei compensi':'Condizioni economiche e compensi'}</h2></div>
+    <div className="panel-heading">{readOnlyPersonal ? <h1>I miei compensi</h1> : <h2>Condizioni economiche e compensi</h2>}</div>
     <div className="form-grid">
       {!practitioner&&!readOnlyPersonal&&<SearchableSelect label="Professionista" options={choices} value={id} onChange={setSelectedPro}/>}
       <Field label="Dal"><DateInput value={from} onChange={setFrom}/></Field>

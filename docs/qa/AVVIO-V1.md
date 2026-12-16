@@ -2,18 +2,30 @@
 
 Usare la [matrice dei requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) per le singole attività. Usare il registro riservato per valori, persone e documenti. Le condizioni dei collaboratori, le aperture e il calendario unico dei direttori già raccolti nella [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756) vanno riutilizzati. I numeri del [mese di prova](MESE-V1.md) hanno il solo scopo di verificare le quadrature.
 
+## Cosa riutilizzare
+
+- **Personale.** Sono disponibili 23 anagrafiche di collaboratori, due di direttori e i dati della segreteria. In UAT sono stati verificati 26 accessi sintetici. Le identità reali rimangono nel registro. Il profilo del commercialista è di prova.
+- **Agenda.** Sono noti sedi, recapiti, aperture e calendario unico dei direttori. Per il colloquio gratuito di 20 minuti il pubblico sceglie fra sede principale e online. I due collegamenti fissi sono già stati consegnati. Verificarne privatamente l'abbinamento in fase di configurazione. Non richiedere nuovi link o una nuova agenda.
+- **Amministrazione.** Riutilizzare facsimile attivo, dati societari, consensi ricevuti e referente contabile già identificato. Conservare il servizio ordinario e il secondo listino di prova. Il bonifico è disponibile. Importazione e riconciliazione bancaria sono escluse.
+- **Compensi.** La percentuale dei collaboratori è disponibile per tutti. Ogni seduta svolta concorre al maturato anche se il paziente non ha pagato. Le condizioni di prova dei direttori non sono condizioni concordate.
+
 ## Informazioni ancora necessarie
 
-| Chi decide | Informazione residua | Effetto fino alla conferma |
+Ogni riga raggruppa una sola richiesta per tema, anche quando interessa più requisiti. Raccogliere le risposte nel registro riservato. Non inserire recapiti, codici identificativi, credenziali o dati individuali in Git.
+
+| Referente | Decisione o informazione residua | Conseguenza fino alla risposta |
 |---|---|---|
-| Direzione | Turni individuali mancanti, eccezioni, condizioni della tariffa privata e decorrenze da completare nel registro | Le disponibilità individuali e le condizioni incomplete restano di prova |
-| Direzione e commercialista | Base delle percentuali, condizioni dei direttori, trattamento di contributi e bollo, modello fiscale definitivo e numerazione | Margini incompleti se mancano regole. Il facsimile e le scritture richiedono validazione |
-| Direzione e commercialista | Ammissibilità del cambio di intestatario dopo il colloquio gratuito | Il blocco attuale resta attivo dopo la prima prenotazione |
-| Direzione | Testi definitivi, eventi e tempi di comunicazione, eventuale sollecito non bloccante | Invii disattivati. Il promemoria interno di chiusura rimane autonomo |
-| Direzione e referente privacy | Testo sulle 48 ore, assicurazioni, trattamento e conservazione dei documenti già ricevuti | Nessuna raccolta reale o firma digitale nel collaudo |
-| Commercialista | Software ricevente, versione, campi, codifiche, frequenza, esempi anonimizzati e regole sugli scarti | Disponibili CSV standard e file autorizzati. Tracciato dedicato rinviato |
-| Responsabile della migrazione | Fonti autorizzate, identificativi stabili, profondità dello storico, appuntamenti futuri e saldi iniziali | Nessun trasferimento reale |
-| Gestore infrastruttura e direzione | Custodia separata, retention, obiettivi di ripristino, finestra e responsabili del passaggio | Nessun passaggio in produzione |
+| Direzione | Completare solo le fasce parziali o flessibili, le variazioni di gennaio, le eccezioni e il perimetro dello sportello aggiuntivo. Verificare le abilitazioni interne per sede | Sette turni hanno intervalli precisi. Per sedici restano dettagli da definire. Gli orari di apertura non sostituiscono i turni |
+| Direzione e commercialista | Confermare durata e trattamento della seconda tariffa, durata, emittente e condizioni della prestazione privata, decorrenze ed eventuali accordi individuali | La durata iniziale di 45 minuti della seconda tariffa resta di prova. La privata non si attiva dal solo consenso |
+| Direzione e commercialista | Stabilire se ammettere il cambio di intestatario dopo il solo colloquio gratuito e con quali vincoli | Il blocco dopo la prima prenotazione resta attivo. Documenti e saldi storici non sono riassegnati |
+| Direzione e commercialista | Validare base delle percentuali, trattamento di contributi e bollo, condizioni dei direttori e decorrenze | Il calcolo di prova usa il prezzo intero. Il margine non è determinabile se mancano regole |
+| Amministrazione e commercialista | Validare dati societari e coordinate già ricevuti, modello, numerazione, classificazioni, profilo fiscale e casi di rettifica | Emissione e adempimenti reali esclusi |
+| Amministrazione | Completare conti di pagamento per metodo, centri di costo, categorie, fornitori recuperabili e collegamenti. Chiarire gli importi privi di imputazione | Il ciclo passivo e i prospetti usano dati fittizi |
+| Commercialista | Definire destinatario e accesso contabile, software, versione, tracciato, periodicità, rettifiche, scarti ed esempio anonimizzato | Disponibili CSV standard e file autorizzati. Tracciato dedicato rinviato |
+| Direzione | Specificare le modifiche richieste ai testi, mittente, indirizzo di risposta, recapito e anticipo del promemoria. Decidere se inviare solleciti facoltativi, quando e a chi | Testi provvisori e invii spenti. Resta autonomo il promemoria interno di chiusura |
+| Direzione e referente privacy | Risolvere la formulazione discordante sulle 48 ore. Convalidare informativa pubblica, conservazione, opposizione TS e polizze per eventuali consensi precompilati | Resta la regola gestionale vigente. Nessuna raccolta reale o firma digitale nel collaudo |
+| Responsabile della migrazione | Definire fonti autorizzate, identificativi stabili e profondità dello storico. Pianificare export protetti per pazienti, assegnazioni, appuntamenti, pacchetti e saldi residui applicabili | Nessun trasferimento reale nel mandato attuale |
+| Gestore infrastruttura e direzione | Destinazione fuori host, custodia, conservazione, perdita dati e tempi di ripristino tollerati. Concordare referenti, formazione e finestra di passaggio | Resta provato il ripristino isolato. Nessun avvio in produzione |
 
 ## Checklist di preparazione
 

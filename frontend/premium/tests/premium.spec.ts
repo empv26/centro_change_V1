@@ -3242,3 +3242,59 @@ test('storico in agenda, pagine visibili e ripresa dopo errore',async({page})=>{
   await drawer.getByRole('button',{name:'Precedente'}).click()
   await expect(drawer.getByText('Pagina 1 di 2')).toBeVisible()
 })
+
+test('V1 tastiera e nomi accessibili nelle aree gestionali e nei pannelli Finance', async ({page},info) => {
+  test.setTimeout(100_000)
+  await mockApi(page)
+  await page.goto('./#Agenda')
+  const failures:string[]=[]
+  const counts:Record<string,number>={}
+  const session=await page.context().newCDPSession(page)
+  const controls=new Set(['link','button','checkbox','combobox','radio','searchbox','spinbutton','switch','tab','textbox'])
+  async function check(area:string) {
+    await expect(page.getByRole('heading',{level:1})).toBeVisible()
+    await expect(page.locator('.panel-loading')).toHaveCount(0)
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const tree=await session.send('Accessibility.getFullAXTree')
+    const interactive=tree.nodes.filter(n=>!n.ignored && controls.has(n.role?.value))
+    counts[area]=interactive.length
+    expect(interactive.length).toBeGreaterThan(0)
+    for (const n of interactive) {
+      if (!String(n.name?.value || '').trim()) failures.push(area+' / '+String(n.role?.value))
+    }
+  }
+  for(const area of ['Agenda','Pazienti','Professionisti','Servizi','Sedi','Disponibilità','Report',
+      'Archivi','Gestione accessi','Registro modifiche','Notifiche','Finanza']){
+    if(area!=='Agenda') await openSection(page,area)
+    await check(area)
+  }
+  const tabs=page.getByRole('tablist',{name:'Aree finanza'}).getByRole('tab')
+  await expect(tabs).toHaveCount(9)
+  await tabs.first().focus()
+  for(let i=0;i<9;i++){
+    const tab=tabs.nth(i)
+    await expect(tab).toBeFocused()
+    await expect(tab).toHaveAttribute('aria-selected','true')
+    const label=await tab.innerText()
+    await expect(page.getByRole('tabpanel',{name:label,exact:true})).toBeVisible()
+    await check('Finanza / '+label)
+    await page.keyboard.press('ArrowRight')
+  }
+  await expect(tabs.first()).toBeFocused()
+  for(const [key,i] of [['End',8],['Home',0],['ArrowLeft',8]] as const){
+    await page.keyboard.press(key)
+    await expect(tabs.nth(i)).toBeFocused()
+  }
+  await info.attach('controlli',{body:JSON.stringify(counts),contentType:'application/json'})
+  expect(failures).toEqual([])
+})
+
+test('V1 tastiera e titolo della pagina personale dei compensi', async ({page})=>{
+  await mockApi(page, [], false, {}, {roles:['CC Professional']})
+  await page.goto('./#I%20miei%20compensi')
+  await expect(page.getByRole('heading',{level:1,name:'I miei compensi'})).toBeVisible()
+  await expect(page.locator('main h1')).toHaveCount(1)
+  await expect(page.getByRole('button',{name:'Nuova condizione economica'})).toHaveCount(0)
+  await expect(page.getByRole('button',{name:'Autorizza compensi'})).toHaveCount(0)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+})
