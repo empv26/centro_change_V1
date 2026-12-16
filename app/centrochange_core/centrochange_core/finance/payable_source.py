@@ -9,8 +9,8 @@ from xml.etree import ElementTree
 
 import frappe
 
-from centrochange_core.finance.guards import require_finance, require_synthetic
-from centrochange_core.finance.incoming import _money, parse, projection, source
+from centrochange_core.finance.guards import require_finance, require_payables
+from centrochange_core.finance.incoming import _money, parse, projection, source, valid_issuer
 from centrochange_core.security.audit import append, internal_write, serialize
 
 MAX_FILE = 5 * 1024 * 1024
@@ -59,8 +59,8 @@ def _manual_facts(details):
     if not isinstance(details, dict):
         frappe.throw('Inserisci i dati e le righe della fattura.')
     issuer = required_text(details.get('issuer_id'), 'identificativo fiscale', 140)
-    if not issuer.startswith('SYNTHETIC') or details.get('currency', 'EUR') != 'EUR':
-        frappe.throw('La UAT accetta solo documenti dimostrativi in EUR con emittente SYNTHETIC.')
+    if not valid_issuer(issuer, frappe.conf.get('cc_synthetic_dev') == 0) or details.get('currency', 'EUR') != 'EUR':
+        frappe.throw('Verifica l’identificativo fiscale del fornitore e la valuta EUR. In demo usa il prefisso SYNTHETIC.')
     invoice_date = date.fromisoformat(required_text(details.get('invoice_date'), 'data documento', 10))
     due = details.get('due_date')
     if due and date.fromisoformat(due) < invoice_date:
@@ -138,10 +138,10 @@ def retain(doc, channel, raw, filename, message_reference, fingerprint):
 
 def receive(center, channel, reason, raw=None, filename=None, details=None, message_reference='', extracted_xml=None):
     """Caller owns the request transaction and the product serialization lock."""
-    company = require_synthetic()
     require_finance(center, True)
+    company = require_payables(center)
     if frappe.db.get_value('Branch', center, 'cc_company') != company:
-        frappe.throw('La sede non è configurata per la società sintetica.')
+        frappe.throw('La sede non è configurata per la società abilitata.')
     if raw is not None:
         filename = clean_name(filename)
         if not raw or len(raw) > MAX_FILE:
@@ -153,11 +153,14 @@ def receive(center, channel, reason, raw=None, filename=None, details=None, mess
         try:
             if len(xml) > 1048576:
                 raise ValueError('XML too large')
-            data = parse(xml.decode('utf-8-sig'))
+            receiver = None
+            if frappe.conf.get('cc_synthetic_dev') == 0:
+                receiver = frappe.db.get_value('Company', company, 'tax_id') or ''
+            data = parse(xml.decode('utf-8-sig'), company_tax_id=receiver)
             if data['document_type'] != 'TD01':
                 state, problem = 'Unsupported Document', 'Tipo di documento da verificare.'
         except (ValueError, ElementTree.ParseError):
-            state, problem = 'Invalid Source', 'XML non valido, non supportato o privo di identità sintetica.'
+            state, problem = 'Invalid Source', 'XML non valido, non supportato o con dati fiscali non coerenti.'
     else:
         if raw is not None and (not filename.lower().endswith('.pdf') or not raw.startswith(b'%PDF-')):
             frappe.throw('Il contenuto deve essere un PDF valido.')

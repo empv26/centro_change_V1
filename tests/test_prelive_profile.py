@@ -64,3 +64,16 @@ class LocalAccountingTests(unittest.TestCase):
         self.assertRaises(PermissionError, check, 'S', 'TEST', [], practitioner='DR')
         check('S', 'TEST', ['A'], practitioner='DR')
         self.assertEqual(self.db.get_values.call_args.kwargs['filters']['practitioner'], 'DR')
+
+    def test_payables_need_a_separate_opt_in_and_the_stored_context(self):
+        check = self.guards.require_payable_context
+        for flag in (None, '1', 0):
+            with patch.dict(self.conf, cc_operational_payables=flag):
+                self.assertRaises(PermissionError, check, 'A', 'TEST', 'LOCAL_ONLY')
+        self.conf['cc_operational_payables'] = 1
+        check('A', 'TEST', 'LOCAL_ONLY')
+        for args in [('B','TEST','LOCAL_ONLY'), ('A','OTHER','LOCAL_ONLY'),
+                     ('A','TEST','SYNTHETIC_UNVERIFIED'), ('A','TEST','')]:
+            self.assertRaises(PermissionError, check, *args)
+        self.settings.simulation_only = 0
+        self.assertRaises(PermissionError, check, 'A', 'TEST', 'LOCAL_ONLY')

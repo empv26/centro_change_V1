@@ -4,7 +4,7 @@ import frappe
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows,is_manager,centers,names_condition,enabled
-from centrochange_core.finance.guards import allowed,require_finance,require_synthetic
+from centrochange_core.finance.guards import allowed,require_finance,require_receivables
 from centrochange_core.operations.lifecycle import now_utc
 
 
@@ -48,7 +48,7 @@ def _conditions(center):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def refresh(center,reason):
-    lock();require_synthetic();require_finance(center,True)
+    lock();require_finance(center,True);require_receivables(center)
     from centrochange_core.finance.professional_economics import _reevaluate
     _reevaluate(center,reason)
     return _refresh(center,reason)
@@ -99,7 +99,7 @@ def _refresh(center,reason):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def manage(name,priority,reason,assignee=None,due_at=None,defer_until=None):
-    lock();require_synthetic();doc=frappe.get_doc('CC Admin Exception',name,for_update=True);require_finance(doc.center,True)
+    lock();doc=frappe.get_doc('CC Admin Exception',name,for_update=True);require_finance(doc.center,True);require_receivables(doc.center)
     if doc.exception_type in RETIRED_CONDITIONS:frappe.throw('Questa condizione è conservata nello storico.')
     if doc.state=='Closed':frappe.throw('Una condizione risolta non può essere riaperta manualmente.')
     try:priority=int(priority)
@@ -138,9 +138,13 @@ def catch_up():
     previous=frappe.session.user
     try:
         from centrochange_core.operations.install import AUTOMATION_USER
-        require_synthetic();frappe.set_user(AUTOMATION_USER);lock()
-        for center in current_rows('Branch',{'cc_company':['is','set'],'cc_operational':1},pluck='name'):
+        if frappe.conf.get('cc_synthetic_dev') != 1 and not frappe.conf.get('cc_operational_company'):
+            return
+        company = require_receivables()
+        frappe.set_user(AUTOMATION_USER);lock()
+        for center in current_rows('Branch',{'cc_company':company,'cc_operational':1},pluck='name'):
             from centrochange_core.finance.professional_economics import _reevaluate
+            require_receivables(center)
             _reevaluate(center,'Scheduled professional unpaid threshold reconciliation')
             _refresh(center,'Scheduled administrative condition reconciliation')
     finally:frappe.set_user(previous)

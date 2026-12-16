@@ -2,7 +2,7 @@
 """Actual HTTP and short-worker independent synthetic TS acceptance."""
 import argparse,http.cookiejar,json,time,urllib.error,urllib.parse,urllib.request
 from pathlib import Path
-from security_acceptance import acceptance_base_url, execute
+from security_acceptance import acceptance_base_url, execute, use_premium_session
 
 
 def main():
@@ -25,6 +25,7 @@ def main():
         fixture=execute('centrochange_core.security.dev_acceptance.create_http',{'scheduling':True,'operations':True,'finance':True})
         for role,row in fixture['users'].items():
             clients[role]=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));call(role,'/api/method/login',{'usr':row['name'],'pwd':row['password']})
+            use_premium_session(clients[role], root)
         execute('centrochange_core.finance.incoming_acceptance.prepare_http',{'fixture':fixture});center=fixture['centers'][0];tag=fixture['tag'];tp='/api/method/centrochange_core.finance.ts.';fp='/api/method/centrochange_core.finance.fiscal.'
         query=urllib.parse.urlencode({'doctype':'Sales Invoice','fields':json.dumps(['name','grand_total']),'filters':json.dumps({'cc_center':center,'docstatus':1})})
         invoice=call('f','/api/method/frappe.client.get_list?'+query)['message'][0]

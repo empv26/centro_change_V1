@@ -152,10 +152,11 @@ def confirm(appointment, route, email, mode):
 
     date = frappe.utils.getdate(doc.appointment_date).strftime('%d/%m/%Y')
     time = str(frappe.utils.get_time(doc.appointment_time))[:5]
-    mode_text = 'in sede' if mode == 'sede' else 'online'
+    from centrochange_core.operations.mail_templates import confirmation
+    opening = escape(confirmation(mode, date, time, route)).replace('\n', '<br>')
     sim_note = '<p>Conferma registrata in simulazione: nessuna email reale inviata.</p>' if frappe.conf.get('cc_synthetic_dev') == 1 else ''
     message = (
-        f'<p>Colloquio conoscitivo gratuito di 20 minuti confermato {mode_text} per il {date} alle {time} con {escape(route)}.</p>'
+        f'<p>{opening}</p>'
         f'<p><strong>Importo dovuto per la prenotazione online: 0 €.</strong></p>'
         f'<p>Le eventuali sedute successive vengono concordate con la segreteria.</p>'
         f'{_meeting_details(route, mode, doc.cc_center)}{sim_note}'

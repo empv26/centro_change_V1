@@ -324,6 +324,9 @@ class NavigationScopeTests(unittest.TestCase):
         ]
         def listed(doctype, filters=None, **kwargs):
             if doctype == 'Patient Appointment':
+                if kwargs.get('fields') == [{'COUNT':'name','as':'total'}]:
+                    self.assertEqual(filters, {'patient':'PAT-A','cc_center':'CENTRO-A'})
+                    return [{'total':len(rows)}]
                 pl = kwargs.get('page_length', 0)
                 start = kwargs.get('limit_start', 0)
                 if pl and pl > 0:
@@ -352,6 +355,12 @@ class NavigationScopeTests(unittest.TestCase):
             self.assertEqual(len(hist_p2['appointments']), 50)
             self.assertEqual(hist_p2['appointments'][0]['name'], 'APP-50')
             self.assertEqual(hist_p2['page'], 2)
+            self.assertEqual(hist_p2['total_pages'], 12)
+            self.assertEqual(hist_p2['total_appointments'], 600)
+            last = self.workspace.patient_history('PAT-A','CENTRO-A',page=9000,page_length=8000)
+            self.assertEqual(last['page'], 6)
+            self.assertEqual(len(last['appointments']), 100)
+            self.assertEqual(last['appointments'][0]['name'], 'APP-500')
 
 
 if __name__ == '__main__':

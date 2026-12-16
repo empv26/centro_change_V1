@@ -1,0 +1,32 @@
+{
+  "application_sha": "4bf90c1f389b9c1f10eba0df07a34d79152387b8",
+  "baseline_branch_sha": "cf88e3974379297449a61401e469a40787ab476a",
+  "reviewer": "/root/review_ui_prelive",
+  "scope": "PATIENT-INTAKE synthetic screenshot regression only",
+  "images": [
+    {
+      "viewport": "desktop",
+      "file": "intake.png",
+      "sha256": "41ba8d128b2abfdd9f1d6a581562dd67b482db20cd4c4ba6fa46e60d0abcf758",
+      "identical": true
+    },
+    {
+      "viewport": "desktop",
+      "file": "dialogo.png",
+      "sha256": "7e9af1148a6970c34d9ea3a275d91577d52554949f27f73ad1a7aae305dfa09f",
+      "identical": true
+    },
+    {
+      "viewport": "mobile",
+      "file": "intake.png",
+      "sha256": "48f454eca21318314ecd92efd5595f5baa46a8873f2c2ac3892e96d999dd56b1",
+      "identical": true
+    },
+    {
+      "viewport": "mobile",
+      "file": "dialogo.png",
+      "sha256": "99e1199987ae980e07088d280175eccc5d08f3f1c04182dd92acdd68102ad33f",
+      "identical": true
+    }
+  ]
+}

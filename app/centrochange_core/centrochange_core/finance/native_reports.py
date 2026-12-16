@@ -10,7 +10,7 @@ from io import StringIO
 
 import frappe
 
-from centrochange_core.finance.guards import require_finance
+from centrochange_core.finance.guards import require_finance, require_distinct_cost_center
 from centrochange_core.finance.reporting import _interval
 from centrochange_core.security.guards import operational_centers, current_rows
 from centrochange_core.operations.reporting import safe_cell
@@ -60,6 +60,7 @@ def _scope(center, start, end):
     )
     if not cost_center or cost_center.company != branch.cc_company or cost_center.is_group or cost_center.disabled:
         frappe.throw("Il centro di costo configurato non è utilizzabile.", frappe.PermissionError)
+    require_distinct_cost_center(center, branch.cc_company, branch.cc_cost_center)
     return branch, start, end
 
 

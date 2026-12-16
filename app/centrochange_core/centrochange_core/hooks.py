@@ -18,7 +18,7 @@ for lifecycle in (after_install, after_migrate):
 # Healthcare daily status writer; CC automation.catch_up owns session lifecycle.
 after_migrate.append("centrochange_core.scheduling.native_scheduler.configure")
 add_to_apps_screen = [{"name": "centrochange_core", "title": "Centro Change", "route": "/app/cc-unified-desk", "has_permission": "centrochange_core.operations.client_landing.app_visible"}]
-before_request = ["centrochange_core.finance.request_guard.before_request", "centrochange_core.security.diagnostics.before_request", "centrochange_core.security.api.before_request", "centrochange_core.operations.notes.request_guard"]
+before_request = ["centrochange_core.security.session.before_request", "centrochange_core.finance.request_guard.before_request", "centrochange_core.security.diagnostics.before_request", "centrochange_core.security.api.before_request", "centrochange_core.operations.notes.request_guard"]
 
 permission_query_conditions = {
     "Customer": "centrochange_core.finance.permissions.customer_query",

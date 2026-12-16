@@ -25,6 +25,7 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
   const [profile, setProfile] = useState<Profile | null>(null)
   const [history, setHistory] = useState<History | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
+  const visiblePage = history?.page ?? historyPage
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
@@ -214,9 +215,9 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
     {history && <><section className="detail-section patient-tab-sessions"><h3>Sedute {history.total_appointments ? `(${history.total_appointments})` : ''}</h3>
       {history.total_pages && history.total_pages > 1 ? (
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '12px' }}>
-          <Button variant="secondary" disabled={historyPage <= 1} onClick={() => setHistoryPage(p => Math.max(1, p - 1))}>Precedente</Button>
-          <span style={{ fontSize: '13px', color: '#64748b' }}>Pagina {historyPage} di {history.total_pages}</span>
-          <Button variant="secondary" disabled={historyPage >= history.total_pages} onClick={() => setHistoryPage(p => p + 1)}>Successiva</Button>
+          <Button variant="secondary" disabled={visiblePage <= 1} onClick={() => setHistoryPage(visiblePage - 1)}>Precedente</Button>
+          <span style={{ fontSize: '13px', color: '#64748b' }}>Pagina {visiblePage} di {history.total_pages}</span>
+          <Button variant="secondary" disabled={visiblePage >= history.total_pages} onClick={() => setHistoryPage(visiblePage + 1)}>Successiva</Button>
         </div>
       ) : null}
       {history.truncated && !history.total_pages && <p className="scope-note">Mostrate le prime 100 sedute.</p>}

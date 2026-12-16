@@ -115,7 +115,7 @@ def cleanup():
     log("Cleanup complete.")
 
 
-def setup_clone(seed_audit11_types=False, skip_uat_seed=False, *, packaged_app=False):
+def setup_clone(seed_audit11_types=False, skip_uat_seed=False, *, packaged_app=False, offline=False):
     if skip_uat_seed and seed_audit11_types:
         raise RuntimeError('Presentation clone cannot mix with an AUDIT-11 fixture')
     log("Setting up 100% standalone synthetic isolated environment for AUDIT-09 (zero DEV contact)...")
@@ -126,18 +126,15 @@ def setup_clone(seed_audit11_types=False, skip_uat_seed=False, *, packaged_app=F
 
     # 1. Create isolated network and sites volume
     log(f"Creating isolated Docker network {NET_NAME} and volume {SITES_VOLUME}...")
-    run_cmd(['docker', 'network', 'create', NET_NAME])
+    run_cmd(['docker', 'network', 'create', *(['--internal'] if offline else []), NET_NAME])
     run_cmd(['docker', 'volume', 'create', SITES_VOLUME])
 
     # 2. Start MariaDB container using ephemeral env-file
     log(f"Starting isolated MariaDB container {DB_CONTAINER}...")
     env_file = ROOT_DIR / f'infra/.ephemeral_clone_{secrets.token_hex(8)}.env'
     try:
-        env_file.write_text(
-            f"MARIADB_ROOT_PASSWORD={clone_root_pass}\nMYSQL_ROOT_PASSWORD={clone_root_pass}\nMARIADB_AUTO_UPGRADE=1\n",
-            encoding='utf-8'
-        )
-        env_file.chmod(0o600)
+        with os.fdopen(os.open(env_file, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), 'w') as stream:
+            stream.write(f"MARIADB_ROOT_PASSWORD={clone_root_pass}\nMYSQL_ROOT_PASSWORD={clone_root_pass}\nMARIADB_AUTO_UPGRADE=1\n")
         run_cmd([
             'docker', 'run', '-d',
             '--name', DB_CONTAINER,
@@ -314,7 +311,8 @@ frappe.db.commit()
         run_cmd(['docker', 'exec', '-i', '-w', '/home/frappe/frappe-bench', BACKEND_CONTAINER, 'env/bin/python', '-'], input_str=audit11_seed)
         log("Seeded AUDIT-11 public first meeting types in site_config.json before gunicorn start.")
 
-    start_http(CLONE_IMAGE, app_mount, asset_mount, required=packaged_app)
+    if not offline:
+        start_http(CLONE_IMAGE, app_mount, asset_mount, required=packaged_app)
 
 
 def start_http(image, app_mount, asset_mount, *, required):

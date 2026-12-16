@@ -1,3 +1,4 @@
+import { useCurrentSuppliers } from './supplier_intake'
 import { useEffect, useRef, useState } from 'react'
 import { type Boot, type FinanceBoot, displayDate, finance, money, requestKey, romeToday } from './api'
 import { Button, DateInput, Empty, Field, FormError, Metric, Modal, SearchableSelect, type Feedback, useAction } from './ui'
@@ -7,7 +8,7 @@ type Session = { appointment:string; date:string; center:string; service:string;
 type Rule = { name:string; service_item?:string; valid_from:string; valid_to?:string; basis:string; value:number; periodicity?:string; unpaid_policy?:string; use_threshold:number; suggestion_threshold:number }
 type Statement = { name:string; date:string; total:number; action:string; published:boolean; purchase_invoice?:string; invoice_number?:string; invoice_status?:string; difference:number|null; invoice_total:number; invoice_outstanding:number; difference_accepted:boolean; paid:number; file_available:boolean; payments:{name:string;date:string;amount:number}[]; lines:{appointment:string;date:string;service_item:string;amount:number;adjustment:number}[] }
 type HistoricalInvoice = {name:string; number:string; date:string; billed:number; paid:number; outstanding:number; allocation_pending:boolean}
-type Summary = { historical_invoices?:HistoricalInvoice[]; sessions:Session[]; statements:Statement[]; rules:Rule[]; totals:Record<string,number>; can_write:boolean; supplier?:string; invoice_options:{name:string;bill_no:string;net_total:number}[] }
+type Summary = { existing_supplier_only?:boolean; can_map_supplier?:boolean;  historical_invoices?:HistoricalInvoice[]; sessions:Session[]; statements:Statement[]; rules:Rule[]; totals:Record<string,number>; can_write:boolean; supplier?:string; invoice_options:{name:string;bill_no:string;net_total:number}[] }
 type Props = {center:string; practitioner?:string; readOnlyPersonal?:boolean; feedback:Feedback; boot?:Boot|FinanceBoot|null}
 const periods: Record<string,string> = {Monthly:'Mensile', Weekly:'Settimanale', Quarterly:'Trimestrale', 'On Demand':'Su richiesta'}
 type Selection = Record<string,{amount:string;adjustment:string}>
@@ -119,7 +120,7 @@ export function CompensationPanel({center,practitioner,readOnlyPersonal=false,fe
   },[center,id,readOnlyPersonal,from,through,carryover,version])
   const choices=(boot?.practitioners || []).map(p=>({value:p.name,label:demoText(p.practitioner_name || p.name)}))
   return <section className="panel panel-body finance-panel" aria-label="Compensi professionisti">
-    <div className="panel-heading"><h2>{readOnlyPersonal?'I miei compensi':'Condizioni economiche e compensi'}</h2></div>
+    <div className="panel-heading">{readOnlyPersonal ? <h1>I miei compensi</h1> : <h2>Condizioni economiche e compensi</h2>}</div>
     <div className="form-grid">
       {!practitioner&&!readOnlyPersonal&&<SearchableSelect label="Professionista" options={choices} value={id} onChange={setSelectedPro}/>}
       <Field label="Dal"><DateInput value={from} onChange={setFrom}/></Field>
@@ -146,11 +147,31 @@ export function CompensationPanel({center,practitioner,readOnlyPersonal=false,fe
       <h3>Condizioni economiche</h3>
       {data.rules.map(r=><p key={r.name}>{r.service_item?demoText(r.service_item):'Tutti i servizi'} · {r.basis==='Percentage'?r.value+'%':money(r.value)} · dal {displayDate(r.valid_from)}{r.valid_to?' al '+displayDate(r.valid_to):''} · {periods[r.periodicity || 'Monthly']} · {r.unpaid_policy==='Include Unpaid'?'Anche sedute non incassate':'Solo sedute incassate'}{r.use_threshold?' · Soglia suggerita '+r.suggestion_threshold:''}</p>)}
       {canWrite&&<><Button variant="secondary" onClick={()=>setRuleForm(true)}>Nuova condizione</Button>
-        {!data.supplier&&<div className="finance-setup-note"><h4>Fatture del professionista</h4>
-          <p>Attiva la scheda amministrativa per associare le fatture ricevute ai compensi di questo professionista.</p><Button variant="secondary" onClick={async()=>{try{await finance('bridge.map_practitioner',{center,practitioner:id,reason:'Associazione del fornitore per i compensi'},true);feedback('Scheda amministrativa attivata.');refresh()}catch(e){feedback(e instanceof Error?e.message:'Attivazione non riuscita.',true)}}}>Attiva scheda per le fatture</Button></div>}</>}
+        {!data.supplier && data.can_map_supplier!==false &&
+          <SupplierMapping key={center+':'+id} center={center} practitioner={id} existingOnly={!!data.existing_supplier_only} feedback={feedback} done={refresh}/>}</>}
       {ruleForm&&<Conditions center={center} practitioner={id} boot={boot} feedback={feedback} done={refresh}/>}
       {action&&<Decision center={center} practitioner={id} rows={data.sessions} selected={keys} feedback={feedback} action={action} done={refresh}/>}
       {opened&&<StatementDetails entry={opened} options={data.invoice_options} canWrite={canWrite} feedback={feedback} done={refresh}/>}
     </>}
   </section>
+}
+
+
+function SupplierMapping({center,practitioner,existingOnly,feedback,done}:Props & {practitioner:string;existingOnly:boolean;done:()=>void}) {
+  const {rows,error}=useCurrentSuppliers(existingOnly?center:'')
+  const [supplier,setSupplier]=useState('')
+  const {busy,error:saveError,run}=useAction(feedback,done)
+  const options=(rows||[]).filter(row=>!row.is_practitioner).map(row=>({
+    value:String(row.name),label:[row.supplier_name,row.tax_id,row.name].filter(Boolean).join(' · ')
+  }))
+  return <div className="finance-setup-note"><h4>Fatture del professionista</h4>
+    {existingOnly ? <SearchableSelect label="Fornitore verificato" value={supplier} onChange={setSupplier} options={options}/> :
+      <p>Attiva la scheda amministrativa per associare le fatture ricevute ai compensi di questo professionista.</p>}
+    <FormError error={error||saveError}/>
+    <Button variant="secondary" disabled={busy || (existingOnly && !supplier)}
+      onClick={()=>void run(()=>finance('bridge.map_practitioner',{center,practitioner,...(supplier?{supplier}:{}),
+        reason:'Associazione del fornitore per i compensi'},true),'Scheda amministrativa attivata.')}>
+      {existingOnly?'Collega fornitore':'Attiva scheda per le fatture'}
+    </Button>
+  </div>
 }

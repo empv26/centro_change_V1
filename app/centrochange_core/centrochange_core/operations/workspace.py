@@ -153,12 +153,11 @@ def patient_history(patient, center, page=None, page_length=50):
     require_actor()
     active_context = require_history_context(patient, center)
 
-    total_appointments = 0
-    if hasattr(frappe, 'db') and hasattr(frappe.db, 'count'):
-        try:
-            total_appointments = frappe.db.count('Patient Appointment', filters={'patient': patient, 'cc_center': center})
-        except Exception:
-            total_appointments = 0
+    # Apply the same native query permissions to the count and the visible rows.
+    filters = {'patient': patient, 'cc_center': center}
+    counts = frappe.get_list('Patient Appointment', filters=filters,
+                             fields=[{'COUNT':'name', 'as':'total'}], page_length=1)
+    total_appointments = int(counts[0]['total']) if counts else 0
 
     def _cint(v, default=0):
         try:
@@ -167,22 +166,20 @@ def patient_history(patient, center, page=None, page_length=50):
             return default
 
     p = _cint(page) if page is not None else None
-    pl = _cint(page_length, 50) if page_length else 50
+    pl = min(100, _cint(page_length, 50))
     if pl <= 0:
         pl = 50
 
     if p is not None:
-        p = max(1, p)
+        total_pages = max(1, (total_appointments + pl - 1) // pl)
+        p = max(1, min(p, total_pages))
         offset = (p - 1) * pl
-        appointments = frappe.get_list('Patient Appointment', filters={'patient': patient, 'cc_center': center},
+        appointments = frappe.get_list('Patient Appointment', filters=filters,
             fields=APPOINTMENT_FIELDS, order_by='appointment_date desc,appointment_time desc,name',
             limit_start=offset, page_length=pl)
         truncated = False
-        if not total_appointments:
-            total_appointments = len(appointments)
-        total_pages = max(1, (total_appointments + pl - 1) // pl)
     else:
-        appointments = frappe.get_list('Patient Appointment', filters={'patient': patient, 'cc_center': center},
+        appointments = frappe.get_list('Patient Appointment', filters=filters,
             fields=APPOINTMENT_FIELDS, order_by='appointment_date desc,appointment_time desc,name', page_length=101)
         truncated = len(appointments) > 100
         appointments = appointments[:100]

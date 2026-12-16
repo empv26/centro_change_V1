@@ -6,7 +6,7 @@ from centrochange_core.operations import booking_confirmation as confirmation
 from centrochange_core.finance.guards import require_synthetic
 
 
-def run():
+def run(fixture_tag="cc-http-uat0000001"):
     require_synthetic();user=frappe.session.user
     frappe.db.savepoint('cc_confirmation_acceptance')
     try:
@@ -28,14 +28,17 @@ def run():
             second=first_meeting(**failed)
         assert frappe.db.exists('Patient Appointment',second['name']) and second['confirmation']['state']=='Failed'
         out=frappe.get_doc('CC Booking Confirmation',{'appointment':second['name']});assert not out.communication
-        frappe.set_user('cc-http-uat0000001-m@example.invalid')
+        assert fixture_tag.startswith('cc-http-') and fixture_tag.replace('-', '').isalnum()
+        identities={key:f'{fixture_tag}-{key}@example.invalid' for key in 'mabcsft'}
+        assert all(frappe.db.exists('User',{'name':name,'enabled':1}) for name in identities.values())
+        frappe.set_user(identities['m'])
         assert any(r.name==out.name and r.state=='Failed' for r in confirmation.records(out.center))
         assert confirmation.retry(out.name,'SYNTHETIC confirmation retry')['state']=='Simulated Sent'
         assert confirmation.retry(out.name,'SYNTHETIC retry replay')['replay']
         out.reload();assert out.attempts==2 and out.communication
         assert frappe.db.count('Email Queue')==queues
         for role in ['a','b','c','s','f','t']:
-            frappe.set_user('cc-http-uat0000001-'+role+'@example.invalid')
+            frappe.set_user(identities[role])
             try:confirmation.records(out.center)
             except frappe.PermissionError:pass
             else:raise AssertionError('Confirmation administration leak')

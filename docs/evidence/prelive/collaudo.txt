@@ -1,0 +1,56 @@
+CC-V1-PRELIVE 2026-12-16 UTC
+66d824ff08361bd489a057f1f3634aac2620326f
+sha256:1e90a6bd685d2f023cdc9b3956fde3e4d9cc2191c91a59f5419c4e391e745984
+infra/v1_demo.py
+local PASS
+template PASS
+month {'days': 21, 'public': 2, 'invoices': 23, 'vouchers': 40}
+scope run {'redactions': 6, 'shared_outstanding': 88, 'manager': 2, 'each_professional': 1, 'rollback': True}
+role run {'allowed': 316, 'denied': 488, 'centers': 2, 'profiles': 8, 'rollback': True}
+role run_transitions {'centers': 2, 'grants': 2, 'rebookings': 2, 'reclosures': 2, 'comparisons': 2, 'partial_payments': 2, 'rollback': True}
+regressions {'centrochange_core.operations.integration_acceptance': 167, 'centrochange_core.security.audit_view_acceptance': 3, 'centrochange_core.operations.confirmation_acceptance': 8}
+run_http {'allowed': 140, 'denied': 180, 'centers': 2, 'profiles': 8}
+run_live_permissions {'read_ok': 146, 'read_denied': 68, 'write_denied': 82, 'write_ok': 42, 'rejected_pdf': 2}
+run_post_guards {'guest': 98, 'csrf': 98, 'before_page': 98, 'first_action': 14}
+run_management_http {'write_denied': 122, 'write_ok': 24, 'read_denied': 10}
+Chromium {'views': 102, 'redirects': 80, 'tabs': 62, 'downloads': 48, 'controls': 5984, 'guest': 26}
+Patient task PASS
+Restore PASS {'backup_seconds': 3, 'restore_seconds': 23, 'files': 26, 'events': 512, 'after_migrate': 533}
+Import PASS {'patients': 3, 'appointments': 2, 'replay': True, 'rejected': 6, 'rollback': True}
+[22:50:29] Cleaning up isolated clone resources...
+[22:50:30] Cleanup complete.
+
+Presentazione
+DIRECTOR_PASS Marco
+DIRECTOR_PASS Francesca
+BOOKING_PASS Marco sede
+BOOKING_PASS Marco online
+BOOKING_PASS Francesca sede
+BOOKING_PASS Francesca online
+TESTS_PASS
+PASS ordinary practitioner exact patient scope
+PASS two directors and full-access secretary; private note isolation
+PASS cross-location patient collision, practitioner overlap, absences, hours, filters, colours
+PASS explicit assignment/reassignment with other grants and private authorship preserved
+PASS historical prices, durations, venues, practitioners and receipts preserved
+PASS receipt history, settled balance and no posting from reads; package grant, replay, balance, patient history
+SHOW-PASS
+PASS Marco sede
+PASS Marco online
+PASS Francesca sede
+PASS Francesca online
+patient_billing_acceptance.run PASS
+compensation_acceptance.run PASS
+payable_acceptance.run PASS
+economics_acceptance.run PASS
+incoming_acceptance.finance_surface_guards PASS
+patient_billing_acceptance.concurrent_http PASS
+agenda PASS
+PASS internal and public HTTP booking races, validation conflict, idempotent replay and no losing records
+PASS native Chromium: two roles, mobile and desktop, agenda prefill and persisted appointment, catalogue, venue, Guest address
+
+Estensioni sul clone 4bf90c1f389b9c1f10eba0df07a34d79152387b8
+{'activation': True, 'timeout': True, 'lockout_fixture': True, 'recovery': True, 'revocation': True}
+{'personal_account': 'PASS', 'active_account_and_reactivation': 'PASS', 'center_isolation': 'PASS', 'missing_and_duplicate_denied': 'PASS', 'audit_and_replay': 'PASS', 'no_invoice_or_email': 'PASS'}
+{'self_payer': 'PASS', 'external_payer_no_overwrite': 'PASS', 'shared_customer': 'PASS', 'atomic_rollback': 'PASS', 'idempotence': 'PASS', 'unauthorized_denied': 'PASS', 'no_email': 'PASS'}
+{'write_denied': 132, 'write_ok': 36}

@@ -5,7 +5,7 @@ service-only role model. Authorize the actual caller, then construct native
 objects; insertion/submission and audit remain in the existing scoped services.
 """
 import frappe
-from centrochange_core.finance.guards import require_finance, require_synthetic, require_receivables, receivable_profile
+from centrochange_core.finance.guards import require_finance, require_payables, require_receivables, receivable_profile
 
 
 def sales_taxes(center, company):
@@ -72,7 +72,7 @@ def payment_document(invoice, amount, bank_account, mode_of_payment=None):
     invoice = frappe.get_doc(invoice.doctype, invoice.name, for_update=True)
     require_finance(invoice.cc_center, True)
     invoice.check_permission('read')
-    company = require_synthetic() if invoice.doctype == 'Purchase Invoice' else require_receivables(invoice.cc_center)
+    company = require_payables(invoice.cc_center) if invoice.doctype == 'Purchase Invoice' else require_receivables(invoice.cc_center)
     branch = frappe.get_doc('Branch', invoice.cc_center)
     if invoice.company != company or branch.cc_company != company or invoice.cc_fiscal_profile != receivable_profile():
         frappe.throw('Il contesto del pagamento non corrisponde alla sede autorizzata.', frappe.PermissionError)

@@ -9,10 +9,23 @@ def sensitive_request():
         return True
     request=getattr(frappe.local,'request',None)
     path=getattr(request,'path','')
-    confidential_methods = ('frappe.core.doctype.user.user.update_password', 'centrochange_core.operations.profiles.practitioner_create', 'centrochange_core.operations.profiles.practitioner_regenerate_access', 'centrochange_core.operations.profiles.practitioner_change_login_email')
-    if any(method in path or (getattr(frappe.local,'form_dict',{}) or {}).get('cmd') == method for method in confidential_methods):
-        return True
-    if 'centrochange_core.operations.notes.add_note' in path or any('centrochange_core.finance.'+name in path for name in ('incoming','sdi','ts','fiscal')):
+    confidential_methods = (
+        'frappe.core.doctype.user.user.update_password',
+        'centrochange_core.operations.profiles.practitioner_create',
+        'centrochange_core.operations.profiles.practitioner_regenerate_access',
+        'centrochange_core.operations.profiles.practitioner_change_login_email',
+        'centrochange_core.operations.directors.provision',
+        'centrochange_core.operations.notes.add_note',
+        'centrochange_core.operations.mail_templates.',
+        'centrochange_core.finance.documents.readiness',
+        'centrochange_core.finance.incoming',
+        'centrochange_core.finance.sdi',
+        'centrochange_core.finance.ts',
+        'centrochange_core.finance.fiscal',
+    )
+    command = (getattr(frappe.local,'form_dict',{}) or {}).get('cmd')
+    if any(method in path for method in confidential_methods) or (
+            isinstance(command, str) and command.startswith(confidential_methods)):
         return True
     # API payloads can encode native documents as JSON. Do not retain clinical request bodies.
     return 'CC Private Note' in json.dumps(getattr(frappe.local,'form_dict',{}) or {},default=str) or 'CC%20Private%20Note' in path or 'CC Private Note' in path

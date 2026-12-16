@@ -2,6 +2,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import http.cookiejar
+from html.parser import HTMLParser
 import json
 import os
 import subprocess
@@ -10,6 +11,40 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+
+class _CsrfHeader(urllib.request.BaseHandler):
+    """Use the same session token as Premium, only for this fixture's writes."""
+
+    def __init__(self, base, token):
+        self.base = base
+        self.token = token
+
+    def http_request(self, request):
+        if (request.full_url.startswith(self.base + '/api/')
+                and request.get_method() in ('POST', 'PUT', 'DELETE', 'PATCH')):
+            request.add_unredirected_header('X-Frappe-CSRF-Token', self.token)
+        return request
+
+    https_request = http_request
+
+
+def use_premium_session(opener, base):
+    class Token(HTMLParser):
+        value = None
+
+        def handle_starttag(self, tag, attrs):
+            fields = dict(attrs)
+            if tag == 'meta' and fields.get('name') == 'csrf-token':
+                self.value = fields.get('content')
+
+    page = urllib.request.Request(base + '/premium', headers={'Host': 'centrochange.local'})
+    with opener.open(page, timeout=30) as response:
+        parser = Token()
+        parser.feed(response.read().decode())
+        if response.geturl() != page.full_url or not parser.value:
+            raise RuntimeError('Synthetic login did not initialize Premium')
+    opener.add_handler(_CsrfHeader(base, parser.value))
 
 
 def acceptance_backend():
@@ -70,6 +105,7 @@ def main():
     def session(user,password):
         opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
         call(opener,'/api/method/login',{'usr':user,'pwd':password})
+        use_premium_session(opener, base)
         return opener
     def call(opener,path,data=None,expected=200):
         request=urllib.request.Request(base+path,data=urllib.parse.urlencode(data).encode() if data is not None else None)

@@ -30,6 +30,21 @@ Sul sito HTTPS UAT due account sintetici hanno verificato login, ruolo e logout.
 
 [Prova della candidata per archivi, anagrafiche e documenti](https://github.com/2008hitch-afk/centrochange_core/actions/runs/48854787458). Le prove comprendono la stampa A4 delle fatture desktop/mobile e la proiezione Payment Entry lato server. La matrice va aggiornata sullo specifico ID quando cambiano requisito, codice o prove.
 
+## Lettura operativa V1
+
+Le 110 righe conservano i campi tecnici e gli esiti delle [prove UAT del 16 dicembre](https://github.com/empv26/centro_change_V1/pull/5). La colonna `Evidenza_V1` precisa l'ultimo riscontro applicabile. Per le 19 righe gialle e le 16 arancioni della revisione `d55bab3`, leggere prima `Dati_disponibili`, `Applicazione_verificata` e `Fonte_configurazione`. L'indicazione di un foglio rimanda al registro riservato. La presenza dei dati, la prova in UAT sintetica e la configurazione reale sono distinte. Le tre colonne restano vuote per le righe esterne al riesame. La [prova mensile](MESE-V1.md) distingue scenari, ruoli e limiti. Per ogni attività aperta leggere insieme informazione richiesta, responsabile, conseguenza e attività necessaria. Non copiare le risposte private nella matrice.
+
+| Stato operativo | Uso |
+|---|---|
+| 🟢 Completato | Comportamento implementato e provato nel perimetro indicato dalla riga. I gate formali di prodotto e rilascio restano distinti |
+| 🟡 Da configurare | Applicare parametri approvati o completare la configurazione riservata |
+| 🟠 Da confermare | Occorre una scelta della direzione o del commercialista |
+| 🔵 Integrazione esterna | Il canale resta disattivato. Per SdI e TS sono ammesse le sole prove locali |
+| 🔴 Da completare | Resta lavoro tecnico o una prova interna da eseguire |
+| — Fuori perimetro | Escluso, rinviato, sostituito o privo di mandato. Non costituisce backlog autorizzato |
+
+Perimetro e decisioni prevalgono sulla classificazione. Le simulazioni degli adapter non riaprono le trasmissioni rinviate. Il [percorso di avvio](AVVIO-V1.md) raccoglie gli input residui e le verifiche di passaggio.
+
 Per ricostruire gli esiti GOAL-02 citati nelle colonne storiche si possono consultare il [pacchetto prove RC1](https://github.com/2008hitch-afk/centrochange_core/blob/a5cd7982506f5ed557a88603b26763ec0af5b16c/docs/uat/UAT-EVIDENCE-PACKAGE.md), le [regressioni di ottobre](https://github.com/2008hitch-afk/centrochange_core/blob/a5cd7982506f5ed557a88603b26763ec0af5b16c/docs/evidence/GOAL-02-BACKLOG-2026-10-07.md) e la [chiusura Owner del perimetro UX #75](https://github.com/2008hitch-afk/centrochange_core/issues/75#issuecomment-6604801073). Le righe di copertura conservano ambiente e revisione della prova.
 
 ## Aree del registro

@@ -1,7 +1,7 @@
-"""Synthetic invoice presentation and explicit native configuration."""
+"""Local invoice presentation and explicit native configuration."""
 import frappe
 from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
-from centrochange_core.finance.guards import require_finance_manager, require_synthetic
+from centrochange_core.finance.guards import require_finance_manager, require_company
 from centrochange_core.security.audit import append, atomic
 from centrochange_core.security.lifecycle import lock
 
@@ -15,7 +15,8 @@ def install_fields():
 
 
 def snapshot(doc, method=None):
-    if doc.get('cc_center') and frappe.conf.get('cc_synthetic_dev') == 1:
+    if doc.get('cc_center') and (frappe.conf.get('cc_synthetic_dev') == 1
+            or doc.get('cc_fiscal_profile') == 'LOCAL_ONLY' and doc.company == require_company(doc.cc_center)):
         settings = frappe.get_doc('CC Finance Settings')
         for field in NOTES:
             doc.set(field, settings.get(field))
@@ -24,8 +25,10 @@ def snapshot(doc, method=None):
 @frappe.whitelist(methods=['GET'])
 def read():
     require_finance_manager()
-    company = require_synthetic()
+    company = require_company()
     settings = frappe.get_doc('CC Finance Settings')
+    if frappe.conf.get('cc_synthetic_dev') == 0 and (settings.company != company or settings.simulation_only != 1):
+        frappe.throw('Verifica la società e la simulazione prima di configurare le fatture.', frappe.PermissionError)
     issuer = frappe.get_doc('Company', company)
     from centrochange_core.finance.catalog import public_methods
     methods = public_methods(company, preferred=settings.receipt_mode)
@@ -38,7 +41,7 @@ def read():
         'Regime fiscale della società': issuer.get('fiscal_regime'),
         'Indirizzo della società': frappe.db.exists('Dynamic Link', {'parenttype':'Address',
             'link_doctype':'Company', 'link_name':company}),
-        'Modello imposte di prova': settings.sales_tax_template,
+        'Modello imposte': settings.sales_tax_template,
         'Metodo di pagamento predefinito': default_is_available,
     }
     return {'template':settings.sales_tax_template,'mode':settings.receipt_mode,
@@ -54,7 +57,7 @@ def read():
 def save(template, mode, stamp, exemption, modified, reason):
     lock()
     require_finance_manager()
-    company = require_synthetic()
+    company = require_company()
     if not reason or not str(reason).strip() or any(len(str(v or ''))>1500 for v in (stamp,exemption,reason)):
         frappe.throw('Indica un motivo valido e diciture entro 1.500 caratteri.')
     old = read()
@@ -64,14 +67,16 @@ def save(template, mode, stamp, exemption, modified, reason):
     if str(modified or '') != old['modified']:
         frappe.throw('La configurazione è cambiata. Riapri la pagina.')
     if template and template not in old['templates'] or mode and mode not in old['modes']:
-        frappe.throw('Seleziona un modello e un metodo nativi attivi della società di prova.')
+        frappe.throw('Seleziona un modello e un metodo nativi attivi della società configurata.')
     doc=frappe.get_doc('CC Finance Settings')
     if doc.company and doc.company != company:
         frappe.throw('Verifica la società del profilo Finance.')
+    if frappe.conf.get('cc_synthetic_dev') == 0 and template != old['template']:
+        doc.fiscal_configuration_verified = 0
     doc.company=company
     doc.sales_tax_template,doc.receipt_mode,doc.cc_test_stamp_note,doc.cc_test_exemption=values
     doc.save(ignore_permissions=True)
-    append('TEST_INVOICE_SETTINGS_UPDATED','CC Finance Settings',doc.name,
+    append('INVOICE_SETTINGS_UPDATED','CC Finance Settings',doc.name,
            {k:old[k] for k in ('template','mode','stamp','exemption')},
            dict(zip(('template','mode','stamp','exemption'),values)),reason)
     return read()

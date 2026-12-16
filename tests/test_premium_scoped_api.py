@@ -331,9 +331,19 @@ class ScopedApiTest(unittest.TestCase):
             self.assertEqual(detail['taxes'][0]['tax_amount'], 15.84)
             # The real native Jinja renderer and the PDF are exercised by
             # patient_billing_acceptance.concurrent_http on the disposable Site.
-            with patch.object(documents, '_test_invoice_html', return_value='<h2>Fattura di prova</h2>') as render:
+            with patch.dict(self.frappe.conf, cc_synthetic_dev=1), patch.object(documents, '_test_invoice_html', return_value='<h2>Fattura di prova</h2>') as render:
                 self.assertEqual(documents.preview('A', 'Sales Invoice', 'INV-A')['html'], '<h2>Fattura di prova</h2>')
                 render.assert_called_once_with(self.db.doc)
+            guards.require_company = lambda center: 'Locale'
+            self.db.doc.fields.update(company='Locale', cc_fiscal_profile='LOCAL_ONLY', is_return=True,
+                                      return_against='INV-B', cc_test_stamp_note='Bollo <esempio>')
+            local = documents.preview('A', 'Sales Invoice', 'INV-A')['html']
+            self.assertIn('Nota di credito', local)
+            self.assertIn('Bollo &lt;esempio&gt;', local)
+            self.assertIn('INV-B', local)
+            with self.assertRaises(Denied):
+                self.db.doc.fields.update(company='Altra')
+                documents.preview('A', 'Sales Invoice', 'INV-A')
             html = documents._html({**detail, 'doctype':'Purchase Invoice'})
             self.assertIn('87,84 EUR', html)
             self.assertIn('Servizio &amp; assistenza', html)

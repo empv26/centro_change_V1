@@ -1,4 +1,4 @@
-"""Transport-neutral fictional XML intake and reviewed native payables."""
+"""Transport-neutral XML intake and reviewed native payables."""
 from decimal import Decimal,InvalidOperation
 from hashlib import sha256
 from html import escape
@@ -8,7 +8,7 @@ import frappe
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows,is_manager,centers,names_condition
-from centrochange_core.finance.guards import require_finance,require_finance_manager,require_synthetic,allowed
+from centrochange_core.finance.guards import require_finance,require_finance_manager,require_payables,require_payable_context,receivable_profile,allowed
 from centrochange_core.finance.receivables import key
 
 RAW_FIELDS=('center','company','payload_sha','semantic_key','issuer_id','issuer_name','invoice_number','invoice_date',
@@ -18,7 +18,12 @@ RAW_FIELDS=('center','company','payload_sha','semantic_key','issuer_id','issuer_
 def _path(root,*parts):
     node=root
     for part in parts:
-        node=next((child for child in node if child.tag.rsplit('}',1)[-1]==part),None) if node is not None else None
+        if node is None:
+            return None
+        matches = [child for child in node if child.tag.rsplit('}',1)[-1] == part]
+        if len(matches) > 1:
+            raise ValueError('Ambiguous invoice field')
+        node = matches[0] if matches else None
     return node
 
 
@@ -37,7 +42,14 @@ def _money(value):
     return amount
 
 
-def parse(xml):
+def valid_issuer(value, local):
+    if not local:
+        return bool(value and value.startswith('SYNTHETIC'))
+    return bool(re.fullmatch(r'(?:[0-9]{11}|[A-Z0-9]{16})', value or '')
+                and not value.startswith('SYNTHETIC') and value != '00000000000')
+
+
+def parse(xml, *, company_tax_id=None):
     if re.search(r'<!\s*(DOCTYPE|ENTITY)|<\?xml-stylesheet',xml,re.I):
         raise ValueError('Unsafe XML construct')
     root=ET.fromstring(xml)
@@ -50,8 +62,17 @@ def parse(xml):
     body=bodies[0]
     issuer=_text(header,'CedentePrestatore','DatiAnagrafici','IdFiscaleIVA','IdCodice') or _text(header,'CedentePrestatore','DatiAnagrafici','CodiceFiscale')
     receiver=_text(header,'CessionarioCommittente','DatiAnagrafici','IdFiscaleIVA','IdCodice') or _text(header,'CessionarioCommittente','DatiAnagrafici','CodiceFiscale')
-    if not issuer or not issuer.startswith('SYNTHETIC') or receiver!='00000000000':
-        raise ValueError('Only explicitly fictional issuer and receiver identities are accepted in DEV')
+    local = company_tax_id is not None
+    if not valid_issuer(issuer, local):
+        raise ValueError('Invalid supplier identity')
+    if local:
+        expected = company_tax_id.strip().upper().removeprefix('IT')
+        if (_text(header,'CedentePrestatore','DatiAnagrafici','IdFiscaleIVA','IdPaese',default='IT') != 'IT'
+                or not valid_issuer(expected, True) or receiver != expected or issuer == expected
+                or _text(header,'CessionarioCommittente','DatiAnagrafici','IdFiscaleIVA','IdPaese',default='IT') != 'IT'):
+            raise ValueError('Invoice does not identify this company')
+    elif receiver != '00000000000':
+        raise ValueError('Invalid synthetic receiver')
     general=_path(body,'DatiGenerali','DatiGeneraliDocumento')
     number=_text(general,'Numero'); date=_text(general,'Data'); currency=_text(general,'Divisa'); kind=_text(general,'TipoDocumento')
     if not number or len(number)>140 or not date or currency!='EUR':
@@ -66,7 +87,7 @@ def parse(xml):
         if tag=='DettaglioLinee':
             qty=_money(_text(node,'Quantita',default='1'));rate=_money(_text(node,'PrezzoUnitario'));amount=_money(_text(node,'PrezzoTotale'))
             vat=_money(_text(node,'AliquotaIVA',default='0'))
-            if qty<=0 or rate<0 or abs(qty*rate-amount)>Decimal('0.01') or vat<0 or _path(node,'ScontoMaggiorazione') is not None:
+            if qty<=0 or rate<0 or abs(qty*rate-amount)>Decimal('0.01') or (local and (qty*rate).quantize(Decimal('0.01')) != amount) or vat<0 or _path(node,'ScontoMaggiorazione') is not None:
                 raise ValueError('Unsupported invoice line pricing')
             description=_text(node,'Descrizione',default='')
             if len(description)>500 or len(lines)>=100:
@@ -78,9 +99,13 @@ def parse(xml):
         raise ValueError('Invoice lines/taxes are required')
     net=sum((_money(line['amount']) for line in lines),Decimal(0))
     total=_money(_text(general,'ImportoTotaleDocumento',default=str(net+taxes)))
+    if local and (total <= 0 or net+taxes != total or total.quantize(Decimal('0.01')) != total):
+        raise ValueError('Invoice totals require review')
     if abs(net+taxes-total)>Decimal('0.01'):
         raise ValueError('Invoice totals differ from retained line/tax facts')
     due_dates={str(frappe.utils.getdate(n.text)) for n in body.iter() if n.tag.rsplit('}',1)[-1]=='DataScadenzaPagamento' and n.text and n.text.strip()}
+    if local and (len(due_dates) > 1 or len(root.findall('.//{*}DettaglioPagamento')) > 1):
+        raise ValueError('Multiple installments require review')
     due_date=next(iter(due_dates)) if len(due_dates)==1 else None
     return {'due_date':due_date,'issuer_id':issuer,'issuer_name':_text(header,'CedentePrestatore','DatiAnagrafici','Anagrafica','Denominazione',default=issuer),
         'invoice_number':number,'invoice_date':date,'document_type':kind,'currency':currency,
@@ -90,6 +115,8 @@ def parse(xml):
 def source(name,write=False):
     doc=frappe.get_doc('CC Incoming Invoice',name,for_update=True)
     require_finance(doc.center,write)
+    if write:
+        require_payable_context(doc.center, doc.company)
     return doc
 
 
@@ -103,7 +130,7 @@ def projection(doc,replay=False):
 @atomic
 def intake(center,xml,reason):
     if not isinstance(xml,str) or not xml or len(xml.encode('utf-8'))>1048576:
-        frappe.throw('Fornisci un file XML demo UTF-8 valido e nei limiti previsti.')
+        frappe.throw('Fornisci un file XML UTF-8 valido e nei limiti previsti.')
     from centrochange_core.finance.payable_source import receive
     lock()
     return receive(center,'XML',reason,raw=xml.encode('utf-8'),filename='fattura.xml')
@@ -132,7 +159,6 @@ def capture(center,channel,reason,details=None,filename=None,content_b64=None):
 def complete_source(name,details,reason):
     from centrochange_core.finance.payable_source import complete,facts
     lock()
-    require_synthetic()
     doc=source(name,True)
     if doc.state=='Duplicate':
         doc=source(doc.duplicate_of,True)
@@ -143,7 +169,6 @@ def complete_source(name,details,reason):
 @atomic
 def create_supplier(name,supplier_group,reason,supplier_type="Company"):
     lock()
-    require_synthetic()
     doc=source(name,True)
     if supplier_type not in ('Company','Individual'):
         frappe.throw('Seleziona persona fisica o società.')
@@ -168,9 +193,9 @@ def create_supplier(name,supplier_group,reason,supplier_type="Company"):
 @atomic
 def create_expense_category(center,title,parent_account,reason):
     lock()
-    company=require_synthetic()
     require_finance(center,True)
     require_finance_manager()
+    company=require_payables(center)
     parent=frappe.get_doc('Account',parent_account)
     if not parent.is_group or parent.disabled or parent.company!=company or parent.root_type!='Expense':
         frappe.throw('Seleziona un gruppo attivo nel ramo costi della società.')
@@ -197,7 +222,7 @@ def install_fields():
 @frappe.whitelist(methods=['POST'])
 @atomic
 def bind_supplier(name,supplier,reason):
-    lock(); require_synthetic(); doc=source(name,True)
+    lock(); doc=source(name,True)
     if doc.state not in ('Needs Supplier Mapping','Needs Classification'):
         frappe.throw('Puoi collegare solo una fonte valida e non ancora elaborata.')
     target=frappe.get_doc('Supplier',supplier,for_update=True)
@@ -219,6 +244,8 @@ def invoice(name,write=False):
     if not doc.cc_center or not doc.cc_incoming_source:
         frappe.throw('Seleziona una fattura fornitore nativa gestita.')
     require_finance(doc.cc_center,write)
+    if write:
+        require_payable_context(doc.cc_center, doc.company, doc.cc_fiscal_profile or "")
     return doc
 
 
@@ -231,7 +258,7 @@ def balance(doc,replay=False):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def draft(name,items,expense_account,posting_date,due_date,request_key,reason,tax_account=None,cost_scope='Center',shared_cost_center=None,expense_accounts=None):
-    lock(); company=require_synthetic(); doc=source(name,True)
+    lock(); doc=source(name,True); company=doc.company
     if isinstance(items,str):
         items=frappe.parse_json(items)
     facts=frappe.parse_json(doc.lines_json or '[]')
@@ -263,7 +290,7 @@ def draft(name,items,expense_account,posting_date,due_date,request_key,reason,ta
         frappe.throw('La fonte ha già una fattura fornitore nativa.')
     expense=frappe.get_doc('Account',expense_account)
     if expense.company!=company or expense.disabled or expense.cc_expense_inactive or expense.is_group or expense.root_type!='Expense':
-        frappe.throw('Verifica un conto di spesa nativo attivo per la società demo.')
+        frappe.throw('Verifica un conto di spesa nativo attivo per la società configurata.')
     center=frappe.get_doc('Branch',doc.center)
     if center.cc_company!=company or not center.cc_cost_center:
         frappe.throw('Completa la configurazione contabile nativa della sede.')
@@ -295,12 +322,12 @@ def draft(name,items,expense_account,posting_date,due_date,request_key,reason,ta
         tax=frappe.get_doc('Account',tax_account)
         if tax.company!=company or tax.is_group or tax.disabled or tax.account_type!='Tax':
             frappe.throw('Verifica un conto fiscale nativo attivo.')
-        taxes=[{'charge_type':'Actual','account_head':tax_account,'tax_amount':doc.tax_total,'description':'SYNTHETIC reviewed incoming tax'}]
+        taxes=[{'charge_type':'Actual','account_head':tax_account,'tax_amount':doc.tax_total,'description':'Imposte fattura ricevuta'}]
     with internal_write('cc_accounting_write'):
         native=frappe.get_doc({'doctype':'Purchase Invoice','company':company,'supplier':doc.supplier,'currency':doc.currency,
             'conversion_rate':1,'posting_date':posting_date,'set_posting_time':1,'due_date':due_date,'bill_no':doc.invoice_number,
             'bill_date':doc.invoice_date,'cc_center':doc.center,'cc_incoming_source':doc.name,'cc_request_key':key('payable',request_key),
-            'cc_request_hash':fingerprint,'cc_fiscal_profile':'SYNTHETIC_UNVERIFIED','cost_center':cost_center,'cc_cost_scope':cost_scope,'items':rows,'taxes':taxes}).insert(ignore_permissions=True)
+            'cc_request_hash':fingerprint,'cc_fiscal_profile':receivable_profile(),'cost_center':cost_center,'cc_cost_scope':cost_scope,'items':rows,'taxes':taxes}).insert(ignore_permissions=True)
     if abs(native.grand_total-doc.total)>0.01:
         frappe.throw('Il totale della bozza non corrisponde ai dati XML conservati.')
     with internal_write('cc_incoming_write'):
@@ -312,7 +339,7 @@ def draft(name,items,expense_account,posting_date,due_date,request_key,reason,ta
 @frappe.whitelist(methods=['POST'])
 @atomic
 def submit(name,reason):
-    lock(); require_synthetic(); native=invoice(name,True)
+    lock(); native=invoice(name,True)
     if native.docstatus==1:
         return balance(native,True)
     if native.docstatus!=0:
@@ -331,7 +358,7 @@ def submit(name,reason):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def pay(name,amount,posting_date,request_key,reason,reference=None,bank_account=None,mode_of_payment=None):
-    lock(); require_synthetic(); native=invoice(name,True)
+    lock(); native=invoice(name,True)
     company=frappe.get_doc('Company',native.company)
     settings=frappe.get_doc('CC Finance Settings')
     selected_mode=mode_of_payment
@@ -377,7 +404,7 @@ def pay(name,amount,posting_date,request_key,reason,reference=None,bank_account=
 @frappe.whitelist(methods=['POST'])
 @atomic
 def cancel(name,reason):
-    lock(); require_synthetic(); native=invoice(name,True)
+    lock(); native=invoice(name,True)
     if native.docstatus==2:
         return balance(native,True)
     if native.docstatus!=1:
@@ -411,8 +438,9 @@ def protected_source(doc,method=None):
 def protected_invoice(doc,method=None):
     if not frappe.flags.get('cc_accounting_write'):
         frappe.throw('Le modifiche alle fatture fornitore richiedono verifica e tracciamento.',frappe.PermissionError)
+    require_payable_context(doc.cc_center, doc.company, doc.cc_fiscal_profile or '')
     src=frappe.get_doc('CC Incoming Invoice',doc.cc_incoming_source)
-    if (doc.cc_center,doc.company,doc.supplier,doc.currency)!=(src.center,src.company,src.supplier,src.currency) or doc.cc_fiscal_profile!='SYNTHETIC_UNVERIFIED':
+    if (doc.cc_center,doc.company,doc.supplier,doc.currency)!=(src.center,src.company,src.supplier,src.currency) or doc.cc_fiscal_profile!=receivable_profile():
         frappe.throw('La fattura fornitore deve conservare il contesto della fonte verificata.')
     facts=frappe.parse_json(src.lines_json)
     if len(doc.items)!=len(facts) or any(abs(item.qty-float(_money(fact['qty'])))>0.000001 or abs(item.rate-float(_money(fact['rate'])))>0.000001 for item,fact in zip(doc.items,facts,strict=True)):
@@ -440,7 +468,7 @@ def permission(doc,user=None,ptype=None):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def amend(name,expense_account,posting_date,due_date,request_key,reason):
-    lock(); require_synthetic(); original=invoice(name,True)
+    lock(); original=invoice(name,True)
     if original.docstatus!=2 or original.is_return:
         frappe.throw('Puoi rettificare solo una fattura fornitore originale annullata.')
     fingerprint=sha256(serialize([name,expense_account,str(posting_date),str(due_date)]).encode()).hexdigest()

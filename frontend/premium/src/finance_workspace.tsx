@@ -1,3 +1,4 @@
+import { FinanceExports } from './finance_exports'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { type Boot, type ExpenseCategory, type FinanceBoot, type Row, finance, money, displayDate, romeToday } from './api'
 import { Button, DataTable, DateInput, Disclosure, Empty, Field, FormError, Heading, Metric, SearchableSelect, type Feedback } from './ui'
@@ -9,7 +10,7 @@ import { FinanceQueue } from './finance_queue'
 import { InvoiceSettings } from './invoice_settings'
 import { demoText } from './demo_labels'
 
-const tabs = ['Panoramica economica', 'Pagamenti pazienti', 'Fatture emesse', 'Compensi professionisti', 'Fatture ricevute', 'Fornitori', 'Report economici', 'Impostazioni amministrative'] as const
+const tabs = ['Panoramica economica', 'Pagamenti pazienti', 'Fatture emesse', 'Compensi professionisti', 'Fatture ricevute', 'Fornitori', 'Report economici', 'Esportazioni', 'Impostazioni amministrative'] as const
 type Tab = typeof tabs[number]
 type Props = { boot: FinanceBoot; operations: Boot | null; center: string; feedback: Feedback }
 const failure = (cause: unknown) => cause instanceof Error ? cause.message : 'Caricamento non riuscito.'
@@ -69,6 +70,7 @@ function EconomicOverview({center, boot, detailed}: {center: string; boot: Finan
     <Disclosure className="finance-definitions" summary="Come leggere gli importi">{data.limitations.map(message=><p key={message}>{message}</p>)}</Disclosure>
     <h3>Confronto sedi</h3><DataTable rows={data.venues} columns={[{key:'label',label:'Sede'},...columns]}/>
     <h3>Andamento mensile</h3><DataTable rows={data.months} columns={[{key:'label',label:'Mese',render:reportMonth},...columns]}/>
+    {detailed && <a className="button secondary" href={'/api/method/centrochange_core.finance.exports.management?'+new URLSearchParams({center:venue,start,end,practitioner,category})}>Esporta risultati e dettaglio CSV</a>}
     {detailed && <><h3>Documenti del report</h3><p className="scope-note">Le righe distinguono le singole prestazioni e le voci attribuite a ciascun documento.</p><DataTable rows={data.documents.slice(sourcePage*30,(sourcePage+1)*30)} columns={[{key:'date',label:'Data',render:displayDate},{key:'type',label:'Tipo',render:v=>sourceTypes[String(v)] || String(v)},{key:'name',label:'Documento',render:(_,r)=>sourceDocument(r)},{key:'label',label:'Sede'},{key:'amount',label:'Importo',render:(v,r)=>r.measure==='missing'?'Da determinare':moneyCell(v)},{key:'measure',label:'Voce',render:v=>kpis.find(([key])=>key===v)?.[1] || 'Compenso da determinare'}]}/>{data.documents.length>30 && <div className="button-group"><Button variant="secondary" disabled={!sourcePage} onClick={()=>setSourcePage(sourcePage-1)}>Precedenti</Button><span>Pagina {sourcePage+1} di {Math.ceil(data.documents.length/30)}</span><Button variant="secondary" disabled={(sourcePage+1)*30>=data.documents.length} onClick={()=>setSourcePage(sourcePage+1)}>Successive</Button></div>}</>}
   </>}</div></section>
 }
@@ -96,6 +98,38 @@ function PatientDesk({center,boot,operations,feedback}: Props) {
   </div>
 }
 
+function InvoiceFiles({center,name,manager}: {center:string;name:string;manager:boolean}) {
+  const [checks,setChecks]=useState<string[]>([])
+  const [running,setRunning]=useState(false)
+  const [issue,setIssue]=useState('')
+  async function check() {
+    setRunning(true);setIssue('');setChecks([])
+    try { setChecks(await finance<string[]>('documents.readiness',{center,name})) }
+    catch(cause) { setIssue(failure(cause)) }
+    finally { setRunning(false) }
+  }
+  const [files,setFiles]=useState<{file_name:string;file_url:string}[]>([])
+  const [error,setError]=useState('')
+  useEffect(()=>{
+    let live=true
+    finance<typeof files>('attachments.list_for_document',{doctype:'Sales Invoice',name})
+      .then(rows=>{if(live)setFiles(rows.filter(f=>f.file_url.startsWith('/private/files/') && /\.xml$/i.test(f.file_name)))})
+      .catch(cause=>{if(live)setError(failure(cause))})
+    return ()=>{live=false}
+  },[name])
+  const pdf='/api/method/centrochange_core.finance.documents.pdf?' + new URLSearchParams({center,doctype:'Sales Invoice',name})
+  return <><div className="button-group">
+    <a className="button secondary" href={pdf} target="_blank" rel="noreferrer">PDF e stampa</a>
+    {files.map(file=><a className="button secondary" download key={file.file_url} href={file.file_url}>Scarica XML · {file.file_name}</a>)}
+    {manager&&<Button variant="secondary" disabled={running} onClick={check}>{running?'Verifica in corso…':'Controlli SdI e TS'}</Button>}
+  </div><FormError error={error}/><FormError error={issue}/>
+    {manager&&checks.length>0&&<section aria-live="polite">
+      <h4>Verifica preliminare</h4>
+      <ul>{checks.map(line=><li key={line}>{line}</li>)}</ul>
+      <p className="scope-note">I controlli usano le anagrafiche attuali. Nessuna trasmissione attiva.</p>
+    </section>}</>
+}
+
 function IssuedInvoices({boot,center,feedback}: Omit<Props,'operations'>) {
   const [term,setTerm]=useState(''), [rows,setRows]=useState<Row[]>([]), [selected,setSelected]=useState<Row|null>(null)
   const [error,setError]=useState(''),[revision,setRevision]=useState(0),[page,setPage]=useState(0),[more,setMore]=useState(false)
@@ -105,11 +139,10 @@ function IssuedInvoices({boot,center,feedback}: Omit<Props,'operations'>) {
       .then(d=>{if(live){setRows(d.rows);setMore(d.has_more);setError('')}}).catch(e=>{if(live){setError(failure(e));setRows([]);setMore(false)}}),120)
     return ()=>{live=false;clearTimeout(timer)}
   },[center,term,revision,page])
-  const pdf=selected ? '/api/method/centrochange_core.finance.documents.pdf?' + new URLSearchParams({center,doctype:'Sales Invoice',name:String(selected.name)}) : ''
   return <section className="panel finance-panel"><div className="panel-toolbar"><h2>Fatture emesse</h2><Field label="Cerca fattura o intestatario"><input value={term} onChange={e=>{setTerm(e.target.value);setPage(0);setSelected(null)}}/></Field></div><FormError error={error}/>
     <DataTable rows={rows} onRow={setSelected} columns={[{key:'name',label:'Numero'},{key:'posting_date',label:'Data',render:displayDate},{key:'party_label',label:'Intestatario',render:(_,r)=>demoText(r.party_label||r.customer_name||r.customer)},{key:'grand_total',label:'Totale',render:moneyCell},{key:'outstanding_amount',label:'Residuo',render:moneyCell}]}/>
-    {(page>0||more) && <div className="button-group"><Button variant="secondary" disabled={!page} onClick={()=>setPage(page-1)}>Precedente</Button><Button variant="secondary" disabled={!more} onClick={()=>setPage(page+1)}>Successiva</Button></div>}
-    {selected && <section className="detail-section" key={String(selected.name)}><h3>{String(selected.name)}</h3>{Number(selected.docstatus)===1 && <a className="button secondary" href={pdf} target="_blank" rel="noreferrer">PDF e stampa di prova</a>}<FinanceActions row={selected} center={center} canWrite={boot.can_write} feedback={feedback} onChange={()=>{setSelected(null);setRevision(revision+1)}}/></section>}</section>
+    {(page>0||more) && <div className="button-group"><Button variant="secondary" disabled={!page} onClick={()=>{setSelected(null);setPage(page-1)}}>Precedente</Button><Button variant="secondary" disabled={!more} onClick={()=>{setSelected(null);setPage(page+1)}}>Successiva</Button></div>}
+    {selected && <section className="detail-section" key={String(selected.name)}><h3>{String(selected.name)}</h3>{Number(selected.docstatus)===1 && <InvoiceFiles manager={boot.is_manager} center={center} name={String(selected.name)}/>}<FinanceActions row={selected} center={center} canWrite={boot.can_write} feedback={feedback} onChange={()=>{setSelected(null);setRevision(revision+1)}}/></section>}</section>
 }
 
 function SupplierDirectory({center}: {center: string}) {
@@ -143,7 +176,7 @@ export function FinanceView(props: Props) {
   const [updated,setUpdated]=useState<ExpenseCategory[]|null>(null)
   useEffect(()=>setUpdated(null),[center,props.boot.expense_categories])
   const boot=updated ? {...props.boot,expense_categories:updated} : props.boot
-  const allowedTabs = boot.can_write ? tabs : tabs.filter(t=>['Fatture emesse','Fatture ricevute','Fornitori'].includes(t))
+  const allowedTabs = boot.can_write ? tabs : tabs.filter(t=>['Fatture emesse','Fatture ricevute','Fornitori','Esportazioni'].includes(t))
   const [tab,setTab]=useState<Tab>(allowedTabs[0])
   const [professional,setProfessional]=useState('')
   function switchTab(event:KeyboardEvent<HTMLButtonElement>,i:number) {
@@ -152,12 +185,13 @@ export function FinanceView(props: Props) {
     if(target===undefined) return
     event.preventDefault();setTab(allowedTabs[target]);event.currentTarget.parentElement?.querySelectorAll('button')[target]?.focus()
   }
-  return <div className="finance-workspace"><Heading title="Finanza" subtitle="Incassi, fatture e andamento economico del centro"/><div className="finance-status"><span>Ambiente di test · Documenti di prova</span></div>
+  return <div className="finance-workspace"><Heading title="Finanza" subtitle="Incassi, fatture e andamento economico del centro"/><div className="finance-status"><span>{boot.synthetic === false ? 'Contabilità locale · Trasmissioni disattivate' : 'Ambiente di test · Documenti di prova'}</span></div>
     <nav className="tab-nav finance-tabs" role="tablist" aria-label="Aree finanza">{allowedTabs.map((t,i)=><button type="button" id={'finance-tab-'+i} aria-controls="finance-content" tabIndex={t===tab?0:-1} onKeyDown={e=>switchTab(e,i)} role="tab" aria-selected={tab===t} key={t} onClick={()=>setTab(t)}>{t}</button>)}</nav><div id="finance-content" role="tabpanel" aria-labelledby={'finance-tab-'+allowedTabs.indexOf(tab)}>
-    {(tab==='Panoramica economica'||tab==='Report economici') && <EconomicOverview center={center} boot={boot} detailed={tab==='Report economici'}/>}
+    {(tab==='Panoramica economica'||tab==='Report economici') && <EconomicOverview key={center} center={center} boot={boot} detailed={tab==='Report economici'}/>}
     {tab==='Report economici' && <FinanceQueue center={center} boot={boot} feedback={feedback}/>}
+    {tab==='Esportazioni' && <FinanceExports center={center}/>}
     {tab==='Pagamenti pazienti' && <PatientDesk {...props}/>}
-    {tab==='Fatture emesse' && <IssuedInvoices {...props}/>}
+    {tab==='Fatture emesse' && <IssuedInvoices key={center} {...props}/>}
     {tab==='Fatture ricevute' && <SupplierIntake center={center} boot={boot} feedback={feedback}/>}
     {tab==='Compensi professionisti' && <section className="panel panel-body finance-panel"><h2>Compensi professionisti</h2><SearchableSelect label="Professionista" value={professional} onChange={setProfessional} options={boot.practitioners.map(p=>({value:p.name,label:demoText(p.practitioner_name)}))}/>{professional && <CompensationPanel key={professional} center={center} practitioner={professional} boot={boot} feedback={feedback}/>}</section>}
     {tab==='Fornitori' && <SupplierDirectory center={center}/>}

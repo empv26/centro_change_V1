@@ -2,7 +2,7 @@
 """Actual authenticated HTTP and real short-worker simulated SdI acceptance."""
 import argparse,http.cookiejar,json,time,urllib.error,urllib.parse,urllib.request
 from pathlib import Path
-from security_acceptance import acceptance_base_url, execute
+from security_acceptance import acceptance_base_url, execute, use_premium_session
 
 
 def main():
@@ -25,6 +25,7 @@ def main():
         fixture=execute('centrochange_core.security.dev_acceptance.create_http',{'scheduling':True,'operations':True,'finance':True})
         for role,row in fixture['users'].items():
             clients[role]=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()));call(role,'/api/method/login',{'usr':row['name'],'pwd':row['password']})
+            use_premium_session(clients[role], root)
         prepared=execute('centrochange_core.finance.incoming_acceptance.prepare_http',{'fixture':fixture});center=fixture['centers'][0];tag=fixture['tag'];sp='/api/method/centrochange_core.finance.sdi.';fp='/api/method/centrochange_core.finance.fiscal.'
         query=urllib.parse.urlencode({'doctype':'Sales Invoice','fields':json.dumps(['name']),'filters':json.dumps({'cc_center':center,'docstatus':1})})
         invoices=call('f','/api/method/frappe.client.get_list?'+query)['message'];assert len(invoices)==2

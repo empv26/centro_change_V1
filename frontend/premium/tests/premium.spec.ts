@@ -652,6 +652,8 @@ async function mockApi(page: Page, writes: { method: string; body: Record<string
       ? { key: 'CUS-001', customer_label: 'Soggetto sintetico', state: 'Scaduto', counts: { sessions: 1, performed: 1 }, totals: { invoiced: 80, collected: 60, outstanding: 20, overdue: 20, open_invoices: 1 }, next_due_date: today, blocked: false, deferred: true, sessions: [{ name: 'APP-001', appointment_date: today, patient_label: 'Paziente Sintetico', cc_service_label: 'Prima visita', category: 'performed' }], invoices: [{ name: 'INV-001', posting_date: today, grand_total: 80 }], payments: [{ name: 'PAY-001', posting_date: today, collected_amount: 60 }], open_invoices: [{ name: 'INV-001', outstanding_amount: 20, original_due_date: today, effective_due_date: today, overdue: true }], scope_note: 'Dati sintetici.' }
       : { rows: [{ key: 'CUS-001', customer: 'CUS-001', customer_label: 'Soggetto sintetico', state: 'Scaduto', totals: { outstanding: 20, overdue: 20 }, next_due_date: today }] }
     else if (method.endsWith('finance.reporting.professional_view')) message = { practitioner_name: 'Dott.ssa Rossi', counts: { sessions: 1, performed: 1 }, sessions: [{ name: 'APP-001', appointment_date: today, patient_label: 'Paziente Sintetico', cc_service_label: 'Prima visita', category: 'performed' }], economics: { expected: 40, suspended: 0, review: 0, supplier_paid: 10, supplier_invoices: [{ name: 'PUR-001', posting_date: today, grand_total: 40 }], expectations: [{ name: 'EXPECT-001', appointment: 'APP-001', state: 'OK', amount: 40 }], missing_expectation_sessions: [], comparisons: [] }, scope_note: 'Dati sintetici.' }
+    else if (method.endsWith('finance.documents.readiness')) message=['Preferenza TS da acquisire per una o più prestazioni.']
+    else if (method.endsWith('finance.attachments.list_for_document')) message=[]
     else if (method.endsWith('finance.reporting.records')) {
       const doctype = new URL(req.url()).searchParams.get('doctype')
       message = doctype === 'CC Economic Source Link' ? [{ name: 'SOURCE-001', appointment: 'APP-001', session_date: today, practitioner: 'PR-001', price: 80 }]
@@ -1543,6 +1545,7 @@ test('report economici collega le misure ai documenti e filtra per professionist
   await page.getByRole('combobox',{name:'Professionista'}).selectOption('PR-001')
   await query
   await expect(page.getByRole('heading',{name:'Confronto sedi'})).toBeVisible()
+  await expect(page.getByRole('link',{name:'Esporta risultati e dettaglio CSV'})).toHaveAttribute('href',/practitioner=PR-001/)
   await page.screenshot({path:testInfo.outputPath('report-economico.png'),fullPage:true})
 })
 
@@ -3124,4 +3127,244 @@ test('Qualità Premium: una risposta illeggibile o tecnica non conferma la ricer
   await button.click()
   await expect(page.getByRole('alert')).toContainText('Risposta non disponibile')
   await expect(page.getByRole('button', {name:'Continua'})).toBeDisabled()
+})
+
+test('registri per sede disponibili anche in sola lettura', async ({page}) => {
+  await mockApi(page, [], true, {}, {}, null, {can_write:false,is_manager:false}, false)
+  await page.goto('./#Finanza')
+  await page.getByRole('tab',{name:'Esportazioni'}).click()
+  await expect(page.getByRole('tab',{name:'Impostazioni amministrative'})).toHaveCount(0)
+  const links = page.getByRole('link',{name:/· CSV/})
+  await expect(links).toHaveCount(6)
+  const names = ['sales','purchases','payments','receivables','general_ledger','trial_balance']
+  for (const [i,name] of names.entries()) {
+    const url = new URL(await links.nth(i).getAttribute('href') || '',page.url())
+    expect(url.searchParams.get('center')).toEqual('CENTRO-A')
+    expect(url.searchParams.get(i<4?'register':'report')).toEqual(name)
+    expect(url.searchParams.get('start')).toMatch(/-01$/)
+    expect(url.searchParams.has('company')).toBeFalsy()
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
+})
+
+test('profilo locale collega un fornitore verificato ai compensi', async ({page})=>{
+  await mockApi(page)
+  await page.route('**/centrochange_core.finance.reporting.bootstrap*',route=>route.fulfill({json:{message:{
+    ...financeBoot,suppliers:[{name:'SUP-001',supplier_name:'Fornitore di prova'}]
+  }}}))
+  await page.route('**/centrochange_core.finance.compensation.summary*',route=>route.fulfill({json:{message:{
+    can_write:true,can_map_supplier:true,existing_supplier_only:true,sessions:[],totals:{},rules:[],statements:[],invoice_options:[]
+  }}}))
+  await page.goto('./#Finanza')
+  await page.getByRole('tab',{name:'Compensi professionisti'}).click()
+  await chooseCombo(page,'Professionista','PR-001')
+  const link=page.getByRole('button',{name:'Collega fornitore'})
+  await expect(link).toBeDisabled()
+  await chooseCombo(page,'Fornitore verificato','SUP-001')
+  const req=page.waitForRequest(r=>r.url().endsWith('finance.bridge.map_practitioner'))
+  await link.click()
+  expect((await req).postDataJSON()).toMatchObject({supplier:'SUP-001',practitioner:'PR-001'})
+})
+
+test('modelli email gestionali, anteprima, salvataggio e storico',async({page},testInfo)=>{
+  await mockApi(page)
+  const model={can_simulate:true,kind:'reminder',title:'Promemoria appuntamento',variables:['data','ora'],body:'Seduta del [[data]] alle [[ora]]',version:''}
+  let saved=false
+  await page.route('**/centrochange_core.operations.mail_templates.*',route=>{
+    const action=new URL(route.request().url()).pathname.split('.').pop()
+    if(action==='catalog')return route.fulfill({json:{message:[model]}})
+    if(action==='history')return route.fulfill({json:{message:saved?[{reason:'Testo più breve',event_time:'2026-12-16'}]:[]}})
+    expect(route.request().headers()['x-frappe-csrf-token']).toBe('synthetic-test-token')
+    const body=route.request().postDataJSON()
+    expect(body.kind).toBe('reminder')
+    if(action==='preview')return route.fulfill({json:{message:'Visita del 18/12/2026 alle 15:30'}})
+    if(action==='simulate'){
+      expect(body.version).toBe('v2')
+      return route.fulfill({json:{message:{replay:false}}})
+    }
+    expect(action).toBe('save')
+    expect(body).toMatchObject({body:'Visita del [[data]] alle [[ora]]',version:'',reason:'Testo più breve'})
+    saved=true
+    return route.fulfill({json:{message:{...model,body:body.body,version:'v2'}}})
+  })
+  await page.goto('./#Notifiche')
+  await page.getByRole('button',{name:'Gestisci modelli email'}).click()
+  const modal=page.getByRole('dialog',{name:'Modelli email'})
+  await modal.getByLabel('Testo del modello').fill('Visita del [[data]] alle [[ora]]')
+  await modal.getByRole('button',{name:'Anteprima email'}).click()
+  await expect(modal.getByText('Visita del 18/12/2026 alle 15:30')).toBeVisible()
+  await modal.getByLabel('Motivo della modifica').fill('Testo più breve')
+  await modal.getByRole('button',{name:'Salva modello'}).click()
+  await expect(modal.getByText('Modello salvato.')).toBeVisible()
+  await expect(modal.getByText(/16\/12\/2026 · Testo più breve/)).toBeVisible()
+  await modal.getByRole('button',{name:'Registra simulazione'}).click()
+  await expect(modal.getByText('Simulazione registrata senza invio.')).toBeVisible()
+  await modal.screenshot({path:testInfo.outputPath('modelli.png')})
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+})
+
+test('controlli fiscali sulla fattura senza invio',async({page})=>{
+  await mockApi(page)
+  await page.goto('./#Finanza')
+  await page.getByRole('tab',{name:'Fatture emesse'}).click()
+  await page.getByText('INV-001',{exact:true}).click()
+  await page.getByRole('button',{name:'Controlli SdI e TS'}).click()
+  await expect(page.getByText(/Preferenza TS da acquisire/)).toBeVisible()
+  await expect(page.getByText(/Nessuna trasmissione attiva/)).toBeVisible()
+  await expect(page.getByRole('link',{name:'PDF e stampa'})).toHaveAttribute('href',/documents.pdf.*INV-001/)
+})
+
+test('storico in agenda, pagine visibili e ripresa dopo errore',async({page})=>{
+  await mockApi(page)
+  let failed=false
+  await page.route('**/api/method/centrochange_core.operations.workspace.patient_history*',route=>{
+    const params=new URL(route.request().url()).searchParams
+    const current=Number(params.get('page'))
+    expect(params.get('page_length')).toBe('25')
+    if(current===2&&!failed){
+      failed=true
+      return route.fulfill({status:503,json:{message:'Interruzione di prova'}})
+    }
+    const row={...appointment,cc_service_label:current===2?'Seduta precedente':'Seduta recente'}
+    return route.fulfill({json:{message:{appointments:[row],page:current,total_pages:2,packages:[]}}})
+  })
+  await page.goto('./#Agenda')
+  await page.locator('.week-event').first().click()
+  const drawer=page.getByRole('dialog')
+  await drawer.getByRole('tab',{name:'Storico'}).click()
+  await expect(drawer.getByText('Pagina 1 di 2')).toBeVisible()
+  await drawer.getByRole('button',{name:'Successiva'}).click()
+  await drawer.getByRole('button',{name:'Riprova'}).click()
+  await expect(drawer.getByText('Pagina 2 di 2')).toBeVisible()
+  await expect(drawer.getByText(/Seduta precedente/)).toBeVisible()
+  await expect(drawer.getByRole('button',{name:'Successiva'})).toBeDisabled()
+  await drawer.getByRole('button',{name:'Precedente'}).click()
+  await expect(drawer.getByText('Pagina 1 di 2')).toBeVisible()
+})
+
+test('V1 tastiera e nomi accessibili nelle aree gestionali e nei pannelli Finance', async ({page},info) => {
+  test.setTimeout(100_000)
+  await mockApi(page)
+  await page.goto('./#Agenda')
+  const failures:string[]=[]
+  const counts:Record<string,number>={}
+  const session=await page.context().newCDPSession(page)
+  const controls=new Set(['link','button','checkbox','combobox','radio','searchbox','spinbutton','switch','tab','textbox'])
+  async function check(area:string) {
+    await expect(page.getByRole('heading',{level:1})).toBeVisible()
+    await expect(page.locator('.panel-loading')).toHaveCount(0)
+    await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const tree=await session.send('Accessibility.getFullAXTree')
+    const interactive=tree.nodes.filter(n=>!n.ignored && controls.has(n.role?.value))
+    counts[area]=interactive.length
+    expect(interactive.length).toBeGreaterThan(0)
+    for (const n of interactive) {
+      if (!String(n.name?.value || '').trim()) failures.push(area+' / '+String(n.role?.value))
+    }
+  }
+  for(const area of ['Agenda','Pazienti','Professionisti','Servizi','Sedi','Disponibilità','Report',
+      'Archivi','Gestione accessi','Registro modifiche','Notifiche','Finanza']){
+    if(area!=='Agenda') await openSection(page,area)
+    await check(area)
+  }
+  const tabs=page.getByRole('tablist',{name:'Aree finanza'}).getByRole('tab')
+  await expect(tabs).toHaveCount(9)
+  await tabs.first().focus()
+  for(let i=0;i<9;i++){
+    const tab=tabs.nth(i)
+    await expect(tab).toBeFocused()
+    await expect(tab).toHaveAttribute('aria-selected','true')
+    const label=await tab.innerText()
+    await expect(page.getByRole('tabpanel',{name:label,exact:true})).toBeVisible()
+    await check('Finanza / '+label)
+    await page.keyboard.press('ArrowRight')
+  }
+  await expect(tabs.first()).toBeFocused()
+  for(const [key,i] of [['End',8],['Home',0],['ArrowLeft',8]] as const){
+    await page.keyboard.press(key)
+    await expect(tabs.nth(i)).toBeFocused()
+  }
+  await info.attach('controlli',{body:JSON.stringify(counts),contentType:'application/json'})
+  expect(failures).toEqual([])
+})
+
+test('V1 tastiera e titolo della pagina personale dei compensi', async ({page})=>{
+  await mockApi(page, [], false, {}, {roles:['CC Professional']})
+  await page.goto('./#I%20miei%20compensi')
+  await expect(page.getByRole('heading',{level:1,name:'I miei compensi'})).toBeVisible()
+  await expect(page.locator('main h1')).toHaveCount(1)
+  await expect(page.getByRole('heading',{level:3,name:'Prospetti e fatture'})).toBeVisible()
+  for (const name of ['Nuova condizione','Autorizza selezione','Rinvia selezione']) {
+    await expect(page.getByRole('button',{name,exact:true})).toHaveCount(0)
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+})
+
+test('V1 dialoghi: tastiera, campi obbligatori, errore server e ritorno al comando', async ({page},info)=>{
+  await mockApi(page)
+  await page.route('**/api/method/centrochange_core.operations.profiles.patient_creation_options*',
+    route=>route.fulfill({json:{message:{genders:['Female']}}}))
+  await page.route('**/api/method/centrochange_core.operations.workspace.create_patient',
+    route=>route.fulfill({status:403,json:{exc_type:'PermissionError'}}))
+  await page.goto('./#Pazienti')
+  const launch=page.getByRole('button',{name:'Nuovo paziente'})
+  await launch.press('Enter')
+  const dialog=page.getByRole('dialog',{name:'Nuovo paziente'})
+  const close=dialog.getByRole('button',{name:'Chiudi'})
+  const submit=dialog.getByRole('button',{name:'Crea paziente'})
+  await expect(close).toBeFocused()
+  await expect(submit).toBeEnabled()
+  await page.keyboard.press('Shift+Tab')
+  await expect(submit).toBeFocused()
+  await page.keyboard.press('Enter')
+  const first=dialog.getByLabel(/^Nome/)
+  await expect(first).toBeFocused()
+  await first.fill('SYNTHETIC Prova')
+  await dialog.getByLabel('Sesso anagrafico').selectOption('Female')
+  await dialog.getByLabel('Identificativo sintetico').fill('SYNTHETIC-ROLLBACK')
+  await dialog.getByLabel('Motivo').fill('Prova di accesso')
+  await submit.press('Enter')
+  const alert=dialog.getByRole('alert')
+  await expect(alert).toBeVisible()
+  await expect(alert).toBeFocused()
+  await expect(first).toHaveValue('SYNTHETIC Prova')
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth)).toBe(true)
+  await page.screenshot({path:info.outputPath('dialogo.png')})
+  // A failed site load leaves only Close and a non-tabbable alert after it.
+  await dialog.evaluate(el => {
+    for (const item of el.querySelectorAll<HTMLElement>('button,input,textarea,select,a,[tabindex]')) {
+      if (item !== el.querySelector('button')) item.tabIndex = -1
+    }
+  })
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await alert.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(close).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(launch).toBeFocused()
+})
+
+test('V1 dialoghi: il calendario interno non interrompe il ciclo di tabulazione',async ({page})=>{
+  await mockApi(page)
+  await page.goto('./#Agenda')
+  const launch=page.getByRole('button',{name:'Nuova prenotazione',exact:true}).first()
+  await launch.click()
+  const modal=page.getByRole('dialog',{name:'Nuova prenotazione'})
+  const trigger=modal.getByRole('button',{name:/Apri calendario/}).first()
+  await trigger.click()
+  await expect(modal.getByRole('dialog')).toBeVisible()
+  const close=modal.getByRole('button',{name:'Chiudi',exact:true})
+  await close.focus()
+  await page.keyboard.press('Shift+Tab')
+  expect(await modal.evaluate(node=>node.contains(document.activeElement))).toBe(true)
+  await trigger.focus()
+  await page.keyboard.press('Escape')
+  await expect(modal.getByRole('dialog')).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+  await expect(launch).toBeFocused()
 })
