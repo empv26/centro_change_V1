@@ -32,9 +32,14 @@ function useDialogFocus(onClose: () => void) {
       if (e.key !== 'Tab') return
       const focusable = items(); if (!focusable.length) { e.preventDefault(); return }
       const first = focusable[0], last = focusable[focusable.length - 1]
-      if (!ref.current?.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus() }
-      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+      const active = document.activeElement
+      // Programmatic focus can land on an alert beyond the last tab stop.
+      const edge = e.shiftKey ? first : last
+      const direction = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING
+      if (!active || !ref.current?.contains(active) || active === edge || (edge.compareDocumentPosition(active) & direction)) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first).focus()
+      }
     }
     addEventListener('keydown', keydown)
     return () => { removeEventListener('keydown', keydown); previous?.focus() }

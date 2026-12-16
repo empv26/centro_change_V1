@@ -330,6 +330,27 @@ def run(percentage=50, shifts=None):
     return dict(result,rollback=True)
 
 
+def persist_demo_modes():
+    """Keep the two public routes available when the disposable bench restarts."""
+    import json
+    from pathlib import Path
+    require_synthetic()
+    if (frappe.local.site != 'centrochange.local' or frappe.conf.get('cc_v1_disposable_http') != 1
+            or frappe.conf.get('cc_uat_demo') != 1 or frappe.conf.get('mute_emails') != 1
+            or frappe.session.user != 'Administrator' or frappe.db.count('Email Account')
+            or not frappe.db.exists('Patient', {'uid': 'V1-SYNTH-0'})):
+        raise RuntimeError('Monthly disposable Site required')
+    mapping = {mode: 'V1 SYNTH '+mode for mode in ('sede','online')}
+    for kind in mapping.values():
+        assert frappe.db.get_value('Appointment Type',kind,'cc_first_meeting')
+    path = Path(frappe.get_site_path('site_config.json'))
+    config = json.loads(path.read_text())
+    if config.get('cc_public_first_meeting_types') not in (None, mapping):
+        raise RuntimeError('Unexpected public configuration')
+    config['cc_public_first_meeting_types'] = mapping
+    path.write_text(json.dumps(config))
+
+
 def prepare_demo(percentage=50, shifts=None):
     """Persist only on a fresh, disposable monthly Site in a dedicated process."""
     if (frappe.local.site != 'centrochange.local' or frappe.conf.get('cc_v1_disposable_http') != 1
@@ -346,6 +367,7 @@ def prepare_demo(percentage=50, shifts=None):
         result = _check(percentage, shifts or {})
         frappe.set_user('Administrator')
         assert not frappe.db.count('Email Queue')
+        persist_demo_modes()
         frappe.db.commit()
         return {key:result[key] for key in ('days','public','invoices','vouchers')}
     finally:

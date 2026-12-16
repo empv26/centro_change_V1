@@ -3331,6 +3331,17 @@ test('V1 dialoghi: tastiera, campi obbligatori, errore server e ritorno al coman
   await expect(first).toHaveValue('SYNTHETIC Prova')
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth && el.getBoundingClientRect().right<=innerWidth)).toBe(true)
   await page.screenshot({path:info.outputPath('dialogo.png')})
+  // A failed site load leaves only Close and a non-tabbable alert after it.
+  await dialog.evaluate(el => {
+    for (const item of el.querySelectorAll<HTMLElement>('button,input,textarea,select,a,[tabindex]')) {
+      if (item !== el.querySelector('button')) item.tabIndex = -1
+    }
+  })
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+  await alert.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(close).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(launch).toBeFocused()

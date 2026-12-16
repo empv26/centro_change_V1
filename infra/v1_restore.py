@@ -22,6 +22,17 @@ assert frappe.db.count('Branch')==2 and frappe.db.count('Sales Invoice')==23
 def digest(value):
     return hashlib.sha256(json.dumps(value,default=str,sort_keys=True).encode()).hexdigest()
 result={}
+from unittest.mock import patch
+from centrochange_core.scheduling import public_booking
+from centrochange_core.uat.demo import HistoricalClock
+frappe.set_user('Guest')
+with patch.object(public_booking,'datetime',HistoricalClock), patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):
+    for route in ('Marco','Francesca'):
+        for mode in ('sede','online'):
+            slots = public_booking.available_slots(route,'2026-11-07',mode)['slots']
+            assert sum(s['date']=='2026-11-07' for s in slots)==39
+            result[route+mode] = digest(slots)
+frappe.set_user('Administrator')
 for table in ('Sales Invoice','Sales Invoice Item','Purchase Invoice','Payment Entry','GL Entry',
               'Patient','Patient Appointment','CC Private Note','CC Patient Assignment',
               'CC Compensation Rule','CC Compensation Statement','CC Center Membership',
@@ -81,7 +92,7 @@ p=pathlib.Path('sites/recovery.local/site_config.json')
 q=json.loads(pathlib.Path(sys.argv[1]).read_text())
 v=json.loads(p.read_text())
 assert q['db_name']!=v['db_name'] and q['cc_synthetic_dev']==1 and q['cc_uat_demo']==1
-for key in ('cc_uat_demo','cc_synthetic_dev','cc_premium_primary','encryption_key'):
+for key in ('cc_uat_demo','cc_synthetic_dev','cc_premium_primary','encryption_key','cc_public_first_meeting_types'):
     if key in q:v[key]=q[key]
 v.update(mute_emails=1,pause_scheduler=1)
 p.write_text(json.dumps(v))
