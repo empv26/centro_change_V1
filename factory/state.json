@@ -10,7 +10,7 @@
       "title": "Completamento operativo pre-Go-Live",
       "outcome": "Percorso dalla prenotazione alla quadratura e migrazione verificato in ambiente isolato, lacune e gate documentati per il collaudo Owner",
       "type": "FEATURE",
-      "status": "ACTIVE",
+      "status": "READY_FOR_REVIEW",
       "issue_ref": "github:empv26/centro_change_V1/issues/1",
       "authorization_ref": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7766658649",
       "dependencies": [],
@@ -18,60 +18,174 @@
         {
           "id": "AC-1",
           "description": "Prenotazione concorrente unica e calendario condiviso tra modalità",
-          "status": "PENDING"
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
         },
         {
           "id": "AC-2",
           "description": "Conferma per modalità e direttore, senza duplicazioni",
-          "status": "PENDING"
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
         },
         {
           "id": "AC-3",
           "description": "Isolamento per sede e professionista, protezione delle note dopo revoca",
-          "status": "PENDING"
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
         },
         {
           "id": "AC-4",
           "description": "Anagrafica, prenotazione e chiusura con replay",
-          "status": "PENDING"
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
         },
         {
           "id": "AC-5",
           "description": "Quadratura contabile e compensi senza soglia implicita",
-          "status": "PENDING"
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
         },
         {
           "id": "AC-6",
           "description": "Prova migrazione con scarti, replay e annullamento",
-          "status": "PENDING"
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
         },
         {
           "id": "AC-7",
           "description": "Regressioni, ripristino isolato e review indipendente",
-          "status": "PENDING"
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
         }
       ],
-      "tests": [],
-      "skill_runs": {},
-      "review": {
-        "status": "PENDING"
+      "tests": [
+        {
+          "name": "Mese e regressioni su Site vuoto, due migrazioni e annullamento",
+          "status": "PASS",
+          "evidence": "docs/evidence/prelive/collaudo.txt"
+        },
+        {
+          "name": "Prenotazioni concorrenti, quattro conferme e Finance in presentazione",
+          "status": "PASS",
+          "evidence": "docs/evidence/prelive/collaudo.txt"
+        },
+        {
+          "name": "Azioni per profilo e sede con dati sintetici",
+          "status": "PASS",
+          "evidence": "docs/evidence/prelive/azioni.csv"
+        },
+        {
+          "name": "Protezione della sessione sui POST dichiarati",
+          "status": "PASS",
+          "evidence": "docs/evidence/prelive/post.csv"
+        },
+        {
+          "name": "Flusso paziente e recupero errori su desktop e mobile",
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        },
+        {
+          "name": "Regressioni Python e manifest",
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        }
+      ],
+      "skill_runs": {
+        "vertical-slice-engineer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        },
+        "qa-validation": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        },
+        "security-review": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        },
+        "ux-prototyping": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        },
+        "premium-ui-reviewer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        },
+        "centrochange-premium-ui": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md"
+        }
       },
-      "result_report": "docs/STATUS.md",
-      "commit_sha": "",
+      "review": {
+        "reviewer": "/root/review_demo",
+        "status": "PASS",
+        "evidence": "docs/qa/CC-V1-PRELIVE.md",
+        "commit_sha": "66d824ff08361bd489a057f1f3634aac2620326f"
+      },
+      "result_report": "docs/qa/CC-V1-PRELIVE.md",
+      "commit_sha": "66d824ff08361bd489a057f1f3634aac2620326f",
       "risk_flags": [
         "sensitive_permissions"
       ],
-      "approvals": {},
+      "approvals": {
+        "sensitive_permissions": {
+          "status": "APPROVED",
+          "reference": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7766658649",
+          "scope": "Solo sviluppo e collaudo di primo accesso, segregazione, revoca e riservatezza su clone sintetico. Nessuna modifica di ruoli o DocPerm."
+        }
+      },
       "implementer": "Codex",
       "ui_impact": "YES",
       "ui_rationale": "Nuovo paziente distingue il profilo operativo da quello sintetico mantenendo il modulo Premium.",
       "ui_identity_change": "NO",
-      "ui_design_contract": "",
+      "ui_design_contract": "docs/ui/PRELIVE-INTAKE.json",
       "ui_interfaces": [
         "PATIENT-INTAKE"
       ],
-      "uat_results": [],
-      "uat_report": "",
+      "uat_results": [
+        {
+          "interface_id": "PATIENT-INTAKE",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium desktop e mobile su clone Docker isolato e con API simulate",
+          "commit_sha": "66d824ff08361bd489a057f1f3634aac2620326f",
+          "evidence": "docs/qa/CC-V1-PRELIVE.md",
+          "screenshot": "docs/evidence/prelive/clone-desktop.png",
+          "mobile_screenshot": "docs/evidence/prelive/clone-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Creare un paziente con intestatario, correggere un errore, ritrovare la scheda dopo la ricarica e verificare la ripetizione senza duplicati.",
+            "evidence": "docs/qa/CC-V1-PRELIVE.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ui_prelive",
+            "commit_sha": "66d824ff08361bd489a057f1f3634aac2620326f",
+            "evidence": "docs/qa/CC-V1-PRELIVE.md",
+            "comparison": "docs/evidence/prelive/comparison.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        }
+      ],
+      "uat_report": "docs/qa/CC-V1-PRELIVE.md",
       "owner_ui_acceptance": []
     }
   ]

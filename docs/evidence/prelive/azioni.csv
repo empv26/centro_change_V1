@@ -1,0 +1,225 @@
+Prova,Canale,Azione,Sede,Manager,Segreteria limitata,Finance,Commercialista,Professionista A,Professionista B,Professionista C,Guest
+archivi,POST,catalog.appointment_type_create,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.appointment_type_create,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.appointment_type_save,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.appointment_type_save,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.item_save,A,2 sì / 2 no,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.item_save,B,2 sì / 2 no,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.package_template_create,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.package_template_create,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.package_template_save,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.package_template_save,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.price_create,A,2 sì / 1 no,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.price_create,B,2 sì / 1 no,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.price_save,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.price_save,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.service_create,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.service_create,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.service_save,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+archivi,POST,catalog.service_save,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,TS history,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,TS history,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,access,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,access,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,activity,A,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 sì,1 no
+run,server,activity,B,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 no,1 no
+run,server,activity csv,A,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 sì,1 no
+run,server,activity csv,B,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 no,1 no
+run,server,agenda,A,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 sì,1 no
+run,server,agenda,B,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 no,1 no
+run,server,appointment,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run,server,appointment,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run,server,audit,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,audit,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,catalog,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,catalog,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,compensation,A,1 sì,1 sì,1 sì,1 no,1 sì,1 no,1 no,1 no
+run,server,compensation,B,1 sì,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no
+run,server,confirmations,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,confirmations,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,dashboard,A,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,dashboard,B,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,detail,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,detail,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,economic source,A,2 sì,2 sì,2 sì,2 no,2 no,2 no,2 no,2 no
+run,server,economic source,B,2 sì,2 sì,2 sì,2 no,2 no,2 no,2 no,2 no
+run,server,files,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,files,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,finance,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,finance,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,fiscal,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,fiscal,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,general_ledger,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,general_ledger,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,history,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run,server,history,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run,server,history after revocation,A,,,,,1 no,,,
+run,server,history after revocation,B,,,,,,1 no,,
+run,server,invoice,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,invoice,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,management,A,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run,server,management,B,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run,server,management csv,A,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run,server,management csv,B,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run,server,note after revocation,A,,,,,1 no,,,
+run,server,note after revocation,B,,,,,,1 no,,
+run,server,operational,A,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 sì,1 no
+run,server,operational,B,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 no,1 no
+run,server,organizational write,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run,server,organizational write,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run,server,patient,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run,server,patient,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run,server,patient csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,patient csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,patient report,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,patient report,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,payments,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,payments,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,payments csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,payments csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,posting,A,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run,server,posting,B,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run,server,practitioner,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,practitioner,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,practitioner csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,practitioner csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,preview,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,preview,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,print,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run,server,print,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run,server,private note,A,1 no,1 no,1 no,1 no,1 sì,1 no,1 no,1 no
+run,server,private note,B,1 no,1 no,1 no,1 no,1 no,1 sì,1 no,1 no
+run,server,private write,A,1 no,1 no,1 no,1 no,1 sì,1 no,1 no,1 no
+run,server,private write,B,1 no,1 no,1 no,1 no,1 no,1 sì,1 no,1 no
+run,server,purchases,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,purchases,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,purchases csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,purchases csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,receipts,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,receipts,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,receivables csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,receivables csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,sales,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,sales,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,sales csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,sales csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,search,A,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 sì,1 no
+run,server,search,B,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 no,1 no
+run,server,sessions,A,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 sì,1 no
+run,server,sessions,B,1 sì,1 sì,1 no,1 no,1 sì,1 sì,1 no,1 no
+run,server,settings,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,settings,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,summary,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,summary,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,summary csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,summary csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,template history,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,template history,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,template preview,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,template preview,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run,server,trial_balance,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run,server,trial_balance,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.attachments.list_for_document,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.attachments.list_for_document,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.compensation.summary,A,1 sì,1 sì,1 sì,1 no,1 sì,1 no,1 no,1 no
+run_http,GET,finance.compensation.summary,B,1 sì,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no
+run_http,GET,finance.documents.detail,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.documents.detail,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.documents.pdf,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.documents.pdf,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.documents.preview,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.documents.preview,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.documents.readiness,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_http,GET,finance.documents.readiness,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_http,GET,finance.exports.accounting,A,4 sì,4 sì,4 sì,4 sì,4 no,4 no,4 no,4 no
+run_http,GET,finance.exports.accounting,B,4 sì,4 sì,4 sì,4 sì,4 no,4 no,4 no,4 no
+run_http,GET,finance.exports.management,A,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run_http,GET,finance.exports.management,B,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no,1 no
+run_http,GET,finance.native_reports.export_csv,A,2 sì,2 sì,2 sì,2 sì,2 no,2 no,2 no,2 no
+run_http,GET,finance.native_reports.export_csv,B,2 sì,2 sì,2 sì,2 sì,2 no,2 no,2 no,2 no
+run_http,GET,finance.patient_reporting.patient_export,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.patient_reporting.patient_export,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.reporting.export_csv,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.reporting.export_csv,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.reporting.professional_export,A,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,finance.reporting.professional_export,B,1 sì,1 sì,1 sì,1 sì,1 no,1 no,1 no,1 no
+run_http,GET,operations.mail_templates.catalog,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_http,GET,operations.mail_templates.catalog,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_http,GET,operations.profiles.patient_detail,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run_http,GET,operations.profiles.patient_detail,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run_http,GET,operations.workspace.appointment_events,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run_http,GET,operations.workspace.appointment_events,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run_http,GET,operations.workspace.patient_history,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run_http,GET,operations.workspace.patient_history,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run_live_permissions,GET,finance.attachments.list_for_document,A,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.attachments.list_for_document,B,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.documents.detail,A,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.documents.detail,B,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.documents.pdf,A,1 sì,,,,,,,
+run_live_permissions,GET,finance.documents.pdf,B,1 sì,,,,,,,
+run_live_permissions,GET,finance.exports.accounting,A,,,8 sì / 4 no,8 sì / 4 no,,,,
+run_live_permissions,GET,finance.exports.accounting,B,,,8 sì / 4 no,8 sì / 4 no,,,,
+run_live_permissions,GET,finance.exports.management,A,,,2 sì / 1 no,,,,,
+run_live_permissions,GET,finance.exports.management,B,,,2 sì / 1 no,,,,,
+run_live_permissions,GET,finance.native_reports.export_csv,A,,,4 sì / 2 no,4 sì / 2 no,,,,
+run_live_permissions,GET,finance.native_reports.export_csv,B,,,4 sì / 2 no,4 sì / 2 no,,,,
+run_live_permissions,GET,finance.patient_reporting.patient_export,A,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.patient_reporting.patient_export,B,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.report_dashboard.professional_export,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_live_permissions,GET,finance.report_dashboard.professional_export,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_live_permissions,GET,finance.reporting.bootstrap,A,,,1 sì,1 sì,,,,
+run_live_permissions,GET,finance.reporting.bootstrap,B,,,1 sì,1 sì,,,,
+run_live_permissions,GET,finance.reporting.export_csv,A,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.reporting.export_csv,B,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.reporting.professional_export,A,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,finance.reporting.professional_export,B,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,operations.lifecycle.get_day_closure_sessions,A,,,,,3 sì,,,
+run_live_permissions,GET,operations.lifecycle.get_day_closure_sessions,B,,,,,,3 sì,,
+run_live_permissions,GET,operations.reporting.export_csv,A,,,,,3 sì,,,
+run_live_permissions,GET,operations.reporting.export_csv,B,,,,,,3 sì,,
+run_live_permissions,GET,operations.reporting.print_session,A,,,,,2 sì / 1 no,,,
+run_live_permissions,GET,operations.reporting.print_session,B,,,,,,2 sì / 1 no,,
+run_live_permissions,GET,operations.reporting.sessions,A,,,,,3 sì,,,
+run_live_permissions,GET,operations.reporting.sessions,B,,,,,,3 sì,,
+run_live_permissions,GET,operations.reporting.summary,A,,,,,3 sì,,,
+run_live_permissions,GET,operations.reporting.summary,B,,,,,,3 sì,,
+run_live_permissions,GET,operations.workspace.patient_history,A,,,,,2 sì / 1 no,,,
+run_live_permissions,GET,operations.workspace.patient_history,B,,,,,,2 sì / 1 no,,
+run_live_permissions,GET,operations.workspace.patient_search,A,,,,,3 sì,,,
+run_live_permissions,GET,operations.workspace.patient_search,B,,,,,,3 sì,,
+run_live_permissions,GET,private attachment,A,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,GET,private attachment,B,,,2 sì / 1 no,2 sì / 1 no,,,,
+run_live_permissions,POST,finance.attachments.attach,A,1 sì,,,,,,,
+run_live_permissions,POST,finance.attachments.attach,B,1 sì,,,,,,,
+run_live_permissions,POST,finance.bridge.capture,A,1 sì,1 sì,3 sì / 1 no,4 no,1 no,1 no,1 no,1 no
+run_live_permissions,POST,finance.bridge.capture,B,1 sì,1 sì,3 sì / 1 no,4 no,1 no,1 no,1 no,1 no
+run_live_permissions,POST,operations.lifecycle.close_day,A,,,1 no,1 no,2 sì / 1 no,1 no,1 no,1 no
+run_live_permissions,POST,operations.lifecycle.close_day,B,,,1 no,1 no,1 no,2 sì / 1 no,1 no,1 no
+run_live_permissions,POST,operations.notes.add_note/organizational,A,1 sì,1 sì,1 no,1 no,1 sì,1 no,1 no,1 no
+run_live_permissions,POST,operations.notes.add_note/organizational,B,1 sì,1 sì,1 no,1 no,1 no,1 sì,1 no,1 no
+run_live_permissions,POST,operations.notes.add_note/private,A,1 no,1 no,1 no,1 no,1 sì / 1 no,1 no,1 no,1 no
+run_live_permissions,POST,operations.notes.add_note/private,B,1 no,1 no,1 no,1 no,1 no,1 sì / 1 no,1 no,1 no
+run_live_permissions,POST,security.lifecycle.set_assignment,A,3 sì,1 sì,1 no,1 no,1 no,1 no,1 no,1 no
+run_live_permissions,POST,security.lifecycle.set_assignment,B,3 sì,1 sì,1 no,1 no,1 no,1 no,1 no,1 no
+run_live_permissions,POST,security.lifecycle.set_membership,A,5 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_live_permissions,POST,security.lifecycle.set_membership,B,5 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,GET,operations.profiles.patient_detail,A,,,1 no,1 no,1 no,1 no,1 no,
+run_management_http,GET,operations.profiles.patient_detail,B,,,1 no,1 no,1 no,1 no,1 no,
+run_management_http,POST,finance.bridge.map_center,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,finance.bridge.map_center,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.directors.provision,A,,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.directors.provision,B,,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.notes.add_note/organizational,A,,,1 no,1 no,1 no,1 no,1 no,
+run_management_http,POST,operations.notes.add_note/organizational,B,,,1 no,1 no,1 no,1 no,1 no,
+run_management_http,POST,operations.profiles.patient_fiscal_payer_save,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.profiles.patient_fiscal_payer_save,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.profiles.patient_save,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.profiles.patient_save,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.profiles.practitioner_create,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.profiles.practitioner_create,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.profiles.practitioner_regenerate_access,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.profiles.practitioner_regenerate_access,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.workspace.create_patient,A,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,operations.workspace.create_patient,B,2 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,security.center_state.set_operational,A,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no
+run_management_http,POST,security.center_state.set_operational,B,1 sì,1 no,1 no,1 no,1 no,1 no,1 no,1 no

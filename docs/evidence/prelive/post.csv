@@ -1,0 +1,99 @@
+Metodo,Guest respinto,Senza token prima della pagina,Token errato dopo la pagina,HTTP con dati ammessi,HTTP con dati negati,Servizio invocato con ritorno nelle tre suite campione
+catalog.appointment_type_create,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.appointment_type_save,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.item_save,PASS,PASS,PASS,A Manager · B Manager,"A Manager, Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Manager, Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.package_template_create,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.package_template_save,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.price_create,PASS,PASS,PASS,A Manager · B Manager,"A Manager, Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Manager, Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.price_save,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.service_create,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+catalog.service_save,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+finance.admin_queue.manage,PASS,PASS,PASS,,,integration
+finance.admin_queue.refresh,PASS,PASS,PASS,,,integration
+finance.attachments.attach,PASS,PASS,PASS,A Manager · B Manager,,
+finance.banking.configure_bank,PASS,PASS,PASS,,,
+finance.bridge.capture,PASS,PASS,PASS,"A Manager, Segreteria limitata, Finance · B Manager, Segreteria limitata, Finance","A Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest","integration, matrix"
+finance.bridge.map_center,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",integration
+finance.bridge.map_patient,PASS,PASS,PASS,,,integration
+finance.bridge.map_practitioner,PASS,PASS,PASS,,,integration
+finance.catalog.save_category,PASS,PASS,PASS,,,
+finance.collections.agree,PASS,PASS,PASS,,,integration
+finance.collections.override,PASS,PASS,PASS,,,
+finance.collections.refresh,PASS,PASS,PASS,,,
+finance.compensation.decide,PASS,PASS,PASS,,,
+finance.compensation.match_invoice,PASS,PASS,PASS,,,transitions
+finance.compensation.publish,PASS,PASS,PASS,,,
+finance.incoming.amend,PASS,PASS,PASS,,,integration
+finance.incoming.bind_supplier,PASS,PASS,PASS,,,"integration, transitions"
+finance.incoming.cancel,PASS,PASS,PASS,,,integration
+finance.incoming.capture,PASS,PASS,PASS,,,
+finance.incoming.complete_source,PASS,PASS,PASS,,,
+finance.incoming.create_expense_category,PASS,PASS,PASS,,,
+finance.incoming.create_supplier,PASS,PASS,PASS,,,integration
+finance.incoming.draft,PASS,PASS,PASS,,,"integration, transitions"
+finance.incoming.intake,PASS,PASS,PASS,,,"integration, transitions"
+finance.incoming.pay,PASS,PASS,PASS,,,"integration, transitions"
+finance.incoming.submit,PASS,PASS,PASS,,,"integration, transitions"
+finance.invoice_settings.save,PASS,PASS,PASS,,,
+finance.operational_receipts.record,PASS,PASS,PASS,,,
+finance.operational_receipts.reverse,PASS,PASS,PASS,,,
+finance.patient_billing.configure_payment_mode,PASS,PASS,PASS,,,
+finance.patient_billing.post_receipt,PASS,PASS,PASS,,,
+finance.patient_billing.process,PASS,PASS,PASS,,,
+finance.professional_economics.capture,PASS,PASS,PASS,,,integration
+finance.professional_economics.compare,PASS,PASS,PASS,,,
+finance.professional_economics.configure_rule,PASS,PASS,PASS,,,integration
+finance.professional_economics.configure_threshold,PASS,PASS,PASS,,,integration
+finance.professional_economics.override,PASS,PASS,PASS,,,
+finance.professional_economics.reevaluate,PASS,PASS,PASS,,,
+finance.receivables.amend,PASS,PASS,PASS,,,integration
+finance.receivables.cancel,PASS,PASS,PASS,,,integration
+finance.receivables.credit,PASS,PASS,PASS,,,integration
+finance.receivables.draft,PASS,PASS,PASS,,,integration
+finance.receivables.pay,PASS,PASS,PASS,,,integration
+finance.receivables.submit,PASS,PASS,PASS,,,integration
+finance.sdi.intake,PASS,PASS,PASS,,,integration
+finance.sdi.prepare,PASS,PASS,PASS,,,integration
+finance.sdi.queue,PASS,PASS,PASS,,,integration
+finance.ts.prepare,PASS,PASS,PASS,,,integration
+finance.ts.queue,PASS,PASS,PASS,,,integration
+finance.ts.review_inputs,PASS,PASS,PASS,,,integration
+operations.booking_confirmation.retry,PASS,PASS,PASS,,,
+operations.directors.provision,PASS,PASS,PASS,,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+operations.lifecycle.cancel,PASS,PASS,PASS,,,"integration, transitions"
+operations.lifecycle.close,PASS,PASS,PASS,,,"integration, transitions"
+operations.lifecycle.close_day,PASS,PASS,PASS,A Professionista A · B Professionista B,"A Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+operations.lifecycle.record_settlement,PASS,PASS,PASS,,,integration
+operations.lifecycle.reopen,PASS,PASS,PASS,,,"integration, transitions"
+operations.lifecycle.waive,PASS,PASS,PASS,,,integration
+operations.mail_templates.preview,PASS,PASS,PASS,,,matrix
+operations.mail_templates.save,PASS,PASS,PASS,,,
+operations.mail_templates.simulate,PASS,PASS,PASS,,,
+operations.notes.add_note,PASS,PASS,PASS,"A Manager, Segreteria limitata, Professionista A · B Manager, Segreteria limitata, Professionista B","A Manager, Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Manager, Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest","integration, matrix"
+operations.notifications.retry,PASS,PASS,PASS,,,integration
+operations.packages.adjust,PASS,PASS,PASS,,,
+operations.packages.issue,PASS,PASS,PASS,,,"integration, transitions"
+operations.profiles.patient_fiscal_payer_save,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+operations.profiles.patient_save,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+operations.profiles.practitioner_change_login_email,PASS,PASS,PASS,,,
+operations.profiles.practitioner_create,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+operations.profiles.practitioner_link_user,PASS,PASS,PASS,,,
+operations.profiles.practitioner_regenerate_access,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+operations.profiles.practitioner_save,PASS,PASS,PASS,,,
+operations.profiles.practitioner_set_state,PASS,PASS,PASS,,,
+operations.workspace.create_patient,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",integration
+scheduling.availability.cancel_absence,PASS,PASS,PASS,,,"integration, transitions"
+scheduling.availability.create_absence,PASS,PASS,PASS,,,"integration, transitions"
+scheduling.availability.set_schedule,PASS,PASS,PASS,,,integration
+scheduling.booking.book,PASS,PASS,PASS,,,"integration, transitions"
+scheduling.booking.reschedule,PASS,PASS,PASS,,,"integration, transitions"
+scheduling.booking.reschedule_with_payment_override,PASS,PASS,PASS,,,
+security.center_state.set_operational,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",
+security.lifecycle.reassign,PASS,PASS,PASS,,,integration
+security.lifecycle.replace_principal,PASS,PASS,PASS,,,
+security.lifecycle.set_assignment,PASS,PASS,PASS,"A Manager, Segreteria limitata · B Manager, Segreteria limitata","A Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest","integration, matrix"
+security.lifecycle.set_membership,PASS,PASS,PASS,A Manager · B Manager,"A Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest · B Segreteria limitata, Finance, Commercialista, Professionista A, Professionista B, Professionista C, Guest",integration
+security.lifecycle.set_practitioner_state,PASS,PASS,PASS,,,integration
+service_settings.save_center,PASS,PASS,PASS,,,
+service_settings.save_service,PASS,PASS,PASS,,,
+service_settings.set_home,PASS,PASS,PASS,,,
