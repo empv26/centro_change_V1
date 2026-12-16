@@ -194,8 +194,8 @@ tr,.pair{{break-inside:avoid}}thead{{display:table-header-group}}footer{{margin-
 def _invoice_html(doc):
     if frappe.conf.get('cc_synthetic_dev') != 0:
         return _test_invoice_html(doc)
-    from centrochange_core.finance.guards import require_receivables
-    if doc.company != require_receivables(doc.cc_center) or doc.cc_fiscal_profile != 'LOCAL_ONLY':
+    from centrochange_core.finance.guards import require_company
+    if doc.company != require_company(doc.cc_center) or doc.cc_fiscal_profile != 'LOCAL_ONLY':
         frappe.throw('Profilo del documento non valido per la stampa locale.', frappe.PermissionError)
     data = _projection(doc, doc.cc_center)
     data.update(company=doc.company, is_return=doc.is_return, return_against=doc.return_against,

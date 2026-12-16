@@ -18,7 +18,12 @@ RAW_FIELDS=('center','company','payload_sha','semantic_key','issuer_id','issuer_
 def _path(root,*parts):
     node=root
     for part in parts:
-        node=next((child for child in node if child.tag.rsplit('}',1)[-1]==part),None) if node is not None else None
+        if node is None:
+            return None
+        matches = [child for child in node if child.tag.rsplit('}',1)[-1] == part]
+        if len(matches) > 1:
+            raise ValueError('Ambiguous invoice field')
+        node = matches[0] if matches else None
     return node
 
 
@@ -62,10 +67,7 @@ def parse(xml, *, company_tax_id=None):
         raise ValueError('Invalid supplier identity')
     if local:
         expected = company_tax_id.strip().upper().removeprefix('IT')
-        if (len(root.findall('{*}FatturaElettronicaHeader')) != 1
-                or len(header.findall('{*}CessionarioCommittente')) != 1
-                or len(header.findall('{*}CedentePrestatore')) != 1
-                or _text(header,'CedentePrestatore','DatiAnagrafici','IdFiscaleIVA','IdPaese',default='IT') != 'IT'
+        if (_text(header,'CedentePrestatore','DatiAnagrafici','IdFiscaleIVA','IdPaese',default='IT') != 'IT'
                 or not valid_issuer(expected, True) or receiver != expected or issuer == expected
                 or _text(header,'CessionarioCommittente','DatiAnagrafici','IdFiscaleIVA','IdPaese',default='IT') != 'IT'):
             raise ValueError('Invoice does not identify this company')
@@ -85,7 +87,7 @@ def parse(xml, *, company_tax_id=None):
         if tag=='DettaglioLinee':
             qty=_money(_text(node,'Quantita',default='1'));rate=_money(_text(node,'PrezzoUnitario'));amount=_money(_text(node,'PrezzoTotale'))
             vat=_money(_text(node,'AliquotaIVA',default='0'))
-            if qty<=0 or rate<0 or abs(qty*rate-amount)>Decimal('0.01') or vat<0 or _path(node,'ScontoMaggiorazione') is not None:
+            if qty<=0 or rate<0 or abs(qty*rate-amount)>Decimal('0.01') or (local and (qty*rate).quantize(Decimal('0.01')) != amount) or vat<0 or _path(node,'ScontoMaggiorazione') is not None:
                 raise ValueError('Unsupported invoice line pricing')
             description=_text(node,'Descrizione',default='')
             if len(description)>500 or len(lines)>=100:
@@ -97,9 +99,13 @@ def parse(xml, *, company_tax_id=None):
         raise ValueError('Invoice lines/taxes are required')
     net=sum((_money(line['amount']) for line in lines),Decimal(0))
     total=_money(_text(general,'ImportoTotaleDocumento',default=str(net+taxes)))
+    if local and (total <= 0 or net+taxes != total or total.quantize(Decimal('0.01')) != total):
+        raise ValueError('Invoice totals require review')
     if abs(net+taxes-total)>Decimal('0.01'):
         raise ValueError('Invoice totals differ from retained line/tax facts')
     due_dates={str(frappe.utils.getdate(n.text)) for n in body.iter() if n.tag.rsplit('}',1)[-1]=='DataScadenzaPagamento' and n.text and n.text.strip()}
+    if local and (len(due_dates) > 1 or len(root.findall('.//{*}DettaglioPagamento')) > 1):
+        raise ValueError('Multiple installments require review')
     due_date=next(iter(due_dates)) if len(due_dates)==1 else None
     return {'due_date':due_date,'issuer_id':issuer,'issuer_name':_text(header,'CedentePrestatore','DatiAnagrafici','Anagrafica','Denominazione',default=issuer),
         'invoice_number':number,'invoice_date':date,'document_type':kind,'currency':currency,

@@ -334,7 +334,7 @@ class ScopedApiTest(unittest.TestCase):
             with patch.dict(self.frappe.conf, cc_synthetic_dev=1), patch.object(documents, '_test_invoice_html', return_value='<h2>Fattura di prova</h2>') as render:
                 self.assertEqual(documents.preview('A', 'Sales Invoice', 'INV-A')['html'], '<h2>Fattura di prova</h2>')
                 render.assert_called_once_with(self.db.doc)
-            guards.require_receivables = lambda center: 'Locale'
+            guards.require_company = lambda center: 'Locale'
             self.db.doc.fields.update(company='Locale', cc_fiscal_profile='LOCAL_ONLY', is_return=True,
                                       return_against='INV-B', cc_test_stamp_note='Bollo <esempio>')
             local = documents.preview('A', 'Sales Invoice', 'INV-A')['html']

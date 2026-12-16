@@ -353,6 +353,8 @@ def _position(center, practitioner, start=None, end=None, personal=False, includ
     invoice_options = current_rows('Purchase Invoice', {'cc_center':center, 'supplier':supplier,
         'docstatus':0, 'is_return':0}, fields=['name','bill_no','net_total','currency']) if can_write and supplier else []
     return dict(sessions=sessions, statements=statements, historical_invoices=history, totals=totals, rules=rules, currency='EUR',
+                existing_supplier_only=frappe.conf.get('cc_synthetic_dev') == 0,
+                can_map_supplier=can_write and (frappe.conf.get('cc_synthetic_dev') == 1 or is_manager()),
                 can_write=can_write, supplier=supplier if can_write else None, invoice_options=invoice_options)
 
 

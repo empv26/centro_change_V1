@@ -50,6 +50,12 @@ def run():
             rejected = incoming.intake(center, raw, reason)
             assert rejected['state'] == 'Invalid Source'
             valid = raw.replace('00000000000', '11111111111')
+            for invalid in (
+                valid.replace('11111111111</IdCodice>', '11111111111</IdCodice><IdCodice>33333333333</IdCodice>'),
+                valid.replace('>100</ImportoTotaleDocumento>', '>100.01</ImportoTotaleDocumento>'),
+                valid.replace('</FatturaElettronicaBody>', '<DatiPagamento><DettaglioPagamento/><DettaglioPagamento/></DatiPagamento></FatturaElettronicaBody>'),
+            ):
+                assert incoming.intake(center,invalid,reason)['state'] == 'Invalid Source'
             src = incoming.intake(center, valid, reason)
             assert src['state'] == 'Needs Supplier Mapping', src['state']
             assert incoming.intake(center, valid, reason)['replay']
@@ -95,6 +101,24 @@ def run():
             for report in ('general_ledger', 'trial_balance'):
                 native_reports.export_csv(center,report,today,today)
                 assert frappe.response.filecontent.count('\n') > 1
+            from centrochange_core.finance.bridge import map_practitioner
+            from centrochange_core.security.lifecycle import set_membership
+            user = frappe.get_doc(dict(doctype='User',email='slv@example.invalid', first_name='SYNTHETIC',
+                send_welcome_email=0, roles=[dict(role='CC Professional')])).insert().name
+            set_membership(user,center,1,reason)
+            practitioner = frappe.get_doc(dict(doctype='Healthcare Practitioner',first_name='SYNTHETIC',
+                                               user_id=user,status='Active')).insert().name
+            supplier = frappe.db.get_value('Purchase Invoice', invoice, 'supplier')
+            assert not map_practitioner(practitioner, center, reason, supplier)['replay']
+            assert map_practitioner(practitioner, center, reason, supplier)['replay']
+            other = frappe.get_doc(dict(doctype='Branch', branch='SYNTHETIC altra sede')).insert().name
+            frappe.db.set_value('Branch',other,dict(cc_company=name,cc_cost_center=company.cost_center))
+            try:
+                native_reports.run(center,'general_ledger',today,today)
+            except frappe.PermissionError:
+                pass
+            else:
+                raise AssertionError('Ambiguous native report scope')
             assert frappe.db.count('Email Queue') == before['Email Queue']
     finally:
         frappe.db.rollback()

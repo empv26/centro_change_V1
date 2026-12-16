@@ -3144,3 +3144,22 @@ test('registri per sede disponibili anche in sola lettura', async ({page}) => {
   }
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
 })
+
+test('profilo locale collega un fornitore verificato ai compensi', async ({page})=>{
+  await mockApi(page)
+  await page.route('**/centrochange_core.finance.reporting.bootstrap*',route=>route.fulfill({json:{message:{
+    ...financeBoot,suppliers:[{name:'SUP-001',supplier_name:'Fornitore di prova'}]
+  }}}))
+  await page.route('**/centrochange_core.finance.compensation.summary*',route=>route.fulfill({json:{message:{
+    can_write:true,can_map_supplier:true,existing_supplier_only:true,sessions:[],totals:{},rules:[],statements:[],invoice_options:[]
+  }}}))
+  await page.goto('./#Finanza')
+  await page.getByRole('tab',{name:'Compensi professionisti'}).click()
+  await chooseCombo(page,'Professionista','PR-001')
+  const link=page.getByRole('button',{name:'Collega fornitore'})
+  await expect(link).toBeDisabled()
+  await chooseCombo(page,'Fornitore verificato','SUP-001')
+  const req=page.waitForRequest(r=>r.url().endsWith('finance.bridge.map_practitioner'))
+  await link.click()
+  expect((await req).postDataJSON()).toMatchObject({supplier:'SUP-001',practitioner:'PR-001'})
+})

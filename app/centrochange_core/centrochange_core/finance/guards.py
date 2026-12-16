@@ -115,3 +115,9 @@ def require_payables(center):
 def require_payable_context(center, company, profile=None):
     if company != require_payables(center) or (profile is not None and profile != receivable_profile()):
         frappe.throw('Documento estraneo al profilo contabile della sede.', frappe.PermissionError)
+
+
+def require_distinct_cost_center(center, company, cost_center):
+    if frappe.db.exists('Branch', {'cc_company':company, 'cc_cost_center':cost_center,
+                                   'name':['!=',center]}):
+        frappe.throw('Centro di costo condiviso fra sedi. Verifica le associazioni.', frappe.PermissionError)
