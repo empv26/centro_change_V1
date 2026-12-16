@@ -125,7 +125,7 @@ def bootstrap(center=None):
         'items':items,
         'practitioners':practitioners,'assignees':assignees,'payment_methods':payment_methods,'expense_categories':expense_categories,'unpaid_policy':professional_economics.POLICY,
         'fiscal_verified':bool(frappe.db.get_single_value('CC Finance Settings','fiscal_configuration_verified')),'simulation_only':True,
-        'demo_labels':demo_labels}
+        'synthetic':frappe.conf.get('cc_synthetic_dev') == 1, 'demo_labels':demo_labels}
 
 
 @frappe.whitelist(methods=['GET'])

@@ -4,7 +4,7 @@ import frappe
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows
-from centrochange_core.finance.guards import require_finance_manager,patient_context,require_finance,require_synthetic,require_receivables
+from centrochange_core.finance.guards import require_finance_manager,patient_context,require_finance,require_synthetic,require_payables,require_receivables
 
 
 def practitioner_supplier_names(visible_suppliers):
@@ -81,13 +81,19 @@ def map_patient(patient,center,reason,customer=None):
 @atomic
 def map_practitioner(practitioner,center,reason,supplier=None):
     lock()
-    require_synthetic()
     require_finance(center,write=True)
+    require_payables(center)
+    if frappe.conf.get('cc_synthetic_dev') == 0:
+        require_finance_manager()
+        if not supplier:
+            frappe.throw('Seleziona un fornitore già verificato.')
     row=frappe.db.get_value('Healthcare Practitioner',practitioner,['name','practitioner_name','user_id','supplier'],as_dict=True,for_update=True)
     if not row or not current_rows('CC Center Membership',{'user':row.user_id,'center':center,'active':1},pluck='name'):
         frappe.throw('Il contesto contabile del professionista non è disponibile.',frappe.PermissionError)
     if not supplier and row.supplier:
         return {'supplier':row.supplier,'replay':True}
+    if frappe.conf.get('cc_synthetic_dev') == 0 and (row.supplier or practitioner_supplier_names([supplier])):
+        frappe.throw('Verifica il collegamento esistente prima di procedere.')
     created=not supplier
     if not supplier:
         supplier=frappe.get_doc({'doctype':'Supplier','supplier_name':row.practitioner_name,'supplier_type':'Individual',

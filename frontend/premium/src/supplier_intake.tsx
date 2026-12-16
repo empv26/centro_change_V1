@@ -158,7 +158,7 @@ function IntakeForm({choice,center,boot,queue,feedback,selected,onClose,onSucces
     {capture && channel!=='Manual' && <Field label="Documento originale" required><input key={channel} type="file" required accept={channel==='XML'?'.xml':'.pdf'} onChange={e=>setFile(e.target.files?.[0] || null)}/></Field>}
     {manual && <>
       <div className="form-grid"><Field label="Denominazione fornitore" required><input value={company} onChange={e=>setCompany(e.target.value)} required/></Field>
-        <Field label="Identificativo fiscale sintetico" required><input value={issuer} placeholder="SYNTHETIC-…" onChange={e=>setIssuer(e.target.value)} required/></Field>
+        <Field label="Identificativo fiscale" required><input value={issuer} placeholder="In demo usa SYNTHETIC-…" onChange={e=>setIssuer(e.target.value)} required/></Field>
         <Field label="Numero documento" required><input value={number} onChange={e=>setNumber(e.target.value)} required/></Field>
         <Field label="Data documento" required><DateInput value={date} onChange={setDate} required/></Field>
         <Field label="Scadenza" required><DateInput value={due} onChange={setDue} required/></Field></div>

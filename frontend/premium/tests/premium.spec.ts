@@ -1543,6 +1543,7 @@ test('report economici collega le misure ai documenti e filtra per professionist
   await page.getByRole('combobox',{name:'Professionista'}).selectOption('PR-001')
   await query
   await expect(page.getByRole('heading',{name:'Confronto sedi'})).toBeVisible()
+  await expect(page.getByRole('link',{name:'Esporta risultati e dettaglio CSV'})).toHaveAttribute('href',/practitioner=PR-001/)
   await page.screenshot({path:testInfo.outputPath('report-economico.png'),fullPage:true})
 })
 
@@ -3124,4 +3125,22 @@ test('Qualità Premium: una risposta illeggibile o tecnica non conferma la ricer
   await button.click()
   await expect(page.getByRole('alert')).toContainText('Risposta non disponibile')
   await expect(page.getByRole('button', {name:'Continua'})).toBeDisabled()
+})
+
+test('registri per sede disponibili anche in sola lettura', async ({page}) => {
+  await mockApi(page, [], true, {}, {}, null, {can_write:false,is_manager:false}, false)
+  await page.goto('./#Finanza')
+  await page.getByRole('tab',{name:'Esportazioni'}).click()
+  await expect(page.getByRole('tab',{name:'Impostazioni amministrative'})).toHaveCount(0)
+  const links = page.getByRole('link',{name:/· CSV/})
+  await expect(links).toHaveCount(6)
+  const names = ['sales','purchases','payments','receivables','general_ledger','trial_balance']
+  for (const [i,name] of names.entries()) {
+    const url = new URL(await links.nth(i).getAttribute('href') || '',page.url())
+    expect(url.searchParams.get('center')).toEqual('CENTRO-A')
+    expect(url.searchParams.get(i<4?'register':'report')).toEqual(name)
+    expect(url.searchParams.get('start')).toMatch(/-01$/)
+    expect(url.searchParams.has('company')).toBeFalsy()
+  }
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy()
 })

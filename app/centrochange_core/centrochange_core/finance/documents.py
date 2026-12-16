@@ -151,7 +151,7 @@ def detail(center, doctype, name):
 
 
 def _html(data):
-    title = {'Sales Invoice': 'Fattura paziente', 'Purchase Invoice': 'Fattura professionista', 'Payment Entry': 'Pagamento'}[data['doctype']]
+    title = {'Sales Invoice': 'Fattura paziente', 'Purchase Invoice': 'Fattura fornitore', 'Payment Entry': 'Pagamento'}[data['doctype']]
     currency = data['currency']
 
     def pair(label, value):
@@ -163,6 +163,10 @@ def _html(data):
         return pair(label, _money(value, unit)) if value is not None else ''
 
     meta = pair('Numero', data['name']) + pair('Data documento', _date(data['posting_date'])) + pair('Soggetto', data['party']) + pair('Sede', data['center'])
+    if data['doctype'] == 'Sales Invoice':
+        title = 'Nota di credito' if data.get('is_return') else title
+        meta += pair('Emittente', data.get('company')) + pair('Fattura originale', data.get('return_against'))
+        meta += pair('Bollo', data.get('stamp')) + pair('Diciture', data.get('exemption'))
     if data['doctype'] != 'Payment Entry':
         meta += pair('Scadenza', _date(data['due_date'])) + pair('Indirizzo', data['address']) + pair('Identificativo fiscale', data['tax_id']) + pair('Indirizzo azienda', data['company_address']) + pair('Identificativo fiscale azienda', data['company_tax_id'])
         rows = ''.join('<tr><td>' + escape(row['item_name'] or row['description']) + ('<br>' + escape(row['description']) if row['description'] and row['description'] != row['item_name'] else '') + '</td><td>' + escape(_number(row['qty'])) + '</td><td>' + escape(row['uom'] or '') + '</td><td>' + (escape(_money(row['rate'], currency)) if row['rate'] is not None else '') + '</td><td>' + (' · '.join(([escape(_number(row['discount_percentage'])) + '%'] if row['discount_percentage'] else []) + ([escape(_money(row['discount_amount'], currency)) + ' per unità'] if row['discount_amount'] else []))) + '</td><td>' + (escape(_money(row['amount'], currency)) if row['amount'] is not None else '') + '</td></tr>' for row in data['items'])
@@ -185,6 +189,18 @@ table{{width:100%;border-collapse:collapse;margin-top:2mm}}th,td{{padding:2mm 1m
 tr,.pair{{break-inside:avoid}}thead{{display:table-header-group}}footer{{margin-top:7mm;border-top:1px solid #dce4ed;padding-top:3mm;font-size:8pt;color:#526277}}@media print{{body{{print-color-adjust:exact}}}}
 </style></head><body><main><header><div class="brand">CENTRO CHANGE</div><h1>{title}</h1><div class="number">Documento {number} · Confermato</div></header>
 <dl>{meta}</dl>{body}<footer>Documento contabile di consultazione.</footer></main></body></html>'''
+
+
+def _invoice_html(doc):
+    if frappe.conf.get('cc_synthetic_dev') != 0:
+        return _test_invoice_html(doc)
+    from centrochange_core.finance.guards import require_receivables
+    if doc.company != require_receivables(doc.cc_center) or doc.cc_fiscal_profile != 'LOCAL_ONLY':
+        frappe.throw('Profilo del documento non valido per la stampa locale.', frappe.PermissionError)
+    data = _projection(doc, doc.cc_center)
+    data.update(company=doc.company, is_return=doc.is_return, return_against=doc.return_against,
+                stamp=doc.get('cc_test_stamp_note'), exemption=doc.get('cc_test_exemption'))
+    return _html(data)
 
 
 def _test_invoice_html(doc):
@@ -213,7 +229,7 @@ def preview(center, doctype, name, print_format=FORMAT):
     if doc.docstatus != 1:
         frappe.throw('L’anteprima è disponibile solo per documenti confermati.', frappe.PermissionError)
     if doctype == 'Sales Invoice':
-        html = _test_invoice_html(doc)
+        html = _invoice_html(doc)
     else:
         html = _html(_projection(doc, center))
     return {'doctype': doctype, 'name': doc.name, 'format': FORMAT, 'html': html}
@@ -221,19 +237,17 @@ def preview(center, doctype, name, print_format=FORMAT):
 
 @frappe.whitelist(methods=['GET'])
 def pdf(center, doctype, name):
-    """Serve the versioned native test invoice after document and print authorization."""
-    from centrochange_core.finance.guards import require_synthetic
-    require_synthetic()
     doc = _document(center, doctype, name)
     doc.check_permission('print')
     if doctype != 'Sales Invoice' or doc.docstatus != 1:
-        frappe.throw('Seleziona una fattura paziente di prova confermata.', frappe.PermissionError)
+        frappe.throw('Seleziona una fattura paziente confermata.', frappe.PermissionError)
     from frappe.utils.pdf import get_pdf
     from frappe.core.doctype.access_log.access_log import make_access_log
-    content = get_pdf(_test_invoice_html(doc))
+    content = get_pdf(_invoice_html(doc))
+    local = frappe.conf.get('cc_synthetic_dev') == 0
     make_access_log(doctype=doctype, document=doc.name, file_type='PDF', method='Print',
-                    page='Print Format: Centro Change Fattura di prova')
-    frappe.local.response.filename = frappe.scrub(doc.name) + '-prova.pdf'
+                    page='Centro Change copia locale' if local else 'Print Format: Centro Change Fattura di prova')
+    frappe.local.response.filename = frappe.scrub(doc.name) + ('.pdf' if local else '-prova.pdf')
     frappe.local.response.filecontent = content
     frappe.local.response.type = 'pdf'
     frappe.local.response.display_content_as = 'inline'

@@ -1,7 +1,7 @@
 """Cross-domain financial totals and allowlisted projection regression."""
 import frappe
 from centrochange_core.security import dev_acceptance as security
-from centrochange_core.finance import professional_acceptance,receivables_acceptance,reporting,native_reports
+from centrochange_core.finance import professional_acceptance,receivables_acceptance,reporting,native_reports,exports
 
 
 def checks(fixture):
@@ -44,6 +44,19 @@ def checks(fixture):
     frappe.set_user('Administrator')
     reject(lambda:native_reports.run(center,'unapproved_report','2026-01-01','2026-12-31'))
     reject(lambda:native_reports.run(center,'trial_balance','2025-01-01','2026-12-31'))
+    for actor in (fixture['pro1'], 'accountant.cc-regression@example.invalid'):
+        frappe.set_user(actor)
+        reject(lambda:exports.management(center,'2026-01-01','2026-12-31'))
+        reject(lambda:exports.accounting(fixture['other'],'2026-01-01','2026-12-31','sales'))
+        if actor == fixture['pro1']:
+            reject(lambda:exports.accounting(center,'2026-01-01','2026-12-31','sales'))
+        else:
+            for register in ('sales','purchases','receivables','payments'):
+                exports.accounting(center,'2026-01-01','2026-12-31',register)
+                assert 'SYNTHETIC PRIVATE' not in frappe.response.filecontent
+                assert frappe.response.filecontent.startswith('\ufeffSede documento;')
+            reject(lambda:exports.accounting(center,'2026-01-01','2026-12-31','Patient'))
+    frappe.set_user('Administrator')
     result.append('native report allowlist, inactive/unassigned center and cross-fiscal-year scope rejected')
     for actor in (fixture['pro1'],fixture['pro2'],'accountant.cc-regression@example.invalid',fixture['secretary']):
         frappe.set_user(actor)

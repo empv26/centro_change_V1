@@ -100,3 +100,18 @@ def source_query(user=None):
 
 def source_permission(doc,user=None,ptype=None):
     return True if is_manager(user) else bool(ptype in ('read','select') and doc.name in source_names(user))
+
+
+def require_payables(center):
+    """Reuse the local accounting checks, with a separate Site opt-in for suppliers."""
+    company = require_receivables(center)
+    if frappe.conf.get('cc_synthetic_dev') == 1:
+        return company
+    if not center or frappe.conf.get('cc_operational_payables') != 1:
+        frappe.throw('Contabilità fornitori non abilitata per questa sede.', frappe.PermissionError)
+    return company
+
+
+def require_payable_context(center, company, profile=None):
+    if company != require_payables(center) or (profile is not None and profile != receivable_profile()):
+        frappe.throw('Documento estraneo al profilo contabile della sede.', frappe.PermissionError)

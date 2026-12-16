@@ -6,14 +6,14 @@ import frappe
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows,is_manager,centers,names_condition
-from centrochange_core.finance.guards import require_finance,patient_context,allowed,require_synthetic
+from centrochange_core.finance.guards import require_finance,patient_context,allowed,require_receivables
 from centrochange_core.operations.lifecycle import ROME,now_utc,start_utc
 
 
 @frappe.whitelist(methods=['POST'])
 @atomic
 def agree(patient,center,mode,reason,due_date=None):
-    lock(); require_synthetic(); patient_context(patient,center,True)
+    lock(); patient_context(patient,center,True); require_receivables(center)
     if mode not in ('Immediate','Month End','Specific Date'):
         frappe.throw('Seleziona un accordo di pagamento supportato.')
     if mode=='Specific Date':
@@ -128,7 +128,7 @@ def require_booking(doc):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def override(patient,center,reference_doctype,reference_name,due_date,request_key,reason):
-    lock(); require_synthetic(); patient_context(patient,center,True)
+    lock(); patient_context(patient,center,True); require_receivables(center)
     if not reason or not reason.strip():
         frappe.throw('Indica il motivo operativo.')
     if not due_date:
@@ -160,7 +160,7 @@ def override(patient,center,reference_doctype,reference_name,due_date,request_ke
 @frappe.whitelist(methods=['POST'])
 @atomic
 def refresh(patient,center,reason):
-    lock(); require_synthetic(); patient_context(patient,center,True)
+    lock(); patient_context(patient,center,True); require_receivables(center)
     return _notice(patient,center,reason)
 
 
@@ -171,7 +171,6 @@ def _notice(patient,center,reason):
 
 def catch_up():
     """Keep the historical job and its logs without scanning balances or taking the finance lock."""
-    require_synthetic()
     return {'notices': 0}
 
 

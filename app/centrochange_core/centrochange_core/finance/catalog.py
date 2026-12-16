@@ -3,7 +3,7 @@ from collections import Counter, defaultdict
 
 import frappe
 
-from centrochange_core.finance.guards import require_finance, require_finance_manager, require_synthetic
+from centrochange_core.finance.guards import require_finance, require_finance_manager, require_payables
 from centrochange_core.finance.payable_source import required_text
 from centrochange_core.security.audit import append, atomic
 from centrochange_core.security.lifecycle import lock
@@ -75,7 +75,7 @@ def save_category(center, title, reason, account=None, active=1, modified=None):
     lock()
     require_finance_manager()
     require_finance(center, True)
-    company = require_synthetic()
+    company = require_payables(center)
     if frappe.db.get_value('Branch', center, 'cc_company') != company:
         frappe.throw('La configurazione della sede non è disponibile.')
     title = required_text(title, 'nome categoria', 100)

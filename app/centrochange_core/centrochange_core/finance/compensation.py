@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 
 import frappe
 
-from centrochange_core.finance.guards import require_finance, require_receivables, require_session_scope, require_synthetic
+from centrochange_core.finance.guards import require_finance, require_receivables, require_session_scope, require_payables, receivable_profile
 from centrochange_core.finance.professional_economics import configure_permission, digest, latest_expectations, threshold
 from centrochange_core.security.audit import append, atomic, internal_write
 from centrochange_core.security.guards import current_rows, is_manager, practitioner_for, roles
@@ -469,7 +469,8 @@ def match_invoice(statement, purchase_invoice, reason, accept_difference=0):
         frappe.throw('Pubblica il prospetto e verifica il collegamento al fornitore.')
     invoice = frappe.get_doc('Purchase Invoice', purchase_invoice, for_update=True)
     if (invoice.cc_center != doc.center or invoice.supplier != doc.supplier or invoice.currency != 'EUR' or
-        invoice.is_return or not invoice.cc_incoming_source or invoice.company != require_synthetic()):
+        invoice.is_return or not invoice.cc_incoming_source or invoice.company != require_payables(doc.center) or
+        invoice.cc_fiscal_profile != receivable_profile()):
         _forbidden()
     if _supplier_practitioners(invoice.supplier) != {doc.practitioner}:
         frappe.throw('Il fornitore deve identificare un solo professionista.')
