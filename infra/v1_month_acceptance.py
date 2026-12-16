@@ -1,0 +1,233 @@
+"""Disposable month on a fresh isolated Site. Never whitelisted or scheduled."""
+import csv
+from datetime import date, timedelta
+from io import StringIO
+from unittest.mock import patch
+
+import frappe
+from centrochange_core.finance import (admin_queue, bridge, compensation, dev_profile, documents, economics, exports,
+                                      incoming, native_reports, patient_billing, professional_economics)
+from centrochange_core.finance.guards import require_synthetic
+from centrochange_core.operations import booking_confirmation, directors, lifecycle, mail_templates
+from centrochange_core.scheduling import availability, booking, public_booking
+from centrochange_core.security import dev_acceptance, lifecycle as access
+from centrochange_core.uat.demo import HistoricalClock
+
+START, END = '2026-11-01', '2026-11-30'
+REASON = 'Collaudo V1 mensile sintetico'
+DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday']
+
+
+def _prepare():
+    f = dev_acceptance.create_http(scheduling=True, finance_users=True, commit=False, public_route=False)
+    first, second = f['centers']
+    prices = f['catalog']['Price List'][0]
+    frappe.db.set_value('Branch',second,'cc_price_list',prices)
+    for center in f['centers']:
+        bridge.map_center(center, REASON)
+    for role in ('s','t','f'):
+        access.set_membership(f['users'][role]['name'],second,1,REASON)
+
+    def service(label, minutes, rate):
+        item = frappe.get_doc(dict(doctype='Item',item_code=label,item_name=label,item_group='Services',
+                                  stock_uom='Nos',is_stock_item=0,is_sales_item=1)).insert().name
+        kind = frappe.get_doc(dict(doctype='Appointment Type',appointment_type=label,allow_booking_for='Practitioner',
+                                   default_duration=minutes,cc_service_item=item,cc_first_meeting=int(rate==0))).insert().name
+        frappe.get_doc(dict(doctype='Item Price',item_code=item,price_list=prices,price_list_rate=rate,
+                             currency='EUR',valid_from='2020-01-01')).insert()
+        for center in f['centers']:
+            frappe.get_doc(dict(doctype='CC Center Service',center=center,appointment_type=kind,enabled=1)).insert()
+        return item, kind
+
+    item, kind = service('V1 SYNTH 45',45,44)
+    frappe.conf.cc_public_first_meeting_types = {m:service('V1 SYNTH '+m,20,0)[1] for m in ('sede','online')}
+    shift = [dict(day=d,from_time='09:00:00',to_time='17:00:00') for d in DAYS]
+    for i, route in enumerate(('Marco','Francesca')):
+        center = f['centers'][i]
+        result = directors.provision(center,route,f'dir{i}@example.invalid',f'director-test-{i}',REASON)
+        availability.set_schedule(result['name'],center,shift,REASON)
+    people = []
+    for i in range(23):
+        center = f['centers'][i % 2]
+        if i < 3:
+            user = f['users']['abc'[i]]['name']
+        else:
+            user = frappe.get_doc(dict(doctype='User',email=f'pro{i}@example.invalid',first_name=f'SYNTH {i}',
+                send_welcome_email=0,roles=[dict(role='CC Professional')])).insert().name
+        if i >= 3 or center == second:
+            access.set_membership(user,center,1,REASON)
+        hp = f['practitioners'][i] if i < 2 else frappe.get_doc(dict(doctype='Healthcare Practitioner',
+            first_name=f'PRO SYNTH {i}',status='Active',user_id=user)).insert().name
+        availability.set_schedule(hp,center,shift,REASON)
+        patient = frappe.get_doc(dict(doctype='Patient',first_name=f'PAT SYNTH {i}',sex='Female',
+                                      uid=f'V1-SYNTH-{i}',invite_user=0)).insert().name
+        access.set_assignment(patient,center,hp,1,REASON)
+        dev_profile.setup(bridge.map_patient(patient,center,REASON)['customer'])
+        bridge.map_practitioner(hp,center,REASON)
+        professional_economics.configure_rule(center,hp,item,'2026-01-01','Percentage',50,'EUR',
+            f'rule-synth-{i}',REASON,unpaid_policy='Include Unpaid')
+        people.append((center,hp,patient))
+    return f, kind, people
+
+
+def _public(f):
+    for i, (route, mode) in enumerate([('Marco','sede'), ('Francesca','online')]):
+        frappe.set_user(f['users']['m']['name'])
+        template = next(m for m in mail_templates.catalog() if m['kind']==mode)
+        mail_templates.save(mode,'Test V1 & verifica. '+template['body'],template['version'],REASON)
+        frappe.set_user('Guest')
+        with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock), patch.object(
+                public_booking,'datetime',HistoricalClock):
+            slot = public_booking.available_slots(route,'2026-11-02',mode)['slots'][0]
+            args = (route,'Test',mode,f'guest{i}@example.invalid',slot['date'],slot['time'],f'guest-synth-{i}',mode)
+            if i:
+                with patch.object(booking_confirmation,'_simulate',side_effect=RuntimeError('test')):
+                    result = public_booking.first_meeting(*args)
+                assert result['confirmation']['state']=='Failed'
+            else:
+                result = public_booking.first_meeting(*args)
+                assert result['confirmation']['state']=='Simulated Sent'
+            assert public_booking.first_meeting(*args)['replay']
+        frappe.set_user(f['users']['m']['name'])
+        out = frappe.get_doc('CC Booking Confirmation',{'appointment':result['name']})
+        assert 'Test V1 &amp; verifica.' in out.message
+        if i:
+            assert booking_confirmation.retry(out.name,REASON)['state']=='Simulated Sent'
+            assert booking_confirmation.retry(out.name,REASON)['replay']
+        assert frappe.db.count('Communication',{'reference_doctype':'Patient Appointment',
+            'reference_name':result['name'],'communication_medium':'Email'})==1
+        doc = frappe.get_doc('Patient Appointment',result['name'])
+        assert doc.cc_price_snapshot==0 and doc.duration==20
+        frappe.flags.cc_test_clock = lifecycle.start_utc(doc)+timedelta(hours=1)
+        lifecycle.close_day(doc.cc_center,slot['date'],[dict(appointment=doc.name,performed=1,paid=0)],REASON)
+        frappe.flags.cc_test_clock = None
+
+
+def _supplier(center, item, manager):
+    from centrochange_core.finance.incoming_acceptance import xml
+    payload = xml().replace('2026-10-05',END)
+    source = incoming.intake(center,payload,REASON)['name']
+    assert incoming.intake(center,payload,REASON)['replay']
+    admin_queue.refresh(center,REASON)
+    key = frappe.db.get_value('CC Admin Exception',{'reference_name':source,'center':center},'name')
+    assert key
+    defer = admin_queue._at()+timedelta(hours=1)
+    args = (key,1,REASON,manager,None,defer.replace(microsecond=0))
+    assert admin_queue.manage(*args)['state']=='Deferred'
+    assert admin_queue.manage(*args)['replay']
+    with patch.object(admin_queue,'_at',return_value=defer+timedelta(hours=1)):
+        admin_queue.refresh(center,REASON)
+        assert frappe.db.get_value('CC Admin Exception',key,'state')=='Assigned'
+    group = frappe.db.get_value('Supplier Group',{'is_group':0},'name')
+    incoming.create_supplier(source,group,REASON)
+    frappe.db.set_value('Item',item,'is_purchase_item',1)
+    expense = frappe.db.get_value('Company',require_synthetic(),'default_expense_account')
+    invoice = incoming.draft(source,[item],expense,END,END,'synth-month-expense',REASON)['name']
+    incoming.submit(invoice,REASON)
+    admin_queue.refresh(center,REASON)
+    assert frappe.db.get_value('CC Admin Exception',key,'state')=='Closed'
+    assert frappe.db.count('CC Audit Event',{'reference_name':key,'event_type':'ADMIN_EXCEPTION_MANAGED'})==1
+    args = (invoice,40,END,'synth-month-pay',REASON)
+    paid = incoming.pay(*args)
+    assert incoming.pay(*args)['invoice']['replay'] and paid['invoice']['outstanding']==60
+    return [invoice,paid['payment']]
+
+
+def _check():
+    f, kind, people = _prepare()
+    _public(f)
+    days = [date(2026,11,n) for n in range(1,31) if date(2026,11,n).weekday()<5]
+    vouchers = []
+    for i,(center,hp,patient) in enumerate(people):
+        day = days[i*(len(days)-1)//(len(people)-1)].isoformat()
+        frappe.set_user(f['users']['s']['name'])
+        with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):
+            args = (patient,hp,center,kind,day,'10:00:00',f'book-synth-{i}',REASON)
+            appointment = booking.book(*args)['name']
+            assert booking.book(*args)['name'] == appointment
+        frappe.set_user(f['users']['m']['name'])
+        doc = frappe.get_doc('Patient Appointment',appointment)
+        frappe.flags.cc_test_clock = lifecycle.start_utc(doc)+timedelta(hours=1)
+        lifecycle.close_day(center,day,[dict(appointment=appointment,performed=1,paid=0)],REASON)
+        frappe.set_user(f['users']['s']['name'])
+        amount = [0,20,44][i%3]
+        args = dict(patient=patient, center=center, appointments=[appointment], posting_date=day,
+                    action='payment_and_invoice' if amount else 'invoice', request_key=f'invoice-synth-{i}', reason=REASON)
+        if amount:
+            args.update(mode_of_payment=frappe.db.get_single_value('CC Finance Settings','receipt_mode'),
+                        allocations=[dict(appointment=appointment,amount=amount)])
+        result = patient_billing.process(**args)
+        assert not result['replay'] and patient_billing.process(**args)['replay']
+        assert frappe.db.get_value('Sales Invoice',result['invoice'],'outstanding_amount') == 44-amount
+        vouchers.extend([result['invoice'],*result['payments']])
+        frappe.set_user(f['users']['m']['name'])
+        args = (center,hp,[dict(appointment=appointment,amount=22)],'Authorize',REASON,f'pay-synth-{i}')
+        checks = documents.readiness(center,result['invoice'])
+        assert any('Preferenza TS da acquisire' in msg for msg in checks), checks
+        if i==0:
+            from centrochange_core.security.audit import internal_write
+            with internal_write('cc_ts_preference_write'):
+                frappe.db.set_value('Patient',patient,'cc_ts_preference','Opposed')
+            changed = documents.readiness(center,result['invoice'])
+            assert any('In anagrafica risulta opposizione TS.' in msg for msg in changed), changed
+            assert not any('Preferenza TS da acquisire' in msg for msg in changed)
+        with patch('frappe.utils.today',return_value=END):
+            statement = compensation.decide(*args)['name']
+            assert compensation.decide(*args)['replay']
+            compensation.publish(statement,REASON)
+    frappe.set_user('Administrator')
+    vouchers.extend(_supplier(f['centers'][0],f['catalog']['Item'][0],f['users']['m']['name']))
+    totals = economics.dashboard('*',START,END)['totals']
+    # Two unconfigured director terms must prevent a guessed margin.
+    assert totals['missing']==2 and totals['margin'] is None, totals
+    for i,route in enumerate(('Marco','Francesca')):
+        director = frappe.db.get_value('CC Public Booking Route',route,'practitioner')
+        professional_economics.configure_rule(f['centers'][i],director,None,START,'Fixed Amount',0,'EUR',
+            f'director-rule-synth-{i}',REASON,unpaid_policy='Include Unpaid')
+    totals = economics.dashboard('*',START,END)['totals']
+    assert totals['revenue']==1012 and totals['collected']==468 and totals['receivables']==544, totals
+    assert totals['theoretical']==totals['authorized']==506 and totals['missing']==0, totals
+    assert totals['purchase']==100 and totals['supplier_paid']==40 and totals['supplier_due']==60, totals
+    assert totals['margin']==406, totals
+    exports.management('*',START,END)
+    assert 'Margine gestionale;406,00' in frappe.response.filecontent
+    for voucher in vouchers:
+        rows = frappe.get_all('GL Entry',filters={'voucher_no':voucher,'is_cancelled':0},fields=['debit','credit'])
+        assert rows and sum(r.debit-r.credit for r in rows) == 0
+    frappe.set_user(f['users']['t']['name'])
+    try:
+        documents.readiness(center,result['invoice'])
+    except frappe.PermissionError:
+        pass
+    else:
+        raise AssertionError('Accountant accessed the TS preference')
+    for i, center in enumerate(f['centers']):
+        exports.accounting(center,START,END,'sales')
+        rows = list(csv.reader(StringIO(frappe.response.filecontent), delimiter=';'))
+        assert len(rows)==13-i
+        for report in ('general_ledger','trial_balance'):
+            native_reports.export_csv(center,report,START,END)
+            assert frappe.response.filecontent.count('\n')>1
+    return dict(days=len(days),public=2,invoices=len(people),vouchers=len(vouchers),totals=totals)
+
+
+@dev_acceptance.synthetic_test
+def run():
+    require_synthetic()
+    if (frappe.session.user != 'Administrator' or frappe.conf.get('mute_emails') != 1
+            or frappe.db.count('Email Account') or frappe.conf.get('cc_email_booking_confirmation_enabled')
+            or frappe.db.count('Company') != 1 or frappe.db.count('Branch')):
+        raise RuntimeError('Fresh isolated disposable bench required')
+    counts = lambda: {dt: frappe.db.count(dt) for dt in ('User','Patient Appointment','Sales Invoice',
+        'Purchase Invoice','GL Entry','Payment Entry','Branch','Email Queue')}
+    before = counts()
+    clock = frappe.flags.get('cc_test_clock')
+    try:
+        with patch.dict(frappe.conf):
+            result = _check()
+    finally:
+        frappe.set_user('Administrator')
+        frappe.flags.cc_test_clock = clock
+        frappe.db.rollback()
+    assert counts()==before
+    return dict(result,rollback=True)

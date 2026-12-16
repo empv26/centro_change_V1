@@ -3214,3 +3214,31 @@ test('controlli fiscali sulla fattura senza invio',async({page})=>{
   await expect(page.getByText(/Nessuna trasmissione attiva/)).toBeVisible()
   await expect(page.getByRole('link',{name:'PDF e stampa'})).toHaveAttribute('href',/documents.pdf.*INV-001/)
 })
+
+test('storico in agenda, pagine visibili e ripresa dopo errore',async({page})=>{
+  await mockApi(page)
+  let failed=false
+  await page.route('**/api/method/centrochange_core.operations.workspace.patient_history*',route=>{
+    const params=new URL(route.request().url()).searchParams
+    const current=Number(params.get('page'))
+    expect(params.get('page_length')).toBe('25')
+    if(current===2&&!failed){
+      failed=true
+      return route.fulfill({status:503,json:{message:'Interruzione di prova'}})
+    }
+    const row={...appointment,cc_service_label:current===2?'Seduta precedente':'Seduta recente'}
+    return route.fulfill({json:{message:{appointments:[row],page:current,total_pages:2,packages:[]}}})
+  })
+  await page.goto('./#Agenda')
+  await page.locator('.week-event').first().click()
+  const drawer=page.getByRole('dialog')
+  await drawer.getByRole('tab',{name:'Storico'}).click()
+  await expect(drawer.getByText('Pagina 1 di 2')).toBeVisible()
+  await drawer.getByRole('button',{name:'Successiva'}).click()
+  await drawer.getByRole('button',{name:'Riprova'}).click()
+  await expect(drawer.getByText('Pagina 2 di 2')).toBeVisible()
+  await expect(drawer.getByText(/Seduta precedente/)).toBeVisible()
+  await expect(drawer.getByRole('button',{name:'Successiva'})).toBeDisabled()
+  await drawer.getByRole('button',{name:'Precedente'}).click()
+  await expect(drawer.getByText('Pagina 1 di 2')).toBeVisible()
+})
