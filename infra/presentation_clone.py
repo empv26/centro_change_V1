@@ -184,6 +184,7 @@ try:
         print(bench("execute", "centrochange_core.finance." + suite))
     clone.run_cmd(["docker", "exec", clone.BACKEND_CONTAINER, "sh", "-ec",
                    "printf '%s' synthetic-post-release > sites/centrochange.local/private/files/cc207-commit-proof.txt"])
+    print(container_python("agenda_booking_http_acceptance.py"))
     expected = business_state(browser_ran)
     if expected[0]["Patient"] < 19 or expected[0]["Patient Appointment"] < 35 or expected[0]["CC Operational Receipt"] < 10:
         raise RuntimeError("Missing post-migration synthetic business data")

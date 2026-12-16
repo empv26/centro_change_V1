@@ -8,10 +8,10 @@ from zoneinfo import ZoneInfo
 import frappe
 from frappe.utils import getdate,get_time
 from frappe.rate_limiter import rate_limit
-from centrochange_core.security.audit import append,atomic,internal_write
+from centrochange_core.security.audit import append,atomic,internal_write,retry_deadlock_once
 from centrochange_core.security.guards import centers, enabled, is_manager
 from centrochange_core.security.lifecycle import lock,reconcile_patient
-from centrochange_core.scheduling.booking import book
+from centrochange_core.scheduling.booking import _book
 
 SERVICE_USER='cc-public-booking-service@example.invalid'
 
@@ -76,6 +76,7 @@ def _payload_hash(payload):
 
 @frappe.whitelist(allow_guest=True,methods=['POST'])
 @rate_limit(limit=10,seconds=60)
+@retry_deadlock_once
 @atomic
 def first_meeting(route,first_name,last_name,email,appointment_date,appointment_time,request_key,mode,
 		street=None,house_number=None,postal_code=None,city=None,province=None,sex=None):
@@ -142,7 +143,7 @@ def first_meeting(route,first_name,last_name,email,appointment_date,appointment_
 					reconcile_patient(patient.name)
 				append('PUBLIC_FIRST_MEETING_ASSIGNMENT',assignment.doctype,assignment.name,None,
 					{**context,'caller':caller},'First-meeting ingress')
-				result=book(patient.name,configuration.practitioner,configuration.center,appointment_type,
+				result=_book(patient.name,configuration.practitioner,configuration.center,appointment_type,
 					appointment_date,appointment_time,'public-'+request_key,'First-meeting ingress')
 				append('PUBLIC_FIRST_MEETING_MODE','Patient Appointment',result['name'],None,
 					{'mode':mode,'director':route,'duration':20,'price':0},'Colloquio conoscitivo gratuito')

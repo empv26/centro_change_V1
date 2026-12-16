@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 import frappe
 from frappe.utils import get_time,getdate,flt
-from centrochange_core.security.audit import append,atomic,internal_write
+from centrochange_core.security.audit import append,atomic,internal_write,retry_deadlock_once
 from centrochange_core.security.guards import enabled,is_manager,roles,require_patient,require_center,current_rows
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.scheduling.availability import require_practitioner
@@ -107,12 +107,19 @@ def validate_slot(doc):
 			continue
 		other=datetime.combine(start.date(),get_time(row.appointment_time))
 		if start<other+timedelta(minutes=flt(row.duration)) and end>other:
-			frappe.throw('L’intervallo è già occupato per il paziente o il professionista.')
+			frappe.throw('L’orario non è più disponibile. Aggiorna le disponibilità e scegli un altro orario.')
 
 
 @frappe.whitelist(methods=['POST'])
+@retry_deadlock_once
 @atomic
 def book(patient,practitioner,center,appointment_type,appointment_date,appointment_time,request_key,reason,patient_package=None,assign_patient=0):
+	return _book(patient,practitioner,center,appointment_type,appointment_date,appointment_time,
+		request_key,reason,patient_package,assign_patient)
+
+
+def _book(patient,practitioner,center,appointment_type,appointment_date,appointment_time,request_key,reason,patient_package=None,assign_patient=0):
+	"""Write inside the caller's transaction, including public intake when applicable."""
 	lock()
 	require_booking(patient,practitioner,center)
 	from centrochange_core.service_rules import check
