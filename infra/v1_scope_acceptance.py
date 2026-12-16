@@ -50,12 +50,12 @@ def _shared():
     selected = []
     with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):
         for i, patient in enumerate((primary,second)):
-            selected.append(book(patient,doc.practitioner,center,doc.appointment_type,'2026-11-26',
+            selected.append(book(patient,doc.practitioner,center,doc.appointment_type,'2026-11-25',
                 f'{14+i}:00:00',f'shared-synth-{i}',reason)['name'])
     frappe.flags.cc_test_clock = lifecycle.start_utc(frappe.get_doc('Patient Appointment',selected[-1]))+timedelta(hours=1)
-    lifecycle.close_day(center,'2026-11-26',[dict(appointment=n,performed=1,paid=0) for n in selected],reason)
+    lifecycle.close_day(center,'2026-11-25',[dict(appointment=n,performed=1,paid=0) for n in selected],reason)
     mode = frappe.db.get_single_value('CC Finance Settings','receipt_mode')
-    args = (primary,center,'payment_and_invoice',selected,'shared-synth-ar',reason,'2026-11-26',mode,
+    args = (primary,center,'payment_and_invoice',selected,'shared-synth-ar',reason,'2026-11-25',mode,
             [dict(appointment=n,amount=v) for n,v in zip(selected,(20,24))])
     invoice = patient_billing.process(*args)['invoice']
     assert patient_billing.process(*args)['replay']
@@ -73,10 +73,10 @@ def _shared():
 
 
 def _history():
-    a = frappe.get_all('Patient Appointment',filters={'cc_price_snapshot':44},
-                       fields=['patient','cc_center','practitioner','appointment_type'],page_length=1)[0]
-    other = frappe.db.get_value('Patient Appointment',{'cc_center':a.cc_center,
-        'practitioner':['!=',a.practitioner],'cc_price_snapshot':44},'practitioner')
+    primary = frappe.db.get_value('Patient',{'uid':'V1-SYNTH-0'},'name')
+    second = frappe.db.get_value('Patient',{'uid':'V1-SYNTH-22'},'name')
+    a = frappe.get_doc('Patient Appointment',{'patient':primary})
+    other = frappe.db.get_value('Patient Appointment',{'cc_center':a.cc_center,'patient':second},'practitioner')
     assert other
     set_assignment(a.patient,a.cc_center,other,1,'Verifica storico isolato')
     with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):

@@ -286,3 +286,332 @@ def run_http():
     frappe.db.rollback()
     assert not frappe.db.count('Email Queue')
     return dict(counts,centers=2,profiles=len(users))
+
+
+@synthetic_test
+def run_transitions():
+    """Additional monthly scenarios, always rolled back before HTTP and restore."""
+    from datetime import timedelta
+    from decimal import Decimal
+    from unittest.mock import patch
+    from centrochange_core.finance import incoming
+    from centrochange_core.finance.incoming_acceptance import xml
+    from centrochange_core.operations import lifecycle as visits, packages
+    from centrochange_core.scheduling import availability, booking
+    from centrochange_core.uat.demo import HistoricalClock
+
+    samples, users = _fixture()
+    reason = 'V1 prova mensile sintetica'
+    types = ['Patient Appointment','CC Patient Package','CC Package Ledger','Purchase Invoice',
+             'Payment Entry','GL Entry','Practitioner Availability','CC Audit Event','Email Queue']
+    before = [frappe.db.count(dt) for dt in types]
+    clock = frappe.flags.get('cc_test_clock')
+    try:
+        for i,(doc,_) in enumerate(samples):
+            frappe.set_user('Administrator')
+            center,hp = doc.cc_center,doc.practitioner
+            template = frappe.get_doc(dict(doctype='CC Package Template',title=f'V1 SYNTH {i}',
+                service_item=doc.cc_service_item,units=2,enabled=1)).insert()
+            frappe.set_user(users['m'])
+            grant = (template.name,doc.patient,[center],f'pkg-{i}',reason)
+            package = packages.issue(*grant)['name']
+            assert packages.issue(*grant)['name']==package
+            # Native appointment status depends on today's date. Exercise moves on a future Monday.
+            today = frappe.utils.getdate()
+            monday = str(today+timedelta(days=21-today.weekday()))
+            absence = (hp,center,monday,monday,'10:00','13:00',reason)
+            away = availability.create_absence(*absence)['name']
+            assert availability.create_absence(*absence)['name']==away
+            args = (doc.patient,hp,center,doc.appointment_type,monday,'10:00')
+            with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):
+                try:
+                    booking.book(*args,f'blocked-{i}',reason)
+                except frappe.ValidationError as exc:
+                    assert 'non è disponibile' in str(exc)
+                else:
+                    raise AssertionError('Absence ignored')
+                availability.cancel_absence(away,reason)
+                assert availability.cancel_absence(away,reason)['replay']
+                frappe.set_user(users['s'])
+                slot = booking.book(*args,f'pkg-book-{i}',reason,patient_package=package)['name']
+                assert packages.balance(package,center)['reserved']==1
+                frappe.flags.cc_test_clock = visits.start_utc(frappe.get_doc('Patient Appointment',slot))-timedelta(days=4)
+                move = (slot,monday,'11:00',reason)
+                assert not booking.reschedule(*move)['replay'] and booking.reschedule(*move)['replay']
+                frappe.flags.cc_test_clock = visits.start_utc(frappe.get_doc('Patient Appointment',slot))-timedelta(hours=48)
+                assert not visits.cancel(slot,reason)['late'] and visits.cancel(slot,reason)['replay']
+                assert packages.balance(package,center)['available']==2
+                replacement = booking.book(*args,f'pkg-new-{i}',reason,patient_package=package)['name']
+                frappe.flags.cc_test_clock = visits.start_utc(frappe.get_doc('Patient Appointment',replacement))+timedelta(hours=1)
+                visits.close(replacement,0,reason)
+                assert visits.close(replacement,0,reason)['replay']
+                visits.reopen(replacement,reason)
+                assert visits.reopen(replacement,reason)['replay']
+                visits.close(replacement,0,reason)
+                assert packages.balance(package,center)==dict(remaining=1,reserved=0,available=1)
+                frappe.flags.cc_test_clock = clock
+
+            # Compare a real submitted synthetic payable against the published monthly statement.
+            frappe.set_user('Administrator')
+            statement = frappe.get_doc(compensation.STATEMENT,dict(practitioner=hp,center=center))
+            assert statement.published_at and statement.supplier
+            issuer = f'SYNTHETIC-DEMO-{i}'
+            frappe.db.set_value('Supplier',statement.supplier,'tax_id',issuer)
+            item = doc.cc_service_item
+            frappe.db.set_value('Item',item,'is_purchase_item',1)
+            expense = frappe.db.get_value('Account',dict(account_name='V1 SYNTH Collaborazioni'),'name')
+            assert expense
+            payload = xml(issuer,f'V1-PRO-{i}').replace('2026-10-05',PERIOD[1])
+            frappe.set_user(users['m'])
+            source = incoming.intake(center,payload,reason)['name']
+            incoming.bind_supplier(source,statement.supplier,reason)
+            invoice = incoming.draft(source,[item],expense,PERIOD[1],PERIOD[1],f'payable-{i}',reason)['name']
+            args = (statement.name,invoice,reason)
+            assert compensation.match_invoice(*args)['difference']==Decimal(100)-Decimal(str(statement.total))
+            try:
+                incoming.submit(invoice,reason)
+            except (frappe.ValidationError,frappe.PermissionError):
+                assert frappe.db.get_value('Purchase Invoice',invoice,'docstatus')==0
+            else:
+                raise AssertionError('Unconfirmed difference accepted')
+            assert compensation.match_invoice(*args,1)['accepted']
+            assert compensation.match_invoice(*args,1)['replay']
+            incoming.submit(invoice,reason)
+            paid = (invoice,40,PERIOD[1],f'partial-{i}',reason)
+            entry = incoming.pay(*paid)['payment']
+            assert incoming.pay(*paid)['payment']==entry
+            assert frappe.db.get_value('Purchase Invoice',invoice,'outstanding_amount')==60
+            for name in (entry,invoice):
+                lines = frappe.get_all('GL Entry',filters={'voucher_no':name,'is_cancelled':0},fields=['debit','credit'])
+                assert lines and sum(line.debit-line.credit for line in lines)==0
+            frappe.set_user(users['ab'[i]])
+            personal = compensation.summary(center)
+            linked = next(s for s in personal['statements'] if s['name']==statement.name)
+            assert linked['billed']==100 and linked['paid']==40 and len(linked['payments'])==1
+            assert not personal['can_write'] and linked['file_available']
+    finally:
+        frappe.set_user('Administrator')
+        frappe.flags.cc_test_clock = clock
+        frappe.db.rollback()
+    assert [frappe.db.count(dt) for dt in types]==before
+    return dict(centers=2,grants=2,rebookings=2,reclosures=2,comparisons=2,partial_payments=2,rollback=True)
+
+
+def run_live_permissions():
+    """Only on the throwaway monthly Site. Check writes and revoke grants mid-session."""
+    import base64
+    import json
+    from contextlib import ExitStack
+    import requests
+    from bs4 import BeautifulSoup
+
+    logins = disposable_login_fixture()['users']
+    samples, users = _fixture()
+    frappe.db.rollback()
+    reason = 'V1 verifica autorizzazioni sintetica'
+    counts = Counter()
+    origin = 'http://127.0.0.1:8000'
+    clients = {}
+
+    def call(key, method, data, allowed=True, write=False, kind='json'):
+        path = '/api/method/centrochange_core.'+method
+        if kind=='file':
+            assert method.startswith('/private/files/')
+            path = method
+        response = clients[key].request('POST' if write else 'GET', origin+path, timeout=60,
+            allow_redirects=False, **({'data':data} if write else {'params':data}))
+        label = (key,method if kind!='file' else 'private attachment',response.status_code)
+        if not allowed:
+            assert response.status_code in (401,403), label
+            assert not response.headers.get('X-Accel-Redirect'), label
+            assert MARKER.encode() not in response.content and b'%PDF' not in response.content, label
+            assert 'CSRFTokenError' not in response.text, label
+            counts['write_denied' if write else 'read_denied'] += 1
+            return
+        assert response.status_code==200, label
+        counts['write_ok' if write else 'read_ok'] += 1
+        if kind=='pdf':
+            assert response.content.startswith(b'%PDF')
+            return response.content
+        if kind=='file':
+            assert response.headers.get('X-Accel-Redirect') or response.content.startswith(b'%PDF'), label
+        elif kind=='csv':
+            assert 'csv' in response.headers['Content-Type'] and response.content.strip(), label
+            assert MARKER.encode() not in response.content
+            return response.text
+        else:
+            assert response.content, label
+            return response.json()['message']
+
+    def operational(key,doc,active):
+        center, patient = doc.cc_center,doc.patient
+        window = dict(center=center,start=PERIOD[0],end=PERIOD[1])
+        search = call(key,'operations.workspace.patient_search',dict(center=center))
+        assert (patient in {p['name'] for p in search['patients']})==active
+        rows = call(key,'operations.reporting.sessions',window)
+        assert [x['name'] for x in rows['appointments']]==([doc.name] if active else [])
+        assert rows['total']==int(active)
+        assert call(key,'operations.reporting.summary',window)['total_appointments']==int(active)
+        table = call(key,'operations.reporting.export_csv',window,kind='csv')
+        assert len(table.splitlines())==int(active)+1 and (doc.patient_name in table)==active
+        call(key,'operations.reporting.print_session',dict(appointment=doc.name),active)
+        call(key,'operations.workspace.patient_history',dict(patient=patient,center=center),active)
+        day = dict(center=center,date=str(doc.appointment_date))
+        batch = call(key,'operations.lifecycle.get_day_closure_sessions',day)
+        assert [row['name'] for row in batch['sessions']] == ([doc.name] if active else [])
+        if not active:
+            assert not batch['arrear_dates']
+        replay = dict(appointment=doc.name, performed=doc.cc_performed, paid=doc.cc_paid)
+        if active:
+            replay['mode_of_payment'] = batch['sessions'][0]['mode_of_payment']
+        result = call(key,'operations.lifecycle.close_day',
+                      dict(day,sessions=json.dumps([replay]),reason=reason),active,True)
+        if active:
+            assert result['updated']==[dict(name=doc.name,replay=True)]
+        if not active:
+            call(key,'operations.notes.add_note',dict(patient=patient,center=center,content=MARKER,private=1),False,True)
+
+    def financial(key,doc,bill,other,link,active):
+        center=doc.cc_center
+        window=dict(center=center,start=PERIOD[0],end=PERIOD[1])
+        target=dict(doctype='Sales Invoice',name=bill.name)
+        call(key,'finance.documents.detail',dict(target,center=center),active)
+        files=call(key,'finance.attachments.list_for_document',target,active)
+        if active:
+            assert link in [f['file_url'] for f in files]
+        call(key,link,{},active,kind='file')
+        jobs=[('reporting.export_csv',window),('reporting.professional_export',dict(window,practitioner=doc.practitioner)),
+              ('patient_reporting.patient_export',dict(window,patient=doc.patient))]
+        jobs.extend(('exports.accounting',dict(window,register=k)) for k in ('sales','purchases','receivables','payments'))
+        jobs.extend(('native_reports.export_csv',dict(window,report=k)) for k in ('general_ledger','trial_balance'))
+        if key=='f':
+            jobs.append(('exports.management',window))
+        for method,args in jobs:
+            content=call(key,'finance.'+method,args,active,kind='csv')
+            if active:
+                assert other.name not in content and other.cc_center not in content
+            if active and args.get('register')=='sales':
+                assert bill.name in content and other.name not in content
+        call(key,'finance.bridge.capture',dict(appointment=doc.name,reason=reason),active and key=='f',True)
+
+    def reject_truncated_pdf(bill, payload):
+        from pathlib import Path
+        filename = 'v1-broken-' + frappe.generate_hash(length=12) + '.pdf'
+        folder = Path(frappe.get_site_path('private', 'files'))
+        assert folder.is_dir() and not list(folder.glob(filename[:-4] + '*'))
+        response = clients['m'].post(origin + '/api/method/centrochange_core.finance.attachments.attach',
+            data=dict(doctype='Sales Invoice', name=bill.name, file_name=filename,
+                      content_base64=base64.b64encode(payload[:18]).decode(), reason=reason),
+            timeout=60, allow_redirects=False)
+        assert response.status_code in (400, 417), response.status_code
+        assert 'PDF non leggibile' in response.text
+        frappe.db.rollback()
+        assert not frappe.db.exists('File', {'file_name': filename})
+        assert not list(folder.glob(filename[:-4] + '*'))
+        counts['rejected_pdf'] += 1
+
+    with ExitStack() as stack:
+        for key in users:
+            client=clients[key]=stack.enter_context(requests.Session())
+            client.trust_env=False
+            client.headers.update({'Host':frappe.local.site,'X-Frappe-Site-Name':frappe.local.site})
+            if key=='guest':
+                continue
+            res=client.post(origin+'/api/method/login',data=logins[key],timeout=30,allow_redirects=False)
+            assert res.status_code==200 and res.json()['message']=='Logged In'
+            html=client.get(origin+'/premium',timeout=30,allow_redirects=False)
+            token=BeautifulSoup(html.text,'html.parser').select_one('meta[name=csrf-token]')
+            assert token and token['content']
+            client.headers['X-Frappe-CSRF-Token']=token['content']
+        for i,(doc,bill) in enumerate(samples):
+            owner='ab'[i]
+            summary=dict(center=doc.cc_center,start=PERIOD[0],end=PERIOD[1],practitioner=doc.practitioner)
+            for key in users:
+                report=call(key,'finance.report_dashboard.professional_export',summary,key=='m',kind='csv')
+                if key=='m':
+                    assert doc.patient_name in report
+                if key not in ('m','s',owner):
+                    day=dict(center=doc.cc_center,date=str(doc.appointment_date),
+                             sessions=json.dumps([dict(appointment=doc.name,performed=1,paid=0)]))
+                    call(key,'operations.lifecycle.close_day',day,False,True)
+            identity=dict(patient=doc.patient,center=doc.cc_center)
+            assignment=dict(identity,practitioner=doc.practitioner,active=1,reason=reason)
+            for key in users:
+                call(key,'security.lifecycle.set_assignment',assignment,key in ('m','s'),True)
+                call(key,'security.lifecycle.set_membership',dict(user=users['t'],center=doc.cc_center,
+                     active=1,reason=reason),key=='m',True)
+                call(key,'operations.notes.add_note',dict(identity,content=MARKER,private=1),key==owner,True)
+                call(key,'operations.notes.add_note',dict(identity,content='V1 prova organizzativa',private=0),
+                     key in ('m','s',owner),True)
+                capture=call(key,'finance.bridge.capture',dict(appointment=doc.name,reason=reason),key in ('m','s','f'),True)
+                if capture:
+                    assert capture['replay']
+            operational(owner,doc,True)
+            try:
+                call('m','security.lifecycle.set_assignment',dict(assignment,active=0),write=True)
+                operational(owner,doc,False)
+            finally:
+                call('m','security.lifecycle.set_assignment',assignment,write=True)
+            operational(owner,doc,True)
+            name=f'v1-demo-{i}.pdf'
+            payload=call('m','finance.documents.pdf',dict(center=doc.cc_center,doctype='Sales Invoice',
+                         name=bill.name),kind='pdf')
+            reject_truncated_pdf(bill, payload)
+            saved=call('m','finance.attachments.attach',dict(doctype='Sales Invoice',name=bill.name,file_name=name,
+                       content_base64=base64.b64encode(payload).decode(),reason=reason),write=True)
+            assert saved['private']
+            for key in ('f','t'):
+                scope=dict(center=doc.cc_center,user=users[key],reason=reason)
+                args=(key,doc,bill,samples[1-i][1],saved['file_url'])
+                financial(*args,True)
+                try:
+                    call('m','security.lifecycle.set_membership',dict(scope,active=0),write=True)
+                    financial(*args,False)
+                    call(key,'finance.reporting.bootstrap',dict(center=samples[1-i][0].cc_center))
+                finally:
+                    call('m','security.lifecycle.set_membership',dict(scope,active=1),write=True)
+                financial(*args,True)
+    frappe.db.rollback()
+    _fixture()
+    return dict(counts)
+
+
+def run_post_guards():
+    """Cover every explicit, non-public POST in this package on the disposable Site."""
+    import ast
+    from pathlib import Path
+    import requests
+    import centrochange_core
+
+    base = Path(centrochange_core.__file__).parent
+    commands = set()
+    for path in base.rglob('*.py'):
+        for fn in ast.parse(path.read_text(encoding='utf-8')).body:
+            if not isinstance(fn, ast.FunctionDef):
+                continue
+            for decorator in fn.decorator_list:
+                if not isinstance(decorator, ast.Call) or ast.unparse(decorator.func) != 'frappe.whitelist':
+                    continue
+                args = {kw.arg: ast.literal_eval(kw.value) for kw in decorator.keywords}
+                if args.get('methods') == ['POST'] and not args.get('allow_guest'):
+                    commands.add('.'.join((*path.relative_to(base).with_suffix('').parts, fn.name)))
+    assert len(commands) >= 98 and 'security.lifecycle.set_membership' in commands
+    manager = disposable_login_fixture()['users']['m']
+    origin = 'http://127.0.0.1:8000/api/method/'
+    with requests.Session() as guest, requests.Session() as signed:
+        for client in (guest, signed):
+            client.trust_env = False
+            client.headers.update({'Host': frappe.local.site, 'X-Frappe-Site-Name': frappe.local.site})
+        assert signed.post(origin+'login', data=manager, timeout=30).json()['message']=='Logged In'
+        page = signed.get('http://127.0.0.1:8000/premium', timeout=30, allow_redirects=False)
+        assert page.status_code == 200 and 'csrf-token' in page.text
+        for method in sorted(commands):
+            url = origin+'centrochange_core.'+method
+            response = guest.post(url, timeout=30, allow_redirects=False)
+            assert response.status_code in (401,403) and 'CSRFTokenError' not in response.text, (
+                'Guest', method, response.status_code)
+            denied = signed.post(url, headers={'X-Frappe-CSRF-Token':'v1-invalid'}, timeout=30,
+                                 allow_redirects=False)
+            assert denied.status_code in (400,403,417) and 'CSRFTokenError' in denied.text, (
+                'CSRF', method, denied.status_code, denied.json().get('exc_type'))
+    return dict(guest=len(commands), csrf=len(commands))

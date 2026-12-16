@@ -29,7 +29,7 @@ def _open_centers():
     assert len(saved) == 2 and all(row['hours'] == hours for row in saved)
 
 
-def _prepare(percentage=50):
+def _prepare(percentage=50, shifts=None):
     f = dev_acceptance.create_http(scheduling=True, finance_users=True, commit=False, public_route=False)
     first, second = f['centers']
     prices = f['catalog']['Price List'][0]
@@ -53,6 +53,11 @@ def _prepare(percentage=50):
     item, kind = service('V1 SYNTH 45',45,44)
     frappe.conf.cc_public_first_meeting_types = {m:service('V1 SYNTH '+m,20,0)[1] for m in ('sede','online')}
     reduced_item, reduced_kind = service('V1 SYNTH 39',45,39)
+    if shifts is not None:
+        _, private = service('V1 SYNTH PRIVATE TEST',50,55)
+        for office in f['centers']:
+            assert service_settings.service_available(private,office)
+            assert not service_settings.service_available(private,office,public=True)
     _open_centers()
     director_hours = [dict(day=d,from_time='08:00:00',to_time='21:00:00') for d in DAYS+['Saturday']]
     shift = [dict(day=d,from_time='09:00:00',to_time='17:00:00') for d in DAYS]
@@ -71,7 +76,8 @@ def _prepare(percentage=50):
             access.set_membership(user,center,1,REASON)
         hp = f['practitioners'][i] if i < 2 else frappe.get_doc(dict(doctype='Healthcare Practitioner',
             first_name=f'PRO SYNTH {i}',status='Active',user_id=user)).insert().name
-        availability.set_schedule(hp,center,shift,REASON)
+        if shifts is None:
+            availability.set_schedule(hp,center,shift,REASON)
         patient = frappe.get_doc(dict(doctype='Patient',first_name=f'PAT SYNTH {i}',sex='Female',
                                       uid=f'V1-SYNTH-{i}',invite_user=0)).insert().name
         access.set_assignment(patient,center,hp,1,REASON)
@@ -81,6 +87,20 @@ def _prepare(percentage=50):
         for office in (f['centers'] if i in (0,1) else [center]):
             if office != center:
                 access.set_membership(user,office,1,REASON)
+            if shifts is not None:
+                rows = shifts.get(str(i),{}).get(str(f['centers'].index(office)))
+                if rows:
+                    slots = [dict(day=(DAYS+['Saturday'])[day],from_time=start,to_time=end)
+                             for day,start,end in rows]
+                else:
+                    # No double booking between venues in the provisional rota.
+                    slots = shift if office==center else [dict(day='Saturday',from_time='09:00',to_time='13:00')]
+                scheduled = availability.set_schedule(hp,office,slots,REASON)
+                assert availability.set_schedule(hp,office,slots,REASON)==scheduled
+                saved = frappe.get_doc('Practitioner Schedule',scheduled['name'])
+                assert [(r.day,str(frappe.utils.get_time(r.from_time)),str(frappe.utils.get_time(r.to_time)))
+                        for r in saved.time_slots] == [(r['day'],str(frappe.utils.get_time(r['from_time'])),
+                        str(frappe.utils.get_time(r['to_time']))) for r in slots]
             for service_item in (item, reduced_item):
                 args = (office,hp,service_item,'2026-01-01','Percentage',percentage,'EUR',
                         f'rule-synth-{i}-{office}-{service_item}',REASON)
@@ -140,7 +160,7 @@ def _public(f):
         frappe.flags.cc_test_clock = None
 
 
-def _supplier(center, item, manager):
+def _supplier(center, item, manager, category=None):
     from centrochange_core.finance.incoming_acceptance import xml
     payload = xml().replace('2026-10-05',END)
     source = incoming.intake(center,payload,REASON)['name']
@@ -158,7 +178,7 @@ def _supplier(center, item, manager):
     group = frappe.db.get_value('Supplier Group',{'is_group':0},'name')
     incoming.create_supplier(source,group,REASON)
     frappe.db.set_value('Item',item,'is_purchase_item',1)
-    expense = frappe.db.get_value('Company',require_synthetic(),'default_expense_account')
+    expense = category or frappe.db.get_value('Company',require_synthetic(),'default_expense_account')
     invoice = incoming.draft(source,[item],expense,END,END,'synth-month-expense',REASON)['name']
     incoming.submit(invoice,REASON)
     admin_queue.refresh(center,REASON)
@@ -170,11 +190,36 @@ def _supplier(center, item, manager):
     return [invoice,paid['payment']]
 
 
-def _check(percentage=50):
+def _demo_accounts(centers):
+    company = require_synthetic()
+    assert len({bridge.map_center(c,REASON)['cost_center'] for c in centers}) == 2
+    account = frappe.db.get_value('Company',company,'default_expense_account')
+    parent = frappe.db.get_value('Account',account,'parent_account')
+    categories = []
+    for label in ('Materiali', 'Collaborazioni'):
+        args = (centers[0], 'V1 SYNTH '+label, parent, REASON)
+        categories.append(incoming.create_expense_category(*args)['name'])
+        assert incoming.create_expense_category(*args)['replay']
+    assert len(set(categories))==2
+    modes = [frappe.db.get_single_value('CC Finance Settings','receipt_mode')]
+    bank = frappe.db.get_value('Account',dict(company=company,account_type='Bank',is_group=0,disabled=0),'name')
+    if not bank:
+        group = frappe.db.get_value('Account',dict(company=company,root_type='Asset',is_group=1),'name')
+        bank = frappe.get_doc(dict(doctype='Account',company=company,account_name='V1 SYNTH Banca',
+                               parent_account=group,account_type='Bank',is_group=0)).insert().name
+    for name in ('POS','Bonifico'):
+        args = ('V1 SYNTH '+name,bank,REASON,'v1-mode-'+name)
+        modes.append(patient_billing.configure_payment_mode(*args,display_label=name)['name'])
+        assert patient_billing.configure_payment_mode(*args,display_label=name)['replay']
+    return modes,categories[0]
+
+
+def _check(percentage=50, shifts=None):
     if type(percentage) is not int or not 1 <= percentage <= 100:
         raise ValueError('Provide a whole test percentage from 1 to 100')
     entitlement = Decimal(44)*percentage/100
-    f, kind, people = _prepare(percentage)
+    f, kind, people = _prepare(percentage,shifts)
+    modes, category = _demo_accounts(f['centers']) if shifts is not None else ([],None)
     _public(f)
     days = [date(2026,11,n) for n in range(1,31) if date(2026,11,n).weekday()<5]
     vouchers = []
@@ -182,7 +227,13 @@ def _check(percentage=50):
         day = days[i*(len(days)-1)//(len(people)-1)].isoformat()
         frappe.set_user(f['users']['s']['name'])
         with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):
-            args = (patient,hp,center,kind,day,'10:00:00',f'book-synth-{i}',REASON)
+            hour = '10:00:00'
+            if shifts is not None:
+                rows = shifts.get(str(i),{}).get(str(i%2))
+                if rows:
+                    hour = next(start+':00' for n,start,end in rows if n==date.fromisoformat(day).weekday()
+                                and (int(end[:2])-int(start[:2]))*60+int(end[3:])-int(start[3:])>=45)
+            args = (patient,hp,center,kind,day,hour,f'book-synth-{i}',REASON)
             appointment = booking.book(*args)['name']
             assert booking.book(*args)['name'] == appointment
         frappe.set_user(f['users']['m']['name'])
@@ -194,7 +245,7 @@ def _check(percentage=50):
         args = dict(patient=patient, center=center, appointments=[appointment], posting_date=day,
                     action='payment_and_invoice' if amount else 'invoice', request_key=f'invoice-synth-{i}', reason=REASON)
         if amount:
-            args.update(mode_of_payment=frappe.db.get_single_value('CC Finance Settings','receipt_mode'),
+            args.update(mode_of_payment=modes[(i//3)%3] if modes else frappe.db.get_single_value('CC Finance Settings','receipt_mode'),
                         allocations=[dict(appointment=appointment,amount=amount)])
         result = patient_billing.process(**args)
         assert not result['replay'] and patient_billing.process(**args)['replay']
@@ -216,7 +267,9 @@ def _check(percentage=50):
             assert compensation.decide(*args)['replay']
             compensation.publish(statement,REASON)
     frappe.set_user('Administrator')
-    vouchers.extend(_supplier(f['centers'][0],f['catalog']['Item'][0],f['users']['m']['name']))
+    if modes:
+        assert set(frappe.get_all('Payment Entry',filters={'docstatus':1},pluck='mode_of_payment'))==set(modes)
+    vouchers.extend(_supplier(f['centers'][0],f['catalog']['Item'][0],f['users']['m']['name'],category))
     totals = economics.dashboard('*',START,END)['totals']
     # Two unconfigured director terms must prevent a guessed margin.
     assert totals['missing']==2 and totals['margin'] is None, 'Monthly reconciliation mismatch'
@@ -256,7 +309,7 @@ def _check(percentage=50):
 
 
 @dev_acceptance.synthetic_test
-def run(percentage=50):
+def run(percentage=50, shifts=None):
     require_synthetic()
     if (frappe.session.user != 'Administrator' or frappe.conf.get('mute_emails') != 1
             or frappe.db.count('Email Account') or frappe.conf.get('cc_email_booking_confirmation_enabled')
@@ -268,10 +321,33 @@ def run(percentage=50):
     clock = frappe.flags.get('cc_test_clock')
     try:
         with patch.dict(frappe.conf):
-            result = _check(percentage)
+            result = _check(percentage,shifts)
     finally:
         frappe.set_user('Administrator')
         frappe.flags.cc_test_clock = clock
         frappe.db.rollback()
     assert counts()==before
     return dict(result,rollback=True)
+
+
+def prepare_demo(percentage=50, shifts=None):
+    """Persist only on a fresh, disposable monthly Site in a dedicated process."""
+    if (frappe.local.site != 'centrochange.local' or frappe.conf.get('cc_v1_disposable_http') != 1
+            or frappe.conf.get('cc_uat_demo') != 1 or frappe.conf.get('mute_emails') != 1
+            or frappe.session.user != 'Administrator' or frappe.db.count('Company') != 1
+            or any(frappe.db.count(dt) for dt in ('Branch','Patient','Sales Invoice','Email Account','Email Queue'))
+            or frappe.conf.get('cc_email_booking_confirmation_enabled')):
+        raise RuntimeError('Empty disposable monthly Site required')
+    require_synthetic()
+    frappe.in_test = True
+    try:
+        # The baseline also verifies that no transaction leaked out of the dry run.
+        run(percentage, shifts or {})
+        result = _check(percentage, shifts or {})
+        frappe.set_user('Administrator')
+        assert not frappe.db.count('Email Queue')
+        frappe.db.commit()
+        return {key:result[key] for key in ('days','public','invoices','vouchers')}
+    finally:
+        frappe.set_user('Administrator')
+        frappe.db.rollback()
