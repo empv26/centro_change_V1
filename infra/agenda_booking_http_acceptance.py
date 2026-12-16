@@ -4,6 +4,7 @@ from contextlib import ExitStack
 from datetime import datetime, timedelta
 from html.parser import HTMLParser
 import json
+import os
 from secrets import token_urlsafe
 from threading import Barrier
 from zoneinfo import ZoneInfo
@@ -119,7 +120,9 @@ def run():
     print('PASS internal and public HTTP booking races, validation conflict, idempotent replay and no losing records')
 
 
-frappe.init(site='centrochange.local', sites_path='/home/frappe/frappe-bench/sites')
+# Frappe resolves native log file paths relative to the sites directory.
+os.chdir('/home/frappe/frappe-bench/sites')
+frappe.init(site='centrochange.local', sites_path=os.getcwd())
 frappe.connect()
 frappe.set_user('Administrator')
 try:
