@@ -82,6 +82,9 @@ def _history():
     with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):
         book(a.patient,other,a.cc_center,a.appointment_type,'2026-11-18','14:00:00',
              'scope-hist-synth','Verifica storico isolato')
+    manager = frappe.db.get_value('User',{'email':['like','cc-http-%-m@example.invalid']},'name')
+    assert manager and manager != 'Administrator' and 'CC Manager' in frappe.get_roles(manager)
+    frappe.set_user(manager)
     assert patient_history(a.patient,a.cc_center,page=1,page_length=1)['total_pages']==2
     for hp in [other,a.practitioner]:
         frappe.set_user(frappe.db.get_value('Healthcare Practitioner',hp,'user_id'))
