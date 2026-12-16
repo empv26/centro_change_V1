@@ -5,7 +5,7 @@ import frappe
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows,is_manager,centers,names_condition
-from centrochange_core.finance.guards import allowed,require_finance,require_finance_manager,require_synthetic
+from centrochange_core.finance.guards import allowed,require_finance,require_finance_manager,require_synthetic,require_receivables
 from centrochange_core.operations.integrity import immutable as protected
 
 
@@ -44,7 +44,7 @@ def configure_rule(center, practitioner, service_item, valid_from, basis, value,
                    periodicity='Monthly', suggestion_threshold=None):
     lock()
     configure_permission(center)
-    require_synthetic()
+    require_receivables(center)
     _practitioner(practitioner, center)
     value = number(value)
     if basis not in ('Fixed Amount', 'Percentage') or (basis == 'Percentage' and value > 100):
@@ -241,8 +241,13 @@ def override(expectation,reason):
 
 def payment_changed(doc,method=None):
     # Supported native post-submit/cancel hook, after outstanding amounts are updated.
-    if not doc.get('cc_center') or not frappe.conf.get('cc_synthetic_dev'):return
-    lock();require_synthetic()
+    if not doc.get('cc_center'):
+        return
+    if not frappe.conf.get('cc_synthetic_dev') and not frappe.conf.get('cc_operational_company'):
+        return
+    lock()
+    if doc.company != require_receivables(doc.cc_center):
+        frappe.throw('Società del movimento non autorizzata.', frappe.PermissionError)
     _reevaluate(doc.cc_center,'Native payment/source change: '+doc.doctype+' '+doc.name+' '+str(method))
     from centrochange_core.finance.admin_queue import _refresh
     _refresh(doc.cc_center,'Native payment/source administrative reconciliation')

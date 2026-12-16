@@ -401,8 +401,8 @@ def _fiscal_existing_in_center(center, customer):
     economic = frappe.get_all('CC Economic Source Link', filters={'center': center}, pluck='customer')
     if not customer or customer not in set(links + economic):
         frappe.throw('Intestatario non disponibile per questo centro.', frappe.PermissionError)
-    if not frappe.db.exists('Customer', customer):
-        frappe.throw('Intestatario fiscale inesistente.')
+    if not frappe.db.exists('Customer', {'name': customer, 'disabled': 0}):
+        frappe.throw('Intestatario fiscale inesistente o disattivato.')
     return customer
 
 
@@ -422,9 +422,9 @@ def _create_patient(center,first_name,sex,uid,practitioner,request_key,reason,la
     from centrochange_core.security.audit import append,internal_write,serialize
     from centrochange_core.security.lifecycle import lock,set_assignment
     from centrochange_core.security.guards import require_operations,require_manager,require_center
-    from centrochange_core.finance.guards import require_synthetic
+    from centrochange_core.finance.guards import require_company
     from centrochange_core.scoped_api import bounded
-    lock();require_operations(center);require_center(center);require_manager();require_synthetic()
+    lock();require_operations(center);require_center(center);require_manager();require_company(center)
     if frappe.db.get_single_value('Healthcare Settings', 'send_registration_msg'):
         frappe.throw('Creazione sospesa: la notifica SMS di registrazione è attiva.')
     if ts_preference is not None and ts_preference not in ('', 'No Opposition', 'Opposed'):
@@ -435,19 +435,22 @@ def _create_patient(center,first_name,sex,uid,practitioner,request_key,reason,la
     mobile=str(mobile or '').strip();phone=str(phone or '').strip()
     presentation = presentation_intake_enabled()
     if presentation:
-        if not first_name or mobile or phone or (email and not email.endswith('@presentation.example.invalid')):
+        if not first_name or mobile or phone:
             frappe.throw('Per le anagrafiche di presentazione sono previsti nomi e recapiti non recapitabili, senza telefoni.')
         if uid:
             frappe.throw('L’identificativo interno del paziente viene generato automaticamente.')
         if not request_key or len(request_key)>160:
             frappe.throw('Indica una chiave valida per la creazione del paziente.')
         uid = 'CC-PRESENTATION-' + sha256((str(center) + ':' + str(request_key)).encode()).hexdigest()[:30]
+    elif frappe.conf.get('cc_synthetic_dev') == 0:
+        if not first_name or not uid:
+            frappe.throw('Indica il nome e un identificativo univoco del paziente.')
     elif not first_name.startswith(('SYNTHETIC','CC-HTTP-')) or not uid.startswith(('SYNTHETIC-','CC-HTTP-')):
         frappe.throw('Nel DEV sono ammesse solo identità esplicitamente sintetiche.')
     if len(first_name)>140 or len(last_name)>140 or len(uid)>140 or len(mobile)>140 or len(phone)>140 or not frappe.db.exists('Gender',sex):
         frappe.throw('Compila i dati identificativi nei limiti previsti e seleziona un sesso valido.')
-    if email and (not email.endswith('@example.invalid') or len(email)>140 or not frappe.utils.validate_email_address(email)):
-        frappe.throw('È consentita solo una email sintetica del dominio example.invalid.')
+    from centrochange_core.operations.profiles import validate_patient_email
+    validate_patient_email(email, presentation)
     if not request_key or len(request_key)>160:frappe.throw('Indica una chiave valida per la creazione del paziente.')
     payer_mode=bounded(payer_mode,'Modalità intestatario',20)
     if payer_mode not in ('self','existing','new'):

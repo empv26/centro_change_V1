@@ -3,7 +3,7 @@ from collections import defaultdict
 import json
 
 import frappe
-from centrochange_core.finance.guards import require_synthetic
+from centrochange_core.finance.guards import require_receivables
 from centrochange_core.finance.native_adapter import payment_mode_account
 from centrochange_core.security.audit import append, internal_write
 from centrochange_core.security.guards import current_rows
@@ -31,7 +31,7 @@ def _receivable_account(customer, company):
 
 def posting_prerequisite(receipt, customer):
     """Missing native mappings leave cash received operationally visible for later posting."""
-    company = require_synthetic()
+    company = require_receivables(receipt.center)
     branch = frappe.db.get_value('Branch',receipt.center,['cc_company','cc_cost_center'],as_dict=True)
     if not branch or not branch.cc_company or not branch.cc_cost_center:
         return 'Configura la società e il centro di costo della sede.'
@@ -60,7 +60,7 @@ def post_new_receipt(receipt_name, reason):
 
 
 def native_payment(receipt, customer, reason):
-    company = require_synthetic()
+    company = require_receivables(receipt.center)
     existing = frappe.db.get_value('Payment Entry', {'cc_operational_receipt': receipt.name}, 'name', for_update=True)
     if existing:
         payment = frappe.get_doc('Payment Entry', existing, for_update=True)
@@ -151,6 +151,8 @@ def cancel_receipt_payment(receipt, reason):
     payment = frappe.db.get_value('Payment Entry', {'cc_operational_receipt': receipt}, 'name', for_update=True)
     if payment:
         doc = frappe.get_doc('Payment Entry', payment, for_update=True)
+        if doc.company != require_receivables(doc.cc_center):
+            frappe.throw('Pagamento estraneo alla società abilitata.', frappe.PermissionError)
         if doc.docstatus != 1:
             frappe.throw('Verifica lo stato del movimento contabile collegato prima della rettifica.')
         with internal_write('cc_accounting_write'):

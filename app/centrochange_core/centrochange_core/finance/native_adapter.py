@@ -5,17 +5,17 @@ service-only role model. Authorize the actual caller, then construct native
 objects; insertion/submission and audit remain in the existing scoped services.
 """
 import frappe
-from centrochange_core.finance.guards import require_finance, require_synthetic
+from centrochange_core.finance.guards import require_finance, require_synthetic, require_receivables, receivable_profile
 
 
 def sales_taxes(center, company):
     require_finance(center, True)
-    if company != require_synthetic() or frappe.db.get_value('Branch', center, 'cc_company') != company:
+    if company != require_receivables(center) or frappe.db.get_value('Branch', center, 'cc_company') != company:
         frappe.throw('Il contesto fiscale non corrisponde alla sede autorizzata.', frappe.PermissionError)
     settings = frappe.get_doc('CC Finance Settings')
     name = settings.sales_tax_template
     if not name:
-        frappe.throw('Verifica il modello fiscale sintetico configurato.')
+        frappe.throw('Verifica il modello fiscale configurato.')
     template = frappe.get_doc('Sales Taxes and Charges Template', name)
     if template.company != company or template.get('disabled'):
         frappe.throw('Il modello fiscale è fuori dal contesto contabile.', frappe.PermissionError)
@@ -72,9 +72,9 @@ def payment_document(invoice, amount, bank_account, mode_of_payment=None):
     invoice = frappe.get_doc(invoice.doctype, invoice.name, for_update=True)
     require_finance(invoice.cc_center, True)
     invoice.check_permission('read')
-    company = require_synthetic()
+    company = require_synthetic() if invoice.doctype == 'Purchase Invoice' else require_receivables(invoice.cc_center)
     branch = frappe.get_doc('Branch', invoice.cc_center)
-    if invoice.company != company or branch.cc_company != company or invoice.cc_fiscal_profile != 'SYNTHETIC_UNVERIFIED':
+    if invoice.company != company or branch.cc_company != company or invoice.cc_fiscal_profile != receivable_profile():
         frappe.throw('Il contesto del pagamento non corrisponde alla sede autorizzata.', frappe.PermissionError)
     if invoice.doctype == 'Purchase Invoice' and not invoice.cc_incoming_source:
         frappe.throw('È richiesta una fonte ricevuta e verificata.', frappe.PermissionError)

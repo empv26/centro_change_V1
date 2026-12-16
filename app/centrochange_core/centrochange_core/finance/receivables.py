@@ -3,7 +3,7 @@ from hashlib import sha256
 import frappe
 from centrochange_core.security.audit import atomic, append, internal_write, serialize
 from centrochange_core.security.lifecycle import lock
-from centrochange_core.finance.guards import require_finance, require_synthetic
+from centrochange_core.finance.guards import require_finance, require_receivables, receivable_profile
 
 
 def key(kind, request_key):
@@ -17,7 +17,11 @@ def invoice(name,write=False):
     if not doc.cc_center:
         frappe.throw('Seleziona una fattura nativa gestita da Centro Change.',frappe.PermissionError)
     require_finance(doc.cc_center,write)
+    if write and (doc.company != require_receivables(doc.cc_center) or doc.cc_fiscal_profile != receivable_profile()):
+        frappe.throw('Fattura estranea al profilo contabile.', frappe.PermissionError)
     for center in invoice_centers(doc):
+        if write:
+            require_receivables(center)
         require_finance(center, write)
     return doc
 
@@ -36,7 +40,7 @@ def result(doc,replay=False):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def draft(sources,posting_date,due_date,request_key,reason):
-    lock(); company=require_synthetic()
+    lock(); company=require_receivables()
     if isinstance(sources,str):
         sources=frappe.parse_json(sources)
     if not isinstance(sources,list) or not sources or len(sources)>200 or len(set(sources))!=len(sources):
@@ -44,6 +48,7 @@ def draft(sources,posting_date,due_date,request_key,reason):
     rows=[frappe.get_doc('CC Economic Source Link',name,for_update=True) for name in sources]
     for row in rows:
         require_finance(row.center,True)
+        require_receivables(row.center)
     if len({r.appointment for r in rows}) != len(rows):
         frappe.throw('Ogni seduta può apparire una sola volta nella fattura.')
     contexts={(r.customer,r.company,r.currency) for r in rows}
@@ -67,11 +72,11 @@ def draft(sources,posting_date,due_date,request_key,reason):
             frappe.throw('La seduta ha già una fattura nativa attiva.')
     accounts=frappe.get_doc('Company',company)
     if rows[0].currency!=accounts.default_currency:
-        frappe.throw('Il profilo fiscale DEV usa solo la valuta della società; nessun cambio viene calcolato automaticamente.')
+        frappe.throw('Il profilo fiscale usa solo la valuta della società; nessun cambio viene calcolato automaticamente.')
     settings=frappe.get_doc('CC Finance Settings')
     income=settings.income_account or accounts.default_income_account
     if not settings.sales_tax_template or not settings.receipt_mode:
-        frappe.throw('Configura e verifica il profilo fiscale DEV prima della bozza.')
+        frappe.throw('Configura e verifica il profilo fiscale prima della bozza.')
     from centrochange_core.finance.native_adapter import sales_taxes
     taxes=sales_taxes(rows[0].center,company)
     with internal_write('cc_accounting_write'):
@@ -79,7 +84,7 @@ def draft(sources,posting_date,due_date,request_key,reason):
             'currency':rows[0].currency,'conversion_rate':1,'posting_date':posting_date,'set_posting_time':1,
             'due_date':due_date,'debit_to':accounts.default_receivable_account,'cc_center':rows[0].center,
             'cc_request_key':key('invoice',request_key),'cc_request_hash':fingerprint,
-            'cc_fiscal_profile':'SYNTHETIC_UNVERIFIED','taxes':taxes,
+            'cc_fiscal_profile':receivable_profile(),'taxes':taxes,
             'payment_schedule':[{'due_date':due_date,'invoice_portion':100,'mode_of_payment':settings.receipt_mode}],'items':[{'item_code':r.service_item,'item_name':r.service_label,
                 'description':r.service_label,'qty':1,'rate':r.price,'income_account':income,'cost_center':r.cost_center,
                 'cc_economic_source':r.name} for r in rows]}).insert(ignore_permissions=True)
@@ -90,7 +95,7 @@ def draft(sources,posting_date,due_date,request_key,reason):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def submit(name,reason):
-    lock(); require_synthetic(); doc=invoice(name,True)
+    lock(); require_receivables(); doc=invoice(name,True)
     if doc.docstatus==1:
         return result(doc,True)
     if doc.docstatus!=0:
@@ -107,7 +112,7 @@ def submit(name,reason):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def pay(name,amount,posting_date,request_key,reason,reference=None,bank_account=None,mode_of_payment=None):
-    lock(); require_synthetic(); doc=invoice(name,True)
+    lock(); require_receivables(); doc=invoice(name,True)
     company=frappe.get_doc('Company',doc.company)
     settings=frappe.get_doc('CC Finance Settings')
     selected_mode=mode_of_payment
@@ -155,7 +160,7 @@ def pay(name,amount,posting_date,request_key,reason,reference=None,bank_account=
 @frappe.whitelist(methods=['POST'])
 @atomic
 def cancel(name,reason):
-    lock(); require_synthetic(); doc=invoice(name,True)
+    lock(); require_receivables(); doc=invoice(name,True)
     if doc.docstatus==2:
         return result(doc,True)
     if not doc.is_return and frappe.db.sql('''select 1 from `tabPayment Entry Reference` r
@@ -174,7 +179,7 @@ def cancel(name,reason):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def credit(name,posting_date,request_key,reason):
-    lock(); require_synthetic(); original=invoice(name,True)
+    lock(); require_receivables(); original=invoice(name,True)
     existing=frappe.db.get_value('Sales Invoice',{'cc_request_key':key('credit',request_key)},for_update=True)
     if existing:
         doc=invoice(existing,True)
@@ -188,7 +193,7 @@ def credit(name,posting_date,request_key,reason):
     target.flags.ignore_permissions=True
     doc=make_sales_return(name,target_doc=target)
     doc.update({'posting_date':posting_date,'set_posting_time':1,'cc_center':original.cc_center,
-        'cc_request_key':key('credit',request_key),'cc_request_hash':None,'cc_fiscal_profile':'SYNTHETIC_UNVERIFIED'})
+        'cc_request_key':key('credit',request_key),'cc_request_hash':None,'cc_fiscal_profile':receivable_profile()})
     for target,source in zip(doc.items,original.items,strict=True):
         target.cc_economic_source=source.cc_economic_source
     with internal_write('cc_accounting_write'):
@@ -208,8 +213,8 @@ def protected(doc,method=None):
     if doc.doctype=='Sales Invoice':
         if doc.patient or any(i.reference_dt or i.reference_dn for i in doc.items):
             frappe.throw('La fatturazione clinica nativa non è prevista dal collegamento contabile.')
-        if not doc.cc_center or doc.cc_fiscal_profile!='SYNTHETIC_UNVERIFIED':
-            frappe.throw('È obbligatorio un contesto contabile sintetico.')
+        if not doc.cc_center or doc.company != require_receivables(doc.cc_center) or doc.cc_fiscal_profile!=receivable_profile():
+            frappe.throw('Verifica il contesto contabile della fattura.')
         for item in doc.items:
             source=frappe.get_doc('CC Economic Source Link',item.cc_economic_source)
             if (source.customer,source.company,source.currency)!=(doc.customer,doc.company,doc.currency) or item.item_code!=source.service_item or abs(item.qty)!=1 or item.rate!=source.price or item.cost_center!=source.cost_center:
@@ -235,7 +240,7 @@ def candidates(center,from_date,to_date):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def amend(name,posting_date,due_date,request_key,reason):
-    lock(); require_synthetic(); original=invoice(name,True)
+    lock(); require_receivables(); original=invoice(name,True)
     if original.docstatus!=2 or original.is_return:
         frappe.throw('Puoi rettificare solo una fattura originale nativa annullata.')
     existing=frappe.db.get_value('Sales Invoice',{'cc_request_key':key('amend',request_key)},for_update=True)

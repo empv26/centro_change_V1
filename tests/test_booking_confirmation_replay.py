@@ -19,11 +19,12 @@ class ConfirmationReplayTests(unittest.TestCase):
         doc.save = lambda **kwargs: doc
         calls = []
         frappe = types.ModuleType('frappe')
+        frappe.QueryDeadlockError = type('QueryDeadlockError', (Exception,), {})
         frappe.whitelist = lambda **kwargs: lambda f: f
         frappe.conf = {'cc_email_booking_confirmation_enabled': 1}
         frappe.get_doc = lambda *args, **kwargs: doc
-        frappe.sendmail = lambda **kwargs: calls.append(kwargs) or object()
-        frappe.db = types.SimpleNamespace(savepoint=lambda *a: None, rollback=lambda **k: None)
+        frappe.sendmail = lambda **kwargs: calls.append(kwargs) or types.SimpleNamespace(name='Q')
+        frappe.db = types.SimpleNamespace(savepoint=lambda *a: None, rollback=lambda **k: None, get_value=lambda *a, **k: 'Not Sent')
         audit = types.ModuleType('centrochange_core.security.audit')
         audit.atomic = lambda f: f
         audit.append = lambda *a, **k: None
@@ -43,6 +44,10 @@ class ConfirmationReplayTests(unittest.TestCase):
             spec.loader.exec_module(module)
         self.assertEqual(module.deliver('C'), {'state': 'Pending', 'replay': False})
         self.assertEqual(module.deliver('C'), {'state': 'Pending', 'replay': True})
+        self.assertEqual(doc.email_queue_id, 'Q')
+        for status, expected in [('Error', 'Failed'), (None, 'Failed'), ('Not Sent', 'Pending'), ('Sent', 'Sent')]:
+            frappe.db.get_value = lambda *a, **k: status
+            self.assertEqual(module.deliver('C'), {'state': expected, 'replay': True})
         self.assertEqual(len(calls), 1)
 
     def test_empty_sendmail_result_is_not_recorded_as_successful_enqueue(self):
@@ -54,6 +59,7 @@ class ConfirmationReplayTests(unittest.TestCase):
         doc.update = update
         doc.save = lambda **kwargs: doc
         frappe = types.ModuleType('frappe')
+        frappe.QueryDeadlockError = type('QueryDeadlockError', (Exception,), {})
         frappe.whitelist = lambda **kwargs: lambda f: f
         frappe.conf = {'cc_email_booking_confirmation_enabled': 1}
         frappe.get_doc = lambda *args, **kwargs: doc
@@ -85,6 +91,7 @@ class ConfirmationReplayTests(unittest.TestCase):
         doc.save = lambda **kwargs: doc
         calls = []
         frappe = types.ModuleType('frappe')
+        frappe.QueryDeadlockError = type('QueryDeadlockError', (Exception,), {})
         frappe.whitelist = lambda **kwargs: lambda f: f
         frappe.conf = {'cc_email_booking_confirmation_enabled': 1}
         frappe.get_doc = lambda *args, **kwargs: doc

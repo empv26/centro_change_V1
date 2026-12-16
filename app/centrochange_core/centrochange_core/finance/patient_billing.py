@@ -5,7 +5,7 @@ import json
 
 import frappe
 from centrochange_core.finance import bridge, operational_receipts as receipts, receivables
-from centrochange_core.finance.guards import patient_context, require_finance, require_synthetic
+from centrochange_core.finance.guards import patient_context, require_finance, require_receivables
 from centrochange_core.finance.receipt_posting import apply_to_invoice, native_payment
 from centrochange_core.security.audit import append, atomic, retry_deadlock_once, serialize
 from centrochange_core.security.guards import centers, current_rows, is_manager
@@ -183,7 +183,7 @@ def _amounts(raw, eligible):
 def process(patient, center, action, appointments, request_key, reason, posting_date=None,
             mode_of_payment=None, allocations=None):
     lock()
-    company = require_synthetic()
+    company = require_receivables(center)
     patient_context(patient, center, True)
     if action not in ('payment', 'invoice', 'payment_and_invoice') or not reason or not reason.strip() or len(reason)>2000:
         frappe.throw('Seleziona un’azione e indica la causale.')
@@ -200,6 +200,7 @@ def process(patient, center, action, appointments, request_key, reason, posting_
     couples = sorted({(r.patient,r.cc_center) for r in rows})
     for other, venue in couples:
         patient_context(other, venue, True)
+        require_receivables(venue)
         if not owner or frappe.db.get_value('Patient', other, 'customer', for_update=True) != owner:
             frappe.throw('Le sedute devono condividere l’intestatario fiscale.')
     if any(r.company != company or r.cc_currency_snapshot != 'EUR' for r in rows):
@@ -260,7 +261,7 @@ def post_receipt(patient, center, receipt, reason):
     """Account for existing money without recording another receipt or changing its date."""
     from centrochange_core.finance.receipt_posting import _net_receipts, posting_prerequisite
     lock()
-    require_synthetic()
+    require_receivables(center)
     patient_context(patient, center, True)
     if not reason or not reason.strip() or len(reason)>2000:
         frappe.throw('Indica la causale della contabilizzazione.')
@@ -294,7 +295,7 @@ def post_receipt(patient, center, receipt, reason):
 def payment_configuration():
     from centrochange_core.finance.guards import require_finance_manager
     require_finance_manager()
-    company = require_synthetic()
+    company = require_receivables()
     accounts = current_rows('Account', {'company':company,'disabled':0,'is_group':0,
                             'account_currency':'EUR','account_type':['in',['Bank','Cash']]},
                             fields=['name','account_name','account_type'])
@@ -320,7 +321,7 @@ def configure_payment_mode(name, account, reason, request_key, expected_account=
     from centrochange_core.finance.guards import require_finance_manager
     lock()
     require_finance_manager()
-    company = require_synthetic()
+    company = require_receivables()
     key = receivables.key('payment-mode', request_key)
     if not reason or not reason.strip() or len(reason)>2000:
         frappe.throw('Indica la causale della configurazione.')

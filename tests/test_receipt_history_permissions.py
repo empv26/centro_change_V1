@@ -23,7 +23,7 @@ class ReceiptHistoryPermissions(unittest.TestCase):
         frappe.has_permission = lambda doctype, permission, name: name == 'allowed'
         guards = types.ModuleType('centrochange_core.finance.guards')
         guards.patient_context = lambda *a, **k: None
-        guards.require_synthetic = lambda: None
+        guards.require_receivables = lambda center=None: None
         audit = types.ModuleType('centrochange_core.security.audit')
         audit.atomic = lambda f: f
         audit.append = audit.internal_write = audit.serialize = lambda *a, **k: None
