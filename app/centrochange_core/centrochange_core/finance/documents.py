@@ -287,7 +287,7 @@ def readiness(center, name):
             frappe.throw('Prestazione di altra società.', frappe.PermissionError)
         preferences.add(frappe.db.get_value('Patient', source.patient, 'cc_ts_preference'))
     if 'Opposed' in preferences:
-        checks.append('Opposizione TS presente. Escludi le prestazioni interessate dall’invio.')
+        checks.append('In anagrafica risulta opposizione TS. Verifica la scelta registrata per ogni prestazione.')
     if preferences - {'No Opposition','Opposed'}:
         checks.append('Preferenza TS da acquisire per una o più prestazioni.')
     if 'No Opposition' in preferences:

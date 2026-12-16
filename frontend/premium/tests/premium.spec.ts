@@ -3168,7 +3168,7 @@ test('profilo locale collega un fornitore verificato ai compensi', async ({page}
 
 test('modelli email gestionali, anteprima, salvataggio e storico',async({page},testInfo)=>{
   await mockApi(page)
-  const model={can_simulate:true,kind:'reminder',title:'Promemoria appuntamento',variables:['data'],body:'Seduta del [[data]]',version:''}
+  const model={can_simulate:true,kind:'reminder',title:'Promemoria appuntamento',variables:['data','ora'],body:'Seduta del [[data]] alle [[ora]]',version:''}
   let saved=false
   await page.route('**/centrochange_core.operations.mail_templates.*',route=>{
     const action=new URL(route.request().url()).pathname.split('.').pop()
@@ -3177,22 +3177,22 @@ test('modelli email gestionali, anteprima, salvataggio e storico',async({page},t
     expect(route.request().headers()['x-frappe-csrf-token']).toBe('synthetic-test-token')
     const body=route.request().postDataJSON()
     expect(body.kind).toBe('reminder')
-    if(action==='preview')return route.fulfill({json:{message:'Visita del 18/12/2026'}})
+    if(action==='preview')return route.fulfill({json:{message:'Visita del 18/12/2026 alle 15:30'}})
     if(action==='simulate'){
       expect(body.version).toBe('v2')
       return route.fulfill({json:{message:{replay:false}}})
     }
     expect(action).toBe('save')
-    expect(body).toMatchObject({body:'Visita del [[data]]',version:'',reason:'Testo più breve'})
+    expect(body).toMatchObject({body:'Visita del [[data]] alle [[ora]]',version:'',reason:'Testo più breve'})
     saved=true
     return route.fulfill({json:{message:{...model,body:body.body,version:'v2'}}})
   })
   await page.goto('./#Notifiche')
   await page.getByRole('button',{name:'Gestisci modelli email'}).click()
   const modal=page.getByRole('dialog',{name:'Modelli email'})
-  await modal.getByLabel('Testo del modello').fill('Visita del [[data]]')
+  await modal.getByLabel('Testo del modello').fill('Visita del [[data]] alle [[ora]]')
   await modal.getByRole('button',{name:'Anteprima email'}).click()
-  await expect(modal.getByText('Visita del 18/12/2026')).toBeVisible()
+  await expect(modal.getByText('Visita del 18/12/2026 alle 15:30')).toBeVisible()
   await modal.getByLabel('Motivo della modifica').fill('Testo più breve')
   await modal.getByRole('button',{name:'Salva modello'}).click()
   await expect(modal.getByText('Modello salvato.')).toBeVisible()

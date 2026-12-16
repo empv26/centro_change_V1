@@ -131,7 +131,7 @@
     "centrochange_core/finance/compensation_acceptance.py": "b6dd7962dbb1db96dd3c7a22c2a7b35ed543420a90fa4718fb39e614cb313589",
     "centrochange_core/finance/dev_acceptance.py": "d8a8f5e3d443360ef968b407263e6168a996035ccb6d1f730d9978a705f1f320",
     "centrochange_core/finance/dev_profile.py": "e229ad8ab5fe855716345da47a42a84207023d7603c777a81071797507a2f8fe",
-    "centrochange_core/finance/documents.py": "b09196b98bfae476294cee60927dafed1456728f8803e8e768efb4c34385ee4b",
+    "centrochange_core/finance/documents.py": "2bfb601fe3fa0c1ecd697cbc16a98a61df0588ef5b89450d10f7883ad90fdad0",
     "centrochange_core/finance/economics.py": "f48d250a36f116358f1657d3a7a13570c56141ea0dac98063e24aff5ab8180a9",
     "centrochange_core/finance/economics_acceptance.py": "c36a61516dfe597bc0694a7672bb700e378a2962c867da8e7c6c7ea7c987452d",
     "centrochange_core/finance/expectation_ui_acceptance.py": "9fc5714d5e1df20614f09afb2b6ec9d77c267bd3b6bb9901361ab230528fba66",
