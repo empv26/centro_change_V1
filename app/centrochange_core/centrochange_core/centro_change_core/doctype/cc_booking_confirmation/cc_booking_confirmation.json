@@ -12,7 +12,8 @@
   "state",
   "attempts",
   "communication",
-  "last_error"
+  "last_error",
+  "email_queue_id"
  ],
  "fields": [
   {
@@ -51,7 +52,7 @@
    "label": "State",
    "fieldtype": "Select",
    "read_only": 1,
-   "options": "Pending\nSimulated Sent\nFailed",
+   "options": "Pending\nSimulated Sent\nFailed\nSent",
    "reqd": 1,
    "default": "Pending"
   },
@@ -72,6 +73,12 @@
    "fieldname": "last_error",
    "label": "Last Error",
    "fieldtype": "Small Text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "email_queue_id",
+   "label": "Email Queue ID",
+   "fieldtype": "Data",
    "read_only": 1
   }
  ],

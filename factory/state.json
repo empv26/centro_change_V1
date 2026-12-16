@@ -4,5 +4,75 @@
   "project_id": "CENTROCHANGE-HC-0005",
   "handoff_ref": "github:2008hitch-afk/hitch-client-discovery/clients/HC-0005/CLIENT-CONTEXT-MANIFEST.yaml",
   "notice": "Baseline V1. Il registro raccoglie i nuovi mandati. Requisiti e prove trasferite sono indicizzati in docs/STATUS.md e docs/qa/FUNCTIONAL-COVERAGE-DETAIL.csv.",
-  "goals": []
+  "goals": [
+    {
+      "id": "CC-V1-PRELIVE",
+      "title": "Completamento operativo pre-Go-Live",
+      "outcome": "Percorso dalla prenotazione alla quadratura e migrazione verificato in ambiente isolato, lacune e gate documentati per il collaudo Owner",
+      "type": "FEATURE",
+      "status": "ACTIVE",
+      "issue_ref": "github:empv26/centro_change_V1/issues/1",
+      "authorization_ref": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7766658649",
+      "dependencies": [],
+      "acceptance": [
+        {
+          "id": "AC-1",
+          "description": "Prenotazione concorrente unica e calendario condiviso tra modalità",
+          "status": "PENDING"
+        },
+        {
+          "id": "AC-2",
+          "description": "Conferma per modalità e direttore, senza duplicazioni",
+          "status": "PENDING"
+        },
+        {
+          "id": "AC-3",
+          "description": "Isolamento per sede e professionista, protezione delle note dopo revoca",
+          "status": "PENDING"
+        },
+        {
+          "id": "AC-4",
+          "description": "Anagrafica, prenotazione e chiusura con replay",
+          "status": "PENDING"
+        },
+        {
+          "id": "AC-5",
+          "description": "Quadratura contabile e compensi senza soglia implicita",
+          "status": "PENDING"
+        },
+        {
+          "id": "AC-6",
+          "description": "Prova migrazione con scarti, replay e annullamento",
+          "status": "PENDING"
+        },
+        {
+          "id": "AC-7",
+          "description": "Regressioni, ripristino isolato e review indipendente",
+          "status": "PENDING"
+        }
+      ],
+      "tests": [],
+      "skill_runs": {},
+      "review": {
+        "status": "PENDING"
+      },
+      "result_report": "docs/STATUS.md",
+      "commit_sha": "",
+      "risk_flags": [
+        "sensitive_permissions"
+      ],
+      "approvals": {},
+      "implementer": "Codex",
+      "ui_impact": "YES",
+      "ui_rationale": "Nuovo paziente distingue il profilo operativo da quello sintetico mantenendo il modulo Premium.",
+      "ui_identity_change": "NO",
+      "ui_design_contract": "",
+      "ui_interfaces": [
+        "PATIENT-INTAKE"
+      ],
+      "uat_results": [],
+      "uat_report": "",
+      "owner_ui_acceptance": []
+    }
+  ]
 }

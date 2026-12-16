@@ -633,6 +633,7 @@ function ProfessionalGender({center, value, onChange}: {center: string; value: s
 function NewPatient({ center, onClose, onCreated }: { center: string; onClose: () => void; onCreated: (patient: Patient) => void }) {
   const [draft, setDraft] = useState({ first_name: '', last_name: '', email: '', mobile: '', phone: '', sex: '', uid: '', ts_preference: '', reason: '' })
   const [genders, setGenders] = useState<string[]>([])
+  const [operationalIntake, setOperationalIntake] = useState(false)
   const [presentationIntake, setPresentationIntake] = useState<boolean | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -644,7 +645,7 @@ function NewPatient({ center, onClose, onCreated }: { center: string; onClose: (
   const [payerLast, setPayerLast] = useState('')
   const [payerTaxId, setPayerTaxId] = useState('')
   const key = useRef(requestKey())
-  useEffect(() => { let live = true; ops<{ genders: string[]; presentation_intake?: boolean }>('profiles.patient_creation_options', { center }).then(result => { if (live) {setGenders(result.genders);setPresentationIntake(Boolean(result.presentation_intake))} }).catch(e => { if (live) setError(getError(e)) }); return () => { live = false } }, [center])
+  useEffect(() => { let live = true; ops<{ genders: string[]; presentation_intake?: boolean; operational_intake?: boolean }>('profiles.patient_creation_options', { center }).then(result => { if (live) {setGenders(result.genders);setPresentationIntake(Boolean(result.presentation_intake));setOperationalIntake(Boolean(result.operational_intake))} }).catch(e => { if (live) setError(getError(e)) }); return () => { live = false } }, [center])
   useEffect(() => {
     if (payerMode !== 'existing') return
     let live = true
@@ -668,12 +669,12 @@ function NewPatient({ center, onClose, onCreated }: { center: string; onClose: (
     } catch (e) { setError(getError(e)) } finally { setBusy(false) }
   }
   return <Modal title="Nuovo paziente" onClose={onClose}><form onSubmit={event => void submit(event)}>
-    {presentationIntake === false && <p className="scope-note">Ambiente sintetico: nome e identificativo iniziano con SYNTHETIC; email solo example.invalid.</p>}
+    {presentationIntake === false && !operationalIntake && <p className="scope-note">Ambiente sintetico: nome e identificativo iniziano con SYNTHETIC; email solo example.invalid.</p>}
     <Field label="Nome" required><input required maxLength={140} value={draft.first_name} onChange={e => change('first_name', e.target.value)} /></Field>
     <Field label="Cognome"><input maxLength={140} value={draft.last_name} onChange={e => change('last_name', e.target.value)} /></Field>
     <Field label="Sesso anagrafico" required><select required value={draft.sex} onChange={e => change('sex', e.target.value)}><option value="">Seleziona</option>{genders.map(value => <option key={value} value={value}>{genderName(value)}</option>)}</select></Field>
     {presentationIntake === false && <>
-      <Field label="Identificativo sintetico" required><input required maxLength={140} value={draft.uid} onChange={e => change('uid', e.target.value)} /></Field>
+      <Field label={operationalIntake ? "Identificativo paziente" : "Identificativo sintetico"} required><input required maxLength={140} value={draft.uid} onChange={e => change('uid', e.target.value)} /></Field>
       <Field label="Email"><input type="email" maxLength={140} value={draft.email} onChange={e => change('email', e.target.value)} /></Field>
       <Field label="Telefono"><input type="tel" maxLength={140} value={draft.phone} onChange={e => change('phone', e.target.value)} /></Field>
       <Field label="Cellulare"><input type="tel" maxLength={140} value={draft.mobile} onChange={e => change('mobile', e.target.value)} /></Field>

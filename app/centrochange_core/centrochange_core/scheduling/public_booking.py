@@ -85,7 +85,7 @@ def first_meeting(route,first_name,last_name,email,appointment_date,appointment_
 	for value in (first_name,last_name):
 		if not isinstance(value,str) or not value.strip() or len(value)>80 or re.search(r'[<>\r\n]',value):
 			frappe.throw('Controlla i dati identificativi del paziente.')
-	if not isinstance(email,str) or len(email)>140:
+	if not isinstance(email,str) or len(email)>140 or not re.fullmatch(r'[^@,;<>\s]+@[^@,;<>\s]+', email):
 		frappe.throw('Inserisci un indirizzo email valido.')
 	frappe.utils.validate_email_address(email,throw=True)
 	if frappe.conf.get('cc_synthetic_dev')==1 and not email.endswith('@example.invalid'):

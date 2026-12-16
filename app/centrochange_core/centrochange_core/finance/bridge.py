@@ -4,7 +4,7 @@ import frappe
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows
-from centrochange_core.finance.guards import require_finance_manager,patient_context,require_finance,require_synthetic
+from centrochange_core.finance.guards import require_finance_manager,patient_context,require_finance,require_synthetic,require_receivables
 
 
 def practitioner_supplier_names(visible_suppliers):
@@ -111,9 +111,10 @@ def map_practitioner(practitioner,center,reason,supplier=None):
 @atomic
 def capture(appointment,reason):
     lock()
-    require_synthetic()
     doc=frappe.get_doc('Patient Appointment',appointment,for_update=True)
     patient_context(doc.patient,doc.cc_center,write=True)
+    if doc.company != require_receivables(doc.cc_center):
+        frappe.throw('Società della seduta non autorizzata.', frappe.PermissionError)
     center=frappe.get_doc('Branch',doc.cc_center,for_update=True)
     customer=frappe.db.get_value('Patient',doc.patient,'customer',for_update=True)
     supplier=frappe.db.get_value('Healthcare Practitioner',doc.practitioner,'supplier',for_update=True)

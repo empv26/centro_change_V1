@@ -37,6 +37,54 @@ def require_synthetic():
     return COMPANY
 
 
+def require_company(center=None):
+    """Only explicit Site opt-in can enable a non-demo company. Never authorizes a user."""
+    if frappe.conf.get('cc_synthetic_dev') == 1:
+        return require_synthetic()
+    from centrochange_core.dev_bootstrap import COMPANY
+    company = frappe.conf.get('cc_operational_company')
+    if (frappe.conf.get('cc_synthetic_dev') != 0 or not isinstance(company, str)
+            or not company or company == COMPANY
+            or frappe.db.get_single_value('Global Defaults', 'default_company') != company
+            or not frappe.db.exists('Company', {'name': company, 'country': 'Italy', 'default_currency': 'EUR'})):
+        frappe.throw('Società operativa non abilitata per questo ambiente.', frappe.PermissionError)
+    if center and frappe.db.get_value('Branch', center, 'cc_company') != company:
+        frappe.throw('Sede non associata alla società abilitata.', frappe.PermissionError)
+    return company
+
+
+def require_receivables(center=None):
+    """Local patient accounting only. Provider and supplier gates remain separate."""
+    company = require_company(center)
+    if frappe.conf.get('cc_synthetic_dev') == 1:
+        return company
+    settings = frappe.get_doc('CC Finance Settings')
+    if (settings.company != company or settings.fiscal_configuration_verified != 1
+            or settings.simulation_only != 1 or not settings.sales_tax_template):
+        frappe.throw('Verifica il profilo contabile della società.', frappe.PermissionError)
+    if center:
+        cost = frappe.db.get_value('Branch', center, 'cc_cost_center')
+        if not cost or not frappe.db.exists('Cost Center', {
+                'name': cost, 'company': company, 'is_group': 0, 'disabled': 0}):
+            frappe.throw('Centro di costo della sede non valido.', frappe.PermissionError)
+    return company
+
+
+def require_session_scope(center, company, appointments, **identity):
+    """Retained sessions never move to a new company when a Branch is remapped."""
+    names = set(appointments)
+    rows = frappe.db.get_values('Patient Appointment', filters={
+        'name': ['in', sorted(names)], 'company': company, 'cc_center': center,
+        'cc_currency_snapshot': 'EUR', **identity,
+    }, fieldname='name', pluck=True, for_update=True) if names else []
+    if not names or set(rows) != names:
+        frappe.throw('Seduta estranea al contesto contabile autorizzato.', frappe.PermissionError)
+
+
+def receivable_profile():
+    return 'SYNTHETIC_UNVERIFIED' if frappe.conf.get('cc_synthetic_dev') == 1 else 'LOCAL_ONLY'
+
+
 def source_names(user=None):
     if is_manager(user):
         return current_rows('CC Economic Source Link',pluck='name')

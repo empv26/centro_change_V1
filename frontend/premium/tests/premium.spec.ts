@@ -163,6 +163,32 @@ test('Nuovo paziente usa il servizio controllato e apre la scheda', async ({ pag
 })
 
 
+test('Nuovo paziente operativo usa l’identificativo del centro', async ({ page }, testInfo) => {
+  await mockApi(page)
+  await page.route('**/api/method/centrochange_core.operations.profiles.patient_creation_options*', route =>
+    route.fulfill({ json: { message: { genders: ['Female'], operational_intake: true } } }))
+  let saved: Record<string, unknown> | undefined
+  await page.route('**/api/method/centrochange_core.operations.workspace.create_patient', route => {
+    saved = route.request().postDataJSON()
+    return route.fulfill({ json: { message: { name: 'PAT-001', replay: false } } })
+  })
+  await page.goto('./#Pazienti')
+  await page.getByRole('button', { name: 'Nuovo paziente' }).click()
+  const form = page.getByRole('dialog', { name: 'Nuovo paziente' })
+  await form.getByLabel(/^Nome/).fill('Prova')
+  await form.getByLabel('Sesso anagrafico').selectOption('Female')
+  await form.getByLabel('Identificativo paziente').fill('TEST-001')
+  await expect(form.getByText(/sintetico/i)).toHaveCount(0)
+  await expect(form.getByLabel('Email')).toBeVisible()
+  expect(await form.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+  await page.screenshot({path: testInfo.outputPath('intake.png')})
+  await form.getByLabel('Motivo').fill('Prova inserimento')
+  await form.getByRole('button', { name: 'Crea paziente' }).click()
+  await expect(page.locator('.patient-detail-page')).toBeVisible()
+  expect(saved).toMatchObject({uid: 'TEST-001', email: '', payer_mode: 'self'})
+})
+
+
 test('Fiscal payer flow: default is the patient; existing Customer is reused by its scoped ID', async ({page}) => {
   await mockApi(page)
   await page.route('**/api/method/centrochange_core.operations.profiles.patient_creation_options*', route =>
@@ -1739,14 +1765,14 @@ test('date umane e cambio ora Europe/Rome conservano giorno canonico', async ({ 
   expect(result).toEqual(['29/03/2026', '25/10/2026', '2026-03-29', '2026-03-29', '2026-10-25'])
 })
 
-test('navigazione non chiama CRUD generico né domini terzi', async ({ page }) => {
+test('navigazione non chiama CRUD generico né domini terzi', async ({ page, baseURL }) => {
   await mockApi(page)
   const urls: string[] = []
   page.on('request', request => urls.push(request.url()))
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Agenda' })).toBeVisible()
   expect(urls.filter(url => url.includes('/api/resource/'))).toEqual([])
-  expect(urls.filter(url => !url.startsWith('http://127.0.0.1:5182/'))).toEqual([])
+  expect(urls.filter(url => new URL(url).origin !== new URL(baseURL!).origin)).toEqual([])
 })
 
 test('data italiana non valida blocca prenotazione e ISO valido raggiunge API', async ({ page }) => {

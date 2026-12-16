@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import json
 import frappe
-from centrochange_core.finance.guards import patient_context, require_synthetic
+from centrochange_core.finance.guards import patient_context, require_receivables
 from centrochange_core.security.audit import atomic, append, internal_write, serialize
 from centrochange_core.security.guards import current_rows
 from centrochange_core.security.lifecycle import lock
@@ -72,7 +72,7 @@ def history(patient, center):
 @atomic
 def reverse(patient, center, receipt, reason, request_key):
     """Correct a whole operational receipt; does not execute a monetary refund."""
-    lock(); require_synthetic(); patient_context(patient, center, True)
+    lock(); require_receivables(center); patient_context(patient, center, True)
     if not reason or not reason.strip() or len(reason) > 2000 or not request_key or len(request_key) > 140:
         frappe.throw('Indica causale e identificativo validi.')
     original = frappe.get_doc('CC Operational Receipt', receipt, for_update=True)
@@ -81,8 +81,10 @@ def reverse(patient, center, receipt, reason, request_key):
     entries = json.loads(original.allocations)
     if not entries or any(not isinstance(x.get('cents'), int) or x['cents'] <= 0 or x.get('reversal_of') for x in entries):
         frappe.throw('Seleziona un incasso originale da rettificare.')
+    company = require_receivables(center)
     for item in entries:
-        if not frappe.has_permission('Patient Appointment', 'read', item['appointment']):
+        if (frappe.db.get_value('Patient Appointment',item['appointment'],'company') != company
+                or not frappe.has_permission('Patient Appointment', 'read', item['appointment'])):
             frappe.throw('Una seduta non è disponibile per questo incasso.', frappe.PermissionError)
     key = sha256((frappe.session.user + '\0' + request_key).encode()).hexdigest()
     fingerprint = sha256(serialize(['reverse', patient, center, receipt, reason]).encode()).hexdigest()
@@ -133,7 +135,7 @@ def reverse(patient, center, receipt, reason, request_key):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def record(patient, center, receipt_date, mode_of_payment, reason, request_key, allocations):
-    lock(); require_synthetic(); patient_context(patient, center, True)
+    lock(); require_receivables(center); patient_context(patient, center, True)
     result = _record(patient, center, receipt_date, mode_of_payment, reason, request_key, allocations)
     return _finish_legacy_receipt(result, reason)
 
@@ -141,7 +143,7 @@ def record(patient, center, receipt_date, mode_of_payment, reason, request_key, 
 def record_from_authorized_closure(doc, mode_of_payment, reason):
     # Private helper: the lifecycle caller has already enforced appointment,
     # practitioner and center permissions under the same transaction lock.
-    require_synthetic()
+    require_receivables(doc.cc_center)
     result = _record(doc.patient, doc.cc_center, frappe.utils.today(), mode_of_payment, reason,
         'legacy-settlement:' + doc.name + ':' + str(int(doc.cc_settlement_revision or 0)+1),
         [{'appointment':doc.name, 'amount':doc.cc_price_snapshot}])
@@ -177,8 +179,10 @@ def _record(patient, center, receipt_date, mode_of_payment, reason, request_key,
     entries.sort(key=lambda item: item['appointment'])
     if len({item['appointment'] for item in entries}) != len(entries):
         frappe.throw('Ogni seduta può essere selezionata una sola volta.')
+    company = require_receivables(center)
     for item in entries:
-        if not frappe.has_permission('Patient Appointment', 'read', item['appointment']):
+        if (frappe.db.get_value('Patient Appointment',item['appointment'],'company') != company
+                or not frappe.has_permission('Patient Appointment', 'read', item['appointment'])):
             frappe.throw('Una seduta non è disponibile per questo incasso.', frappe.PermissionError)
     key = sha256((frappe.session.user + '\0' + request_key).encode()).hexdigest()
     fingerprint = sha256(serialize([patient, center, str(date), mode_of_payment, reason, entries]).encode()).hexdigest()

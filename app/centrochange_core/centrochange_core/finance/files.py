@@ -57,12 +57,12 @@ def accounting_attachment_context(doc, deleting=False):
         return False
     if not doc.attached_to_name or not isinstance(doc.attached_to_name, (str, int)):
         frappe.throw('Indica il riferimento canonico dell’allegato fattura.')
-    from centrochange_core.finance.guards import require_finance, require_synthetic
+    from centrochange_core.finance.guards import require_finance, require_receivables, receivable_profile
     invoice = frappe.get_doc('Sales Invoice', doc.attached_to_name)
     require_finance(invoice.cc_center, True)
     invoice.check_permission('read')
-    if not invoice.cc_center or invoice.company != require_synthetic() or invoice.cc_fiscal_profile != 'SYNTHETIC_UNVERIFIED':
-        frappe.throw('Seleziona un allegato fattura demo gestito.', frappe.PermissionError)
+    if not invoice.cc_center or invoice.company != require_receivables(invoice.cc_center) or invoice.cc_fiscal_profile != receivable_profile():
+        frappe.throw('Seleziona un allegato fattura gestito.', frappe.PermissionError)
     if not frappe.utils.cint(doc.is_private) or doc.is_remote_file or not str(doc.file_name).endswith('.xml'):
         frappe.throw('L’allegato contabile nativo deve essere un XML locale e privato.', frappe.PermissionError)
     from frappe.database.schema import SPECIAL_CHAR_PATTERN

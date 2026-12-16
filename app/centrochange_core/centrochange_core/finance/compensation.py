@@ -8,7 +8,7 @@ from decimal import Decimal, InvalidOperation
 
 import frappe
 
-from centrochange_core.finance.guards import require_finance, require_synthetic
+from centrochange_core.finance.guards import require_finance, require_receivables, require_session_scope, require_synthetic
 from centrochange_core.finance.professional_economics import configure_permission, digest, latest_expectations, threshold
 from centrochange_core.security.audit import append, atomic, internal_write
 from centrochange_core.security.guards import current_rows, is_manager, practitioner_for, roles
@@ -44,7 +44,7 @@ def _scope(center, practitioner, write=False):
         return own, True
     if write:
         configure_permission(center)
-        require_synthetic()
+        require_receivables(center)
     else:
         require_finance(center)
         if 'CC Accountant' in roles() and not is_manager() and 'CC Secretariat' not in roles():
@@ -321,7 +321,7 @@ def _position(center, practitioner, start=None, end=None, personal=False, includ
         if not settled:
             ranks[row.patient] += 1
         limit = (rule.suggestion_threshold if rule and rule.use_threshold else
-                 old_threshold.max_unpaid_sessions_compensated if old_threshold else None)
+                 old_threshold.max_unpaid_sessions_compensated if rule and not rule.unpaid_policy and old_threshold else None)
         include = bool(rule and rule.unpaid_policy == 'Include Unpaid')
         if rule and not rule.unpaid_policy and old_threshold:
             include = True
@@ -395,6 +395,7 @@ def decide(center, practitioner, lines, action, reason, request_key):
     if not isinstance(request_key,str) or not 1 <= len(request_key) <= 140 or not reason or not reason.strip():
         frappe.throw('Indica un identificativo e una motivazione.')
     selections = _payload(lines, action)
+    require_session_scope(center, require_receivables(center), selections, practitioner=practitioner)
     fingerprint = digest([center,practitioner,action,reason,selections])
     replay = frappe.db.get_value(STATEMENT, {'request_key':request_key}, ['name','request_hash'], as_dict=True, for_update=True)
     if replay:
@@ -430,6 +431,8 @@ def decide(center, practitioner, lines, action, reason, request_key):
 def _manage_statement(name):
     doc = frappe.get_doc(STATEMENT, name, for_update=True)
     _scope(doc.center, doc.practitioner, True)
+    require_session_scope(doc.center, require_receivables(doc.center),
+                          [line.appointment for line in doc.lines], practitioner=doc.practitioner)
     return doc
 
 

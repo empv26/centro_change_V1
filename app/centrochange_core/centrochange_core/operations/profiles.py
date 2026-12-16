@@ -1,8 +1,23 @@
 """Existing operational identities, scoped to an authorized center context."""
+import re
 import frappe
 from centrochange_core.security.audit import atomic, retry_deadlock_once
 from centrochange_core.scoped_api import bounded, create, deny_extra, manager, mutate, page
 from centrochange_core.security.guards import is_manager, patient_contexts, practitioner_for, require_center, require_operational_center, roles
+
+
+def validate_patient_email(email, presentation, previous=None):
+    if not email:
+        return
+    if (len(email)>140 or not re.fullmatch(r'[^@,;<>\s]+@[^@,;<>\s]+', email)
+            or not frappe.utils.validate_email_address(email)):
+        frappe.throw('Indica un solo indirizzo email valido.')
+    if frappe.conf.get('cc_synthetic_dev') == 1:
+        domain = 'presentation.example.invalid' if presentation else 'example.invalid'
+        actual = email.rsplit('@', 1)[1]
+        unchanged = email == (previous or '').strip().lower() and actual in ('example.invalid', 'presentation.example.invalid')
+        if actual != domain and not unchanged:
+            frappe.throw(f'Usa un indirizzo di prova del dominio {domain}.')
 
 
 def _atomic_provision(function):
@@ -92,38 +107,39 @@ def fiscal_payers(center, search=''):
     """Fiscal payer lookup restricted to exact current-center relationships."""
     manager(center)
     needle=bounded(search,'Ricerca intestatario',100,required=False).casefold()
-    from centrochange_core.operations.workspace import _fiscal_existing_in_center
-    patients=frappe.get_all('CC Patient Assignment',filters={'center':center},pluck='patient')
-    linked=frappe.get_all('Patient',filters={'name':['in',patients or ['']]},pluck='customer')
-    economic=frappe.get_all('CC Economic Source Link',filters={'center':center},pluck='customer')
-    names=sorted({value for value in linked+economic if value})
-    rows=frappe.get_all('Customer',filters={'name':['in',names or ['']]},
-                        fields=['name','customer_name','tax_id'],order_by='customer_name,name',page_length=501)
-    if len(rows)>500:
-        frappe.throw('Troppi intestatari: restringi il centro.')
-    result=[]
-    for row in rows:
-        label=str(row.customer_name or '')
-        if needle and needle not in label.casefold() and needle not in str(row.name).casefold() and needle not in str(row.tax_id or '').casefold():
-            continue
-        result.append({'name':row.name,'label':label,'tax_hint':('••••'+str(row.tax_id)[-4:]) if row.tax_id else ''})
-        if len(result)>=50:
-            break
+    # Match before limiting. Use literal substring search, including % and _.
+    rows=frappe.db.sql("""
+        select c.name, c.customer_name, c.tax_id from tabCustomer c
+        where c.disabled=0 and (exists (select 1 from tabPatient p join `tabCC Patient Assignment` a on a.patient=p.name
+                       where a.center=%s and p.customer=c.name)
+               or exists (select 1 from `tabCC Economic Source Link` e where e.center=%s and e.customer=c.name))
+          and (locate(%s, c.customer_name) or locate(%s, c.name) or locate(%s, c.tax_id))
+        order by c.customer_name, c.name limit 50
+    """, (center, center, needle, needle, needle), as_dict=True)
+    result=[{'name':row.name,'label':row.customer_name or '',
+             'tax_hint':('••••'+str(row.tax_id)[-4:]) if row.tax_id else ''} for row in rows]
     return result
 
 
 @frappe.whitelist(methods=['POST'])
+@retry_deadlock_once
 def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_key,reason,
                              payer_customer=None,payer_first_name=None,payer_last_name=None,payer_tax_id=None):
     from hashlib import sha256
     import json
     from centrochange_core.security.audit import append,serialize,internal_write
     from centrochange_core.security.lifecycle import lock
-    from centrochange_core.finance.guards import require_synthetic
+    from centrochange_core.finance.guards import require_company
     from centrochange_core.operations.workspace import _fiscal_customer_create,_fiscal_existing_in_center
 
     def apply():
-        manager(center);require_synthetic();lock()
+        lock()
+        manager(center)
+        require_company(center)
+        if not frappe.db.get_value('CC Patient Assignment',
+                {'patient': bounded(name, 'Paziente'), 'center': center, 'active': 1}, 'name', for_update=True):
+            frappe.throw('Paziente non disponibile per questo centro', frappe.PermissionError)
+        bounded(request_key, 'Chiave richiesta', 160)
         mode=bounded(payer_mode,'Tipo intestatario',20)
         if mode not in ('self','existing','new'):
             frappe.throw('Intestatario fiscale non valido.')
@@ -140,17 +156,18 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         reason_text=bounded(reason,'Motivo',500)
         digest=sha256(serialize([frappe.session.user,center,name,request_key]).encode()).hexdigest()
         fingerprint=sha256(serialize([center,name,mode,selected,first,last,tax_id,expected_version]).encode()).hexdigest()
-        events=frappe.db.get_values('CC Audit Event',{'event_type':'PATIENT_FISCAL_PAYER_CHANGED','actor':frappe.session.user,
+        events=frappe.db.get_values('CC Audit Event',{'event_type':['in',['PATIENT_FISCAL_PAYER_CHANGED','PATIENT_FISCAL_PAYER_CONFIRMED']],'actor':frappe.session.user,
                  'reference_name':name,'before_state':['like','%'+digest+'%']},
-                 fieldname=['before_state','after_state'],as_dict=True,for_update=True)
+                 fieldname=['before_state','after_state','reason'],as_dict=True,for_update=True)
         for event in events:
             previous=json.loads(event.before_state)
             if previous.get('request_key_hash')==digest:
-                if previous.get('fingerprint')!=fingerprint:
+                if previous.get('fingerprint')!=fingerprint or event.reason != reason_text:
                     frappe.throw('Chiave richiesta già utilizzata con dati diversi.')
                 doc=frappe.get_doc('Patient',name)
                 _patient(center,doc)
                 return {'name':name,'modified':str(doc.modified),'replay':True}
+        require_operational_center(center)
         doc=frappe.get_doc('Patient',bounded(name,'Paziente'),for_update=True)
         doc.check_permission('write')
         _patient(center,doc)
@@ -158,9 +175,8 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
             frappe.throw('La scheda è stata modificata: ricaricala.')
         # The relationship can affect all centers; refuse changes once a session
         # or economic source exists anywhere, not merely in the selected center.
-        if (frappe.db.exists('Patient Appointment',{'patient':doc.name})
-                or frappe.db.exists('CC Economic Source Link',{'patient':doc.name})
-                or frappe.db.exists('Sales Invoice',{'patient':doc.name})):
+        if any(frappe.db.get_value(dt, {'patient':doc.name}, 'name', for_update=True)
+               for dt in ('Patient Appointment', 'CC Economic Source Link', 'Sales Invoice')):
             frappe.throw('Intestatario non modificabile con appuntamenti o documenti esistenti. Richiedi una rettifica amministrativa.')
         before=doc.get('customer')
         if mode=='existing':
@@ -168,17 +184,16 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         elif mode=='new':
             next_customer=_fiscal_customer_create(first+' '+last,tax_id)
         else:
-            if not bool(doc.get('cc_external_payer')):
-                return {'name':doc.name,'modified':str(doc.modified),'replay':False}
-            next_customer=_fiscal_customer_create(doc.patient_name)
-        if next_customer==before and bool(doc.get('cc_external_payer'))==(mode!='self'):
-            return {'name':doc.name,'modified':str(doc.modified),'replay':False}
-        with internal_write('cc_finance_mapping_write'):
-            doc.customer=next_customer
-            doc.cc_external_payer=1 if mode!='self' else 0
-            doc.cc_fiscal_mapping_confirmed=1
-            doc.save()
-        append('PATIENT_FISCAL_PAYER_CHANGED','Patient',doc.name,
+            next_customer = _fiscal_customer_create(doc.patient_name) if doc.get('cc_external_payer') else before
+        changed = next_customer != before or bool(doc.get('cc_external_payer')) != (mode != 'self')
+        if changed:
+            with internal_write('cc_finance_mapping_write'):
+                # Marley marks Customer set_only_once. Like bridge.map_patient, change
+                # only the guarded mapping after the locked no-history check above.
+                doc.db_set({'customer': next_customer, 'cc_external_payer': int(mode != 'self'),
+                            'cc_fiscal_mapping_confirmed': 1})
+                doc.reload()
+        append('PATIENT_FISCAL_PAYER_CHANGED' if changed else 'PATIENT_FISCAL_PAYER_CONFIRMED','Patient',doc.name,
                {'request_key_hash':digest,'fingerprint':fingerprint,'customer_hash':sha256(str(before).encode()).hexdigest()},
                {'customer_hash':sha256(str(next_customer).encode()).hexdigest(),'external':mode!='self'},reason_text)
         return {'name':doc.name,'modified':str(doc.modified),'replay':False}
@@ -189,14 +204,22 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
 def patient_save(center, name, first_name, last_name, email, expected_version, request_key, reason, mobile=None, phone=None, ts_preference=None, **extra):
     deny_extra(extra)
     email = bounded(email, 'Email', 140, required=False).lower() if email is not None else None
-    if email and not frappe.utils.validate_email_address(email):
-        frappe.throw('Email non valida')
+    presentation = False
+    if frappe.conf.get('cc_synthetic_dev') == 1:
+        from centrochange_core.operations.workspace import presentation_intake_enabled
+        presentation = presentation_intake_enabled()
+    if presentation and (mobile or phone):
+        frappe.throw('La presentazione non prevede numeri di telefono.')
     if ts_preference is not None and ts_preference not in ('', 'No Opposition', 'Opposed'):
         frappe.throw('Preferenza TS non valida')
     values = {'first_name': bounded(first_name, 'Nome'), 'last_name': bounded(last_name, 'Cognome', required=False) if last_name is not None else None, 'email': email,
               **({'mobile': bounded(mobile, 'Cellulare', 140, required=False)} if mobile is not None else {}),
               **({'phone': bounded(phone, 'Telefono', 140, required=False)} if phone is not None else {}),
               **({'cc_ts_preference': ts_preference} if ts_preference is not None else {})}
+    def validate_changes(doc):
+        _patient(center, doc)
+        validate_patient_email(email, presentation, doc.get('email'))
+
     def audit_preference(doc):
         previous = doc.get_doc_before_save()
         old = (previous.get('cc_ts_preference') or '') if previous else ''
@@ -205,10 +228,10 @@ def patient_save(center, name, first_name, last_name, email, expected_version, r
             from centrochange_core.security.audit import append
             append('PATIENT_TS_PREFERENCE_CHANGED', 'Patient', doc.name, {'preference': old}, {'preference': new}, reason)
     if ts_preference is None:
-        return mutate('patient', center, 'Patient', name, values, tuple(values), expected_version, request_key, reason, lambda doc: _patient(center, doc))
+        return mutate('patient', center, 'Patient', name, values, tuple(values), expected_version, request_key, reason, validate_changes)
     from centrochange_core.security.audit import internal_write
     def validate_preference_write(doc):
-        _patient(center, doc)
+        validate_changes(doc)
         # mutate() has already checked manager, center and native document write
         # permission. The scoped whitelist is the only path allowed to update
         # this permlevel-1 field; native APIs must not expose it to other roles.
@@ -236,7 +259,8 @@ def patient_creation_options(center):
     manager(center)
     from centrochange_core.operations.workspace import presentation_intake_enabled
     return {'genders': frappe.get_all('Gender', pluck='name', order_by='name'),
-            'presentation_intake': bool(presentation_intake_enabled())}
+            'presentation_intake': bool(presentation_intake_enabled()),
+            'operational_intake': frappe.conf.get('cc_synthetic_dev') == 0 and bool(frappe.conf.get('cc_operational_company'))}
 
 
 

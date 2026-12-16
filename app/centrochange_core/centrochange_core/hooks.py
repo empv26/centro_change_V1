@@ -95,7 +95,7 @@ for method in ("check_payment_reqd", "invoice_appointment", "update_fee_validity
 for method in ("get_appointments", "get_logged_in_patient", "get_departments", "get_practitioners", "get_patients", "get_settings", "get_slots", "make_appointment", "get_fees", "get_print_format", "get_orders", "get_payment_link"):
     override_whitelisted_methods["healthcare.healthcare.api.patient_portal." + method] = "centrochange_core.scheduling.booking.blocked_native"
 
-scheduler_events = {"cron": {"*/5 * * * *": ["centrochange_core.operations.automation.catch_up", "centrochange_core.operations.notifications.dispatch_pending"]}}
+scheduler_events = {"cron": {"*/5 * * * *": ["centrochange_core.operations.automation.catch_up", "centrochange_core.operations.notifications.dispatch_pending", "centrochange_core.operations.booking_confirmation.reconcile_pending"]}}
 
 for dt, query in [('Sales Invoice','sales_invoice_query'),('Payment Entry','payment_entry_query'),('GL Entry','gl_entry_query'),('Payment Ledger Entry','payment_ledger_query')]:
     permission_query_conditions[dt]='centrochange_core.finance.permissions.'+query

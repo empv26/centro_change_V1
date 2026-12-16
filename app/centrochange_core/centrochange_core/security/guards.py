@@ -62,12 +62,14 @@ def practitioner_for(user=None):
 		for_update=bool(frappe.flags.get("cc_permission_current_read")))
 
 
-def patient_names(user=None):
+def patient_names(user=None, *, patient=None):
 	user = user or frappe.session.user
 	allowed_centers = centers(user)
 	if not allowed_centers:
 		return []
 	filters = {"active": 1, "center": ["in", allowed_centers]}
+	if patient is not None:
+		filters["patient"] = patient
 	user_roles = roles(user)
 	if "CC Professional" in user_roles:
 		practitioner = practitioner_for(user)
