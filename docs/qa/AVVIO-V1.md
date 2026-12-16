@@ -30,7 +30,8 @@ Ogni riga raggruppa una sola richiesta per tema, anche quando interessa più req
 ## Checklist di preparazione
 
 - [x] Verificare [CAP-038 e i sette criteri isolati](CC-V1-PRELIVE.md) sulla candidata identificata da SHA e ID immagine. Le tabelle distinguono controlli di sessione e azioni con dati applicativi.
-- [ ] Verificare la CI sulla revisione da integrare e registrare il walkthrough Owner desktop e mobile. Ripetere le prove di ruolo e ripristino se cambia il pacchetto applicativo.
+- [x] Registrare l’[accettazione Owner](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462) del collaudo isolato e della schermata Nuovo paziente desktop e mobile.
+- [ ] Verificare la CI sulla revisione da integrare. Ripetere le prove di ruolo e ripristino se cambia il pacchetto applicativo.
 - [ ] Riprodurre il profilo italiano su clone vuoto. Controllare società predefinita, EUR, singole sedi, centri di costo distinti, intestatari, conti di pagamento e categorie. Usare i [prerequisiti contabili](CONTABILITA-LOCALE.md).
 - [ ] Configurare da fonte riservata orari, sedi, servizi, listini, incontri gratuiti di 20 minuti e disponibilità. Verificare che entrambe le modalità pubbliche occupino la stessa agenda del direttore.
 - [ ] Controllare gli account personali, l'assegnazione della sede, il primo accesso e la disattivazione. Provare storico e note con utenti distinti e accesso contabile in sola lettura.

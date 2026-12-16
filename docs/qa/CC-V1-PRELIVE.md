@@ -2,9 +2,13 @@
 
 [Mandato della Issue #1](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7766658649) · [PR cumulativa #11](https://github.com/empv26/centro_change_V1/pull/11) · [Registro dei 110 requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) · [Configurazioni e decisioni residue](AVVIO-V1.md)
 
+## Esito Owner
+
+Il 16 dicembre 2026 l’[Owner ha approvato il risultato presentato](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462) per i sette criteri e per Nuovo paziente (`PATIENT-INTAKE`), unica interfaccia del Goal. La [revisione consegnata](https://github.com/empv26/centro_change_V1/tree/0082f986a3367a57f2e04a3481ed6e90bac67222) include le prove desktop e mobile. La Factory registra `VERIFIED`. L'ambiente di prova resta `PASS_OFFLINE`. La ricevuta non attesta un test manuale sulla VPS. Restano separati l'accettazione dell'intero prodotto, la validazione fiscale e il rilascio.
+
 ## Candidata
 
-Il riferimento di collaudo è [66d824ff08361bd489a057f1f3634aac2620326f](https://github.com/empv26/centro_change_V1/commit/66d824ff08361bd489a057f1f3634aac2620326f). L'immagine locale ha ID Docker `sha256:1e90a6bd685d2f023cdc9b3956fde3e4d9cc2191c91a59f5419c4e391e745984`. Il commit successivo di documentazione registra le prove. Il digest riguarda la build locale. Frappe ed ERPNext 16.50.0, Healthcare 16.6.1, MariaDB 11.8.8. Reti Docker interne, volumi temporanei, soli dati fittizi, trasporti disabilitati.
+Il riferimento di collaudo è [66d824ff08361bd489a057f1f3634aac2620326f](https://github.com/empv26/centro_change_V1/commit/66d824ff08361bd489a057f1f3634aac2620326f). L'immagine locale ha ID Docker `sha256:1e90a6bd685d2f023cdc9b3956fde3e4d9cc2191c91a59f5419c4e391e745984`. Le revisioni successive di documentazione registrano le prove e la relativa accettazione. Il digest riguarda la build locale. Frappe ed ERPNext 16.50.0, Healthcare 16.6.1, MariaDB 11.8.8. Reti Docker interne, volumi temporanei, soli dati fittizi, trasporti disabilitati.
 
 Le prove integrative su [4bf90c1](https://github.com/empv26/centro_change_V1/commit/4bf90c1f389b9c1f10eba0df07a34d79152387b8) usano l'immagine `sha256:f73df7749d2d1315c840f277086f6150355be1fc74358f1af49a934f46816ebe`. Il delta in app fino a 66d824f riguarda soltanto tre moduli di test. La ripetizione aggregata su 66d824f parte da un Site vuoto. Il clone di presentazione è distinto da quello mensile.
 
