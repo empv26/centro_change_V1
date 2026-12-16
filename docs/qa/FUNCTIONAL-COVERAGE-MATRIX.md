@@ -10,21 +10,6 @@ La verifica UAT della stampa italiana, degli incassi e delle fatture su `ff2b168
 
 La #214 riguarda il modello di fattura definitivo. Le prove tecniche usano documenti di test. Le condizioni economiche effettive e il walkthrough con gli operatori rimangono nella [roadmap](../ROADMAP.md).
 
-## Lettura operativa V1
-
-Le 110 righe conservano i campi tecnici e gli esiti delle [prove UAT del 16 dicembre](https://github.com/empv26/centro_change_V1/pull/5). La colonna `Evidenza_V1` precisa l'ultimo riscontro applicabile. La [prova mensile](MESE-V1.md) distingue scenari, ruoli e limiti. Per ogni attività aperta leggere insieme informazione richiesta, responsabile, conseguenza e attività necessaria. Non copiare le risposte private nella matrice.
-
-| Stato operativo | Uso |
-|---|---|
-| 🟢 Completato | Comportamento implementato e provato nel perimetro indicato dalla riga. I gate formali di prodotto e rilascio restano distinti |
-| 🟡 Da configurare | Applicare parametri approvati o completare la configurazione riservata |
-| 🟠 Da confermare | Occorre una scelta della direzione o del commercialista |
-| 🔵 Integrazione esterna | Il canale resta disattivato. Per SdI e TS sono ammesse le sole prove locali |
-| 🔴 Da completare | Resta lavoro tecnico o una prova interna da eseguire |
-| — Fuori perimetro | Escluso, rinviato, sostituito o privo di mandato. Non costituisce backlog autorizzato |
-
-Perimetro e decisioni prevalgono sulla classificazione. Le simulazioni degli adapter non riaprono le trasmissioni rinviate. Il [percorso di avvio](AVVIO-V1.md) raccoglie gli input residui e le verifiche di passaggio.
-
 ## Come leggere la matrice
 
 La colonna `Scope` riporta il perimetro autorizzato. `Stato` e `Owner` conservano gli esiti storici. Per i dodici requisiti multisede della Issue #211, `Stato_consolidamento` considera la candidata `2610daa`, integrata su main dalla PR #212 e installata in UAT. I requisiti estranei a #211 e #215 mantengono la valutazione del consolidamento #207. `Prova_puntuale` identifica revisione, ambiente e scenario. `Gap_da_verificare` descrive l’attività residua. Per le interfacce il contratto Factory richiede l’accettazione finale Owner prima dello stato VERIFIED. [PR #212](https://github.com/2008hitch-afk/centrochange_core/pull/212)
@@ -44,6 +29,21 @@ Sul sito HTTPS UAT due account sintetici hanno verificato login, ruolo e logout.
 | UNKNOWN | Le informazioni disponibili non consentono di stabilire lo stato. Per CAP-032 va chiarito il perimetro residuo della pipeline Builder. |
 
 [Prova della candidata per archivi, anagrafiche e documenti](https://github.com/2008hitch-afk/centrochange_core/actions/runs/48854787458). Le prove comprendono la stampa A4 delle fatture desktop/mobile e la proiezione Payment Entry lato server. La matrice va aggiornata sullo specifico ID quando cambiano requisito, codice o prove.
+
+## Lettura operativa V1
+
+Le 110 righe conservano i campi tecnici e gli esiti delle [prove UAT del 16 dicembre](https://github.com/empv26/centro_change_V1/pull/5). La colonna `Evidenza_V1` precisa l'ultimo riscontro applicabile. La [prova mensile](MESE-V1.md) distingue scenari, ruoli e limiti. Per ogni attività aperta leggere insieme informazione richiesta, responsabile, conseguenza e attività necessaria. Non copiare le risposte private nella matrice.
+
+| Stato operativo | Uso |
+|---|---|
+| 🟢 Completato | Comportamento implementato e provato nel perimetro indicato dalla riga. I gate formali di prodotto e rilascio restano distinti |
+| 🟡 Da configurare | Applicare parametri approvati o completare la configurazione riservata |
+| 🟠 Da confermare | Occorre una scelta della direzione o del commercialista |
+| 🔵 Integrazione esterna | Il canale resta disattivato. Per SdI e TS sono ammesse le sole prove locali |
+| 🔴 Da completare | Resta lavoro tecnico o una prova interna da eseguire |
+| — Fuori perimetro | Escluso, rinviato, sostituito o privo di mandato. Non costituisce backlog autorizzato |
+
+Perimetro e decisioni prevalgono sulla classificazione. Le simulazioni degli adapter non riaprono le trasmissioni rinviate. Il [percorso di avvio](AVVIO-V1.md) raccoglie gli input residui e le verifiche di passaggio.
 
 Per ricostruire gli esiti GOAL-02 citati nelle colonne storiche si possono consultare il [pacchetto prove RC1](https://github.com/2008hitch-afk/centrochange_core/blob/a5cd7982506f5ed557a88603b26763ec0af5b16c/docs/uat/UAT-EVIDENCE-PACKAGE.md), le [regressioni di ottobre](https://github.com/2008hitch-afk/centrochange_core/blob/a5cd7982506f5ed557a88603b26763ec0af5b16c/docs/evidence/GOAL-02-BACKLOG-2026-10-07.md) e la [chiusura Owner del perimetro UX #75](https://github.com/2008hitch-afk/centrochange_core/issues/75#issuecomment-6604801073). Le righe di copertura conservano ambiente e revisione della prova.
 
