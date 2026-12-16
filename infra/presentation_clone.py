@@ -128,7 +128,9 @@ for route in ('Marco', 'Francesca'):
     bookings = frappe.get_all('Patient Appointment',
         filters={'practitioner': practitioner, 'cc_public_payload_hash': ['is', 'set']},
         fields=['name', 'cc_center', 'appointment_date', 'appointment_type'], order_by='name')
-    assert len(bookings) == 2 + int(browser_ran and route == 'Marco'), 'Unexpected public booking count'
+    # Each director gets two bookings. Marco also takes the HTTP race and the browser booking.
+    expected_bookings = 2 + (1 + int(browser_ran) if route == 'Marco' else 0)
+    assert len(bookings) == expected_bookings, 'Unexpected public booking count'
     modes = frappe.conf.get('cc_public_first_meeting_types')
     assert {modes['sede'], modes['online']} == {b.appointment_type for b in bookings}, 'Public booking mode missing'
     frappe.set_user(director)
@@ -184,6 +186,7 @@ try:
         print(bench("execute", "centrochange_core.finance." + suite))
     clone.run_cmd(["docker", "exec", clone.BACKEND_CONTAINER, "sh", "-ec",
                    "printf '%s' synthetic-post-release > sites/centrochange.local/private/files/cc207-commit-proof.txt"])
+    print(container_python("agenda_booking_http_acceptance.py"))
     expected = business_state(browser_ran)
     if expected[0]["Patient"] < 19 or expected[0]["Patient Appointment"] < 35 or expected[0]["CC Operational Receipt"] < 10:
         raise RuntimeError("Missing post-migration synthetic business data")

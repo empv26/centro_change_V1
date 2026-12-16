@@ -50,6 +50,7 @@ class PaymentOverrideContractTest(unittest.TestCase):
             return wrapped
 
         audit.atomic = atomic
+        audit.retry_deadlock_once = lambda fn: fn
         audit.append = lambda *args: None
         audit.internal_write = lambda *args: None
         guards = types.ModuleType('centrochange_core.security.guards')
