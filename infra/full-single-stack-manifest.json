@@ -122,7 +122,7 @@
     "centrochange_core/dev_bootstrap.py": "4313dc727f156a2f9c9ac474f1398ab155a59f1162c45eab055eb25d8032d7b7",
     "centrochange_core/finance/__init__.py": "8836aade2cefec9b50270feca1f1a49569d4da9b55106c7fe348a5efa7b45f9b",
     "centrochange_core/finance/admin_queue.py": "f4cf475323fcaa62c5b21cc3d07e4aa721ac4ae1ff6fb05250e9415ededb1135",
-    "centrochange_core/finance/attachments.py": "a6e5f02bbfafadaf1e7f108268c1973203b1d6b82ecd3a87af81175a96f15c24",
+    "centrochange_core/finance/attachments.py": "9989973079f13f45cea4d065ff511405c1a6bfe305271f8aed9e27a63a64a3b0",
     "centrochange_core/finance/banking.py": "459071211c27c138dd0196988a9daf48ab60b777e6dd98db5f8563d41ea1443d",
     "centrochange_core/finance/bridge.py": "0b915c5c189baef650195c2d5beb2b23828982f176dc13b42475f526dbd65874",
     "centrochange_core/finance/catalog.py": "8f61bafe030835eaf817ad914f036cf7d08ad4706a6c42f800edfac4dd493d59",

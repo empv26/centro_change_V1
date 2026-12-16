@@ -62,6 +62,17 @@ def attach(doctype, name, file_name, content_base64, reason):
         frappe.throw('Il file deve avere dimensione massima di 5 MB.')
     if not any(raw.startswith(signature) for signature in ALLOWED[suffix]):
         frappe.throw('Il contenuto non corrisponde al formato dichiarato del file.')
+    if suffix == '.pdf':
+        # Frappe 16 save_file can write bytes before File validates the PDF.
+        # Check in memory first so a malformed document leaves no orphan on disk.
+        from frappe.utils.pdf import pdf_contains_js
+        from pypdf.errors import PyPdfError
+        try:
+            unsafe = pdf_contains_js(raw)
+        except PyPdfError:
+            frappe.throw('PDF non leggibile. Verifica il documento e riprova.')
+        if unsafe:
+            frappe.throw('Il PDF contiene contenuti non consentiti.')
     with internal_write('cc_finance_attachment_write'):
         file_doc = save_file(safe_name, raw, parent.doctype, parent.name, is_private=1)
     if not file_doc.is_private or file_doc.is_remote_file:
