@@ -23,16 +23,17 @@ function useDialogFocus(onClose: () => void) {
   closeRef.current = onClose
   useEffect(() => {
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const items = () => Array.from(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])') ?? []).filter(el => el.getClientRects().length > 0)
+    const items = () => Array.from(ref.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), a[href], summary, [tabindex]:not([tabindex="-1"])') ?? []).filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible')
     items()[0]?.focus()
     const keydown = (e: KeyboardEvent) => {
-      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"]'))
+      const dialogs = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'))
       if (dialogs.at(-1) !== ref.current) return
       if (e.key === 'Escape') { e.preventDefault(); closeRef.current(); return }
       if (e.key !== 'Tab') return
       const focusable = items(); if (!focusable.length) { e.preventDefault(); return }
       const first = focusable[0], last = focusable[focusable.length - 1]
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      if (!ref.current?.contains(document.activeElement)) { e.preventDefault(); (e.shiftKey ? last : first).focus() }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
     addEventListener('keydown', keydown)
@@ -247,7 +248,19 @@ export function DateInput({ value, onChange, required = false, onValidityChange,
   </div>
 }
 
-export function FormError({ error }: { error: string }) { return error ? <p className="form-error" role="alert">{error}</p> : null }
+export function FormError({ error }: { error: string }) {
+  const alert=React.useRef<HTMLParagraphElement>(null)
+  useEffect(()=>{
+    const dialog=alert.current?.closest('[aria-modal="true"]')
+    if (!dialog || !error) return
+    const active=document.activeElement
+    // Keep focus on the field for inline validation, announce a failed submission in place.
+    if (active===document.body || (active?.matches('button, input[type="submit"]') && dialog.contains(active))) {
+      alert.current?.focus()
+    }
+  },[error])
+  return error ? <p ref={alert} tabIndex={-1} className="form-error" role="alert">{error}</p> : null
+}
 export function useAction(feedback: Feedback, onSuccess?: () => void) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
