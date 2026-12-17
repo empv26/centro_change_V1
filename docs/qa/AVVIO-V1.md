@@ -1,6 +1,6 @@
 # Configurazione e passaggio operativo
 
-La [demo UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7790200177) contiene il caso amministrativo della prima sede. La [demo integrata](DEMO-INTEGRATA-V1.md) documenta le prove su clone. Usare la [matrice dei requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) per le singole attività. Usare il registro riservato per valori, persone e documenti. Le condizioni dei collaboratori, le aperture e il calendario unico dei direttori già raccolti nella [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756) vanno riutilizzati. I numeri del [mese di prova](MESE-V1.md) hanno il solo scopo di verificare le quadrature.
+La [demo UAT](../RUNTIME-BASELINE.md) contiene il caso amministrativo della prima sede. La [demo integrata](DEMO-INTEGRATA-V1.md) documenta le prove su clone. Usare la [matrice dei requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) per le singole attività. Usare il registro riservato per valori, persone e documenti. Le condizioni dei collaboratori, le aperture e il calendario unico dei direttori già raccolti nella [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756) vanno riutilizzati. I numeri del [mese di prova](MESE-V1.md) hanno il solo scopo di verificare le quadrature.
 
 ## Cosa riutilizzare
 
@@ -34,9 +34,10 @@ Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede ape
 | Percorso | Cosa osservare |
 |---|---|
 | [Primo incontro](https://centro-uat.empv.it/primo-incontro) | Scegliere modalità e direttore, cercare un orario e proseguire fino al modulo. Per una prova senza registrazione fermarsi prima dell’invio. |
-| [Gestionale](https://centro-uat.empv.it/premium) · direzione e segreteria | Filtrare agenda e professionisti per sede, consultare una seduta, aprire Nuovo paziente e controllare i campi dell’intestatario. Chiudere senza salvare. |
+| [Gestionale](https://centro-uat.empv.it/premium) · direzione e segreteria | In Giorno e Settimana fare clic su uno spazio libero per aprire la nuova prenotazione. Controllare ora e professionista. Chiudere e selezionare una seduta esistente per leggerne i dettagli. In Nuovo paziente verificare i campi dell’intestatario. Chiudere senza salvare. |
 | Professionista | Verificare il proprio calendario, gli assistiti assegnati, lo storico e i compensi personali. Controllare che le note riservate siano visibili solo all’autore. |
-| Direzione · Amministrazione | In versione 28fd5f9 aprire Finanza nella sede 1. Nella candidata partire da qualsiasi sede autorizzata. Aprire Compensi professionisti → Ada → dicembre 2026 → Apri prospetto. Verificare pagamento parziale e residuo. Nella candidata Modifica compenso consente di cambiare la percentuale con decorrenza futura. |
+| Direzione · Amministrazione → Pagamenti pazienti | Partire da una delle due sedi. Aprire Mario Rossi e scegliere Visualizza PDF oppure Scarica PDF. Le due fatture da 44 € sono già saldate. Per una seduta pagata ancora da fatturare, scegliere Crea fattura senza ripetere il pagamento. |
+| Direzione · Amministrazione → Compensi professionisti | Aprire Ada → dicembre 2026 → Apri prospetto. Dei 26,40 € dovuti sono stati pagati 10 €. Restano 16,40 €. Modifica compenso permette di cambiare la percentuale con decorrenza futura. |
 | Direzione · Notifiche | In Gestisci modelli email scegliere una comunicazione e aprire l’anteprima. Controllare il testo e la sostituzione delle variabili senza salvare né inviare. |
 
 In Servizi → Configura servizi → Seduta privata → Modifica servizio si possono rivedere durata, prezzo, sedi e professionisti. La società emittente segue il profilo contabile del centro.
@@ -47,7 +48,7 @@ Riportare sulla [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) 
 
 - [x] [Sette criteri isolati e CAP-038](CC-V1-PRELIVE.md), review e [accettazione Owner del perimetro PRELIVE](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462).
 - [x] [CI sulla revisione finale della PR #11](https://github.com/empv26/centro_change_V1/pull/11/checks) e [merge](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789008083).
-- [x] [Installazione UAT e controlli mirati](../RUNTIME-BASELINE.md), inclusi ripristino isolato sullo stesso host, ritorno sul clone, accessi e otto anteprime.
+- [x] [Installazione UAT e controlli mirati](../RUNTIME-BASELINE.md), inclusi ripristino isolato sullo stesso host, ritorno sul clone, accessi, modelli e fattura PDF.
 - [ ] Raccogliere il riscontro operativo dell’Owner e verificare le eventuali correzioni.
 
 ### Configurazione definitiva nel relativo mandato
