@@ -2,7 +2,7 @@
 
 La direzione apre **Notifiche → Gestisci modelli email**. Il testo è provvisorio. Ogni variabile indicata va usata esattamente una volta. Controllare l'anteprima, motivare la modifica e salvare. Un secondo editor deve ricaricare in caso di conflitto. Lo storico mostra le ultime 20 operazioni. L'audit conserva motivazione e impronte delle versioni. Non inserire dati personali, credenziali o URL.
 
-La [versione in collaudo isolato](CC-V1-READY.md) prevede otto modelli. Per sapere quali funzioni sono già online consultare la [versione installata](../RUNTIME-BASELINE.md).
+La [versione della Issue #21](CC-V1-FINAL.md) prevede otto modelli. Per sapere quali funzioni sono già online consultare la [versione installata](../RUNTIME-BASELINE.md).
 
 | Quando | Che cosa si può provare |
 |---|---|

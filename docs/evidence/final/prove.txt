@@ -1,0 +1,68 @@
+Centro Change V1 · Issue 21 · PR 22 · 17 dicembre 2026
+Commit 736d7fc797f29fbd2800373bb7d80a1d69654fc5
+Immagine verificata sha256:3dec819535c2fb205bffd17b2e04372cd7cac27c8060689e785716e853a69fc1
+Ambiente isolato. Nessuna credenziale, dato reale o invio esterno.
+
+Codice e build
+npm run typecheck e npm run build in frontend/premium · PASS
+python3 -B -m unittest discover -s tests -q · OK, 288 casi, 4 esclusi
+python3 -B infra/verify_full_single_stack.py --source · PASS
+python3 -B infra/deploy_candidate_dev.py --verify-only con immagine, revisione e digest · PASS
+git diff --check · PASS
+GitHub Actions sulla revisione applicativa · PASS
+50094143905 EMPV brownfield isolated preview smoke
+50094143791 Offline premerge
+50094143855 AUDIT-10
+50094143893 AUDIT-11
+50094143889 AUDIT-09
+50094143846 Issue 156
+50094143909 Client presentation dataset
+Review tecniche su PR 22, commento 7812103127 · PASS
+
+Clone di sviluppo con codice montato in sola lettura
+Chromium, 1440 × 900 e 390 × 844 · cambio intestatario, completamento dati, chiusura e riapertura, impostazioni · PASS
+Due salvataggi su intestatario con solo indirizzo mancante, due sessioni e due chiavi diverse · HTTP 200 e 417, un indirizzo, un evento
+Playwright su risposte simulate, porta interna 5183, filtro Dati per la fattura|Cambio modello imposte · 8/8 PASS con un worker
+Due arresti di Chromium in una prova precedente durante la build. Ripetizione indipendente riuscita.
+
+Immagine candidata, prove di infra/v1_demo.py su rete interna con percentuale 60
+Processo di controllo interrotto per durata durante il bootstrap e ripreso sullo stesso sito, verificati immagine, isolamento e assenza di sedi.
+Packaged bootstrap smoke PASS
+local PASS
+template PASS
+operational month PASS
+month {'days': 21, 'public': 2, 'invoices': 23, 'vouchers': 40}
+scope run {'redactions': 6, 'shared_outstanding': 88, 'manager': 2, 'each_professional': 1, 'rollback': True}
+role run {'allowed': 316, 'denied': 488, 'centers': 2, 'profiles': 8, 'rollback': True}
+role run_transitions {'centers': 2, 'grants': 2, 'rebookings': 2, 'reclosures': 2, 'comparisons': 2, 'partial_payments': 2, 'rollback': True}
+role invoice_registers {'roles': 4, 'denied': 10, 'invoices': 23, 'excel': 2, 'pdf': 1}
+regressions {'centrochange_core.operations.integration_acceptance': 167, 'centrochange_core.security.audit_view_acceptance': 3, 'centrochange_core.operations.confirmation_acceptance': 8}
+mail_workday {'events': 6, 'default_preview': 1, 'denials': 12, 'external': 0, 'rollback': True}
+finance_day {'advance': 15, 'balance': 29, 'cumulative': 88, 'credit': -88, 'corrected': 44, 'rollback': True}
+payer_after_free {'after_first_free': True, 'denials': 10, 'audit': 1, 'replay': True, 'rollback': True}
+parallel logins {'same_account_pairs': 3, 'distinct_account_pairs': 3}
+run_http {'allowed': 140, 'denied': 180, 'centers': 2, 'profiles': 8}
+run_live_permissions {'write_ok': 48, 'write_denied': 94, 'read_ok': 146, 'read_denied': 68, 'rejected_pdf': 2}
+run_post_guards {'guest': 101, 'csrf': 101, 'before_page': 101, 'first_action': 14}
+run_management_http {'write_denied': 136, 'write_ok': 28, 'read_ok': 4, 'read_denied': 10}
+Chromium {'views': 102, 'redirects': 80, 'tabs': 68, 'downloads': 32, 'controls': 4838, 'guest': 26}
+Patient task PASS
+Restore PASS {'backup_seconds': 3, 'restore_seconds': 28, 'files': 26, 'events': 520, 'after_migrate': 541}
+Import PASS {'patients': 3, 'appointments': 2, 'replay': True, 'rejected': 6, 'rollback': True}
+Risorse del laboratorio temporaneo rimosse.
+
+Demo sintetica esistente · esecuzione autorizzata del 17 dicembre 2026
+Mandato https://github.com/empv26/centro_change_V1/issues/21#issuecomment-7812386853
+Ricevuta https://github.com/empv26/centro_change_V1/issues/21#issuecomment-7812506348
+Fonte e50c0ef · destinazione 736d7fc · passaggio 16:17:05–16:18:19 UTC
+Backup cifrato e checksum · PASS
+Ripristino, nuova immagine e ritorno, verifica del modello di ciascuna immagine · PASS
+Rimozione clone e volumi temporanei · PASS
+Impronta prima, copia, ripristino, dopo la pubblicazione e controlli finali · fc8e254471488250033305872d250c9e75d1da976208964ef74c1e54c8c03ff6
+Nove servizi, due worker, sei servizi applicativi su immagine verificata · PASS
+HTTPS TLS 1.3, WebSocket 101, cinque asset identici, 26 login e logout, quattro percorsi pubblici · PASS
+26 verifiche gestionali, quattro pubbliche e otto aggiuntive, 1440 e 390 px · PASS
+Promemoria 24 ore, pulsante di simulazione, modifica intestatario e impostazioni aperte senza salvare · PASS
+Excel e PDF su entrambi i dispositivi · emesse 2, totale 88 EUR e residuo 0. Ricevute 1, totale 26,40 EUR e residuo 16,40 EUR
+654 richieste frontend osservate fino alle 16:19:07 UTC, zero risposte 5xx
+Accessi e dati invariati. Nessun invio, nessun dato reale, merge e produzione esclusi.

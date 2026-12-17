@@ -8,13 +8,13 @@ Per chiudere la parte operativa servono tre risultati. La [checklist di avvio](q
 
 1. **Una giornata completa approvata.** Direzione, segreteria e professionista devono poter passare dal primo incontro alla prenotazione, chiudere una seduta, registrare il pagamento ed emettere la fattura una volta sola. Verificare anche la riservatezza delle note. Concludere il mese trovando le [fatture emesse e ricevute](qa/CC-V1-AMMINISTRAZIONE-UX.md), le spese, i residui e il compenso.
 2. **Regole confermate con esempi verificabili.** Sul [clone operativo](qa/CC-V1-READY.md) sono già stati provati fattura, rettifica, pagamento parziale al fornitore e cambio di intestatario dopo il colloquio gratuito. Convalidare con i referenti emittente, modello, importi, compensi, privacy e testi. Il promemoria è impostato a 24 ore e la comunicazione sulla fattura è manuale. I messaggi sono simulati.
-3. **Versione stabile e accettata.** Gli accessi simultanei e la stampa mensile hanno superato la prova isolata. Verificare capacità e memoria dell’ambiente di destinazione nel passaggio autorizzato. Esaminare CI, provare la revisione scelta in UAT, risolvere eventuali problemi emersi nel collaudo, registrare l’accettazione e consolidare le modifiche approvate.
+3. **Versione stabile e accettata.** Gli accessi simultanei e la stampa mensile hanno superato la prova isolata. Verificare capacità e memoria dell’ambiente di destinazione nel passaggio autorizzato. La revisione pubblicata ha superato la CI e le prove tecniche in UAT. Raccogliere l’esito del collaudo Owner, correggere eventuali anomalie, registrare l’accettazione e consolidare le modifiche approvate.
 
 Tenere per ultimi i ritocchi di testo e grafica e gli automatismi TS e SdI. Prima dell’uso reale concordare con il commercialista la gestione degli adempimenti ancora manuali. Migrazione, copia fuori VPS e rilascio hanno una [verifica separata](#3-migrazione-e-consegna).
 
 ## 1. Collaudo operativo
 
-Usare la [demo UAT](RUNTIME-BASELINE.md) con gli accessi sintetici già disponibili. Per raccogliere i riscontri dell’Owner seguire la [traccia di collaudo](qa/AVVIO-V1.md#collaudo-operativo-owner). Distinguere difetti riproducibili, parametri demo e decisioni da confermare. Per ogni osservazione collegare il requisito e l’esito della verifica sulla Issue #1. Registrare esplicitamente l’esito dell’Owner e gli eventuali limiti di accettazione.
+La [versione installata con la Issue #21](qa/CC-V1-FINAL.md) ha superato il collaudo isolato con società fittizia. Usare la [demo UAT](RUNTIME-BASELINE.md) con gli accessi sintetici già disponibili. Per raccogliere i riscontri dell’Owner seguire la [traccia di collaudo](qa/AVVIO-V1.md#collaudo-operativo-owner). Distinguere difetti riproducibili, parametri demo e decisioni da confermare. Per ogni osservazione collegare il requisito e l’esito della verifica sulla Issue #1. Registrare esplicitamente l’esito dell’Owner e gli eventuali limiti di accettazione.
 
 ## 2. Configurazione e validazione
 
