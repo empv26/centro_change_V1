@@ -1,15 +1,15 @@
 # UAT V1 · versione installata
 
-[Stato e ripresa](STATUS.md) · [Verbale dell’aggiornamento](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7804080543) · [Configurazione demo conservata](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756)
+[Stato e ripresa](STATUS.md) · [Verbale dell’aggiornamento](https://github.com/empv26/centro_change_V1/issues/15#issuecomment-7805786262) · [Configurazione demo conservata](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756)
 
-Aggiornamento della sola [demo](https://centro-uat.empv.it/premium) completato il **17 dicembre 2026 alle 12:11 a Roma**. Finestra dalle 11:10:25 alle 11:11:33 UTC. [Autorizzazione](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7803934722) · [Guida al collaudo](qa/AVVIO-V1.md#collaudo-operativo-owner) · [Prove in isolamento](qa/CC-V1-RIALLINEAMENTO-UX.md).
+Aggiornamento della sola [demo](https://centro-uat.empv.it/premium) completato il **17 dicembre 2026 alle 13:21 a Roma**. Finestra dalle 12:20:12 alle 12:21:23 UTC. [Autorizzazione](https://github.com/empv26/centro_change_V1/issues/15#issuecomment-7805547079) · [Guida al collaudo](qa/AVVIO-V1.md#collaudo-operativo-owner) · [Prove in isolamento](qa/CC-V1-AMMINISTRAZIONE-UX.md).
 
 | Controllo | Esito |
 |---|---|
-| Versione | [PR #13](https://github.com/empv26/centro_change_V1/pull/13) · `centrochange.source=5cdaca412df2c9faba7bd30d198ee2e039e85cd5`. Immagine Docker `sha256:334861f656e8471b80934e4eed022c8a9bd054cbb62b252c3b7dbd580c3144c1`. Build da archivio Git e verifica con la [ricetta di rilascio](../infra/README.md). |
+| Versione | [PR #16](https://github.com/empv26/centro_change_V1/pull/16) · `centrochange.source=e50c0efb2267ac2c6ef9bdad98908973ceda8b2d`. Immagine Docker `sha256:1b82427058411800af4121f17a453560c1c74cea1ba1650b3e5e78c14d2f8722`. Build da archivio Git e verifica con la [ricetta di rilascio](../infra/README.md). |
 | Servizi | Nove container attivi. Backend, frontend, WebSocket, scheduler e due worker sulla stessa immagine. Due worker online secondo `bench doctor`. MariaDB 11.8.8 e i due Redis hanno conservato i rispettivi container. Un solo Site, quattro volumi persistenti, rete privata. |
 | App | Frappe ed ERPNext 16.50.0, Builder 1.35.1, Healthcare 16.6.1, centrochange_core 0.0.1. Nessuna migrazione di schema, modifica di ruoli o DocPerm o rigenerazione dei dati. |
-| Ingresso | Nginx inoltra al frontend su `127.0.0.1:8082`. HTTPS, TLS 1.3, WebSocket 101 e cinque asset Premium verificati. Nessun errore HTTP 5xx nei primi 570 accessi osservati dopo il passaggio fino alle 11:13 UTC. |
+| Ingresso | Nginx inoltra al frontend su `127.0.0.1:8082`. HTTPS, TLS 1.3, WebSocket 101 e cinque asset Premium verificati. Nessun errore HTTP 5xx nei primi 586 accessi al frontend osservati dopo il passaggio fino alle 12:22 UTC. |
 
 ## Cosa è stato verificato sulla VPS
 
@@ -20,17 +20,18 @@ Aggiornamento della sola [demo](https://centro-uat.empv.it/premium) completato i
 - Disponibilità — 16 disponibilità iniziali pari all’apertura delle sedi, 08:00–21:00 da lunedì a sabato. I sette turni completi e gli orari dei direttori sono invariati. Ogni fascia si può modificare. Le due sedi hanno accesso al servizio privato solo con i direttori, entro le loro disponibilità. Il servizio non è pubblico.
 - Compensi — 109 regole, incluse le 50 condizioni dei collaboratori con decorrenza 17 dicembre e una limitata al 15 dicembre per la sola seduta di esempio. Le altre 58 regole preesistenti restano invariate. Il maturato include le sedute svolte e insolute. Le condizioni dei direttori sono esempi.
 - Amministrazione — dalla seconda sede si vedono i dati di entrambe le sedi autorizzate per la stessa società. Verificati pagamenti, fatture emesse e ricevute, spese e prospetto di dicembre. Due fatture da 44 € già saldate prima del passaggio, 88 € incassati e 0 € da incassare. Scaricato il PDF del 15 dicembre con residuo zero. Per il prospetto di Ada la fattura fornitore da 26,40 € ha un pagamento di 10 € e un residuo di 16,40 €. Originale XML sintetico privato.
+- [Fatture per mese](qa/CC-V1-AMMINISTRAZIONE-UX.md) — dicembre 2026, filtri Saldate e Parziali, dettaglio, passaggio a Spese con conservazione del mese. Verificati i valori degli Excel e le due pagine del PDF cumulativo a entrambe le larghezze. Controllati i totali con entrambe le sedi di partenza e una sola riga per pagina sulle emesse. Nessuna nuova emissione o registrazione in UAT.
 - Dati alla verifica — sei pazienti, otto appuntamenti, quattro conferme, due fatture attive, una passiva, due ricevute, tre pagamenti e dodici righe GL bilanciate. La terza seduta delle prove di interfaccia e il [mese di prova](qa/MESE-V1.md) con 23 fatture attive appartengono ai rispettivi cloni.
 
 ## Recupero e verifiche successive
 
-Alle 10:16 UTC, prima dell’intervento, il sistema ha terminato MariaDB per esaurimento della memoria. Il servizio si è riavviato. Nessun nuovo evento durante l’intervento. Verificare la memoria disponibile prima di ulteriori build sullo stesso host.
+Alle 10:16 UTC, prima dell’intervento, il sistema ha terminato MariaDB per esaurimento della memoria. Il servizio si è riavviato. La compilazione di questa versione ha usato un limite di 3.700 MiB per i processi di build. Nessun nuovo evento durante l’intervento. Verificare la memoria disponibile prima di ulteriori build sullo stesso host.
 
-Backup cifrato di database, file del Site e configurazioni, checksum SHA-256 verificati. Ripristino su rete interna e volumi separati con MariaDB vuoto. Nel ripristino conservare anche proprietario e modalità della radice del volume Site. Sul clone provati avvio precedente, aggiornamento e ritorno alla versione precedente con il relativo modello di stampa. Clone e volumi temporanei rimossi.
+Backup cifrato di database, file del Site e configurazioni, checksum SHA-256 verificati. Ripristino su rete interna e volumi separati con MariaDB vuoto. Nel ripristino conservare anche proprietario e modalità della radice del volume Site. Sul clone provati avvio precedente, aggiornamento e ritorno alla versione precedente con verifica del modello di stampa invariato. Clone e volumi temporanei rimossi.
 
 Confrontati inventario delle 935 tabelle, contenuto di 30 tabelle selezionate e dati di accesso. Impronta SHA-256 del riepilogo invariata tra origine, ripristino, prove di versione e UAT dopo i controlli — `fc8e254471488250033305872d250c9e75d1da976208964ef74c1e54c8c03ff6`. La prova è sullo stesso host. Restano da definire deposito esterno, custodia, conservazione e obiettivi di recupero.
 
-Per un eventuale ritorno autorizzato, salvaguardare le operazioni successive e acquisire una nuova copia. Ripristinare per i sei servizi la [versione precedente](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789215507) `28fd5f94566aa767549312d3000e4fb8f0164352`, immagine `sha256:9417ed79aab693ba5cd7322d8164af4a82b39149471054c07e5633a38ce28d3b`. Come in aggiornamento, ricaricare il formato della versione selezionata con `bench --site centrochange.local reload-doc centro_change_core print_format centro_change_fattura_di_prova`, poi `bench --site centrochange.local clear-cache`. Verificare label, immagine, HTTPS, accessi, documenti e saldi. Nessun ripristino automatico del database.
+Per un eventuale ritorno autorizzato, salvaguardare le operazioni successive e acquisire una nuova copia. Ripristinare per i sei servizi la [versione precedente](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7804080543) `5cdaca412df2c9faba7bd30d198ee2e039e85cd5`, immagine `sha256:334861f656e8471b80934e4eed022c8a9bd054cbb62b252c3b7dbd580c3144c1`. Tra queste due revisioni il modello di stampa è invariato. Eseguire `bench --site centrochange.local clear-cache`. Verificare label, immagine, HTTPS, accessi, documenti e saldi. Nessun ripristino automatico del database.
 
 ## Prove precedenti
 

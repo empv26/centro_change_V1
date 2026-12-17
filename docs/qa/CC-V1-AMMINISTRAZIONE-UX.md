@@ -16,7 +16,11 @@ Per creare una fattura partire da **Pagamenti pazienti** o dal pulsante in Fattu
 
 Le emesse seguono la data di emissione e le ricevute la data sul documento del fornitore. Il CSV per il commercialista segue la data di registrazione. **Già saldato** è la parte del totale che non risulta più aperta oggi. Se si incassa a febbraio una fattura di gennaio, la fattura resta in gennaio e il suo residuo si aggiorna. Riepilogo mostra invece gli incassi avvenuti nel periodo. Bozze, annullate, note di credito e documenti da verificare restano distinti dai totali delle fatture confermate in euro.
 
-## Evidenze del 17 dicembre 2026
+## Prova sulla demo del 17 dicembre 2026
+
+[Installazione e controlli mirati](https://github.com/empv26/centro_change_V1/issues/15#issuecomment-7805786262) su computer e telefono emulato. Scegliere dicembre 2026. Due fatture ai pazienti da 44 € saldate e una fattura ricevuta da 26,40 €, pagata per 10 €. Scaricati e controllati i due elenchi Excel e il PDF di due pagine. [Dati e limiti della verifica](../RUNTIME-BASELINE.md).
+
+## Evidenze isolate del 17 dicembre 2026
 
 Revisione `e50c0efb2267ac2c6ef9bdad98908973ceda8b2d`. Prove isolate sulla webapp esistente. Dati esclusivamente sintetici. Le schermate di gennaio usano risposte simulate del test browser. Le immagini del dettaglio e di Spese provengono dal clone di novembre. Nessuno di questi esempi è stato trasferito sulla UAT.
 
@@ -37,4 +41,4 @@ Una transazione aggiuntiva ha prenotato, chiuso e fatturato una seduta il 26 ott
 
 Le review indipendenti di `/root/review_auth` e `/root/review_ux` sul primo commit `6d74fe7` e sul delta `e50c0ef` confermano l’esito. Corretti il filtro sugli originali per società e il formato della valuta. Le prove sono circoscritte a una società e due sedi. Nessuna prova di un trasferimento di sede tra società. Periodo limitato a 366 giorni di differenza, 2.000 documenti prima dei filtri testuali e di stato, PDF fino a 150 documenti confermati. I limiti massimi di generazione PDF restano da misurare.
 
-Riutilizzati [i permessi di lettura Frappe](https://docs.frappe.io/framework/user/en/api/database), [il generatore XLSX della versione installata](https://github.com/frappe/frappe/blob/v16.50.0/frappe/utils/xlsxutils.py) e il modello di stampa esistente. Nessuna dipendenza aggiunta o modifica a schema, ruoli e permessi assegnati. Per il ritorno ripristinare insieme backend e asset della revisione precedente, preservando tutte le registrazioni. L’accettazione dell’Owner, il merge e la pubblicazione sulla UAT restano passaggi distinti.
+Riutilizzati [i permessi di lettura Frappe](https://docs.frappe.io/framework/user/en/api/database), [il generatore XLSX della versione installata](https://github.com/frappe/frappe/blob/v16.50.0/frappe/utils/xlsxutils.py) e il modello di stampa esistente. Nessuna dipendenza aggiunta o modifica a schema, ruoli e permessi assegnati. Per il ritorno ripristinare insieme backend e asset della revisione precedente, preservando tutte le registrazioni. Restano separati l’accettazione dell’Owner e il merge.

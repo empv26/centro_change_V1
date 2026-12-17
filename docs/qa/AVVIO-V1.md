@@ -29,7 +29,7 @@ Questi temi riguardano l’avvio reale. Le impostazioni di prova si possono già
 
 ## Collaudo operativo Owner
 
-Per la revisione `e50c0ef` della PR #16 seguire la [guida alle fatture per mese](CC-V1-AMMINISTRAZIONE-UX.md). Verificare la [versione UAT](../RUNTIME-BASELINE.md) prima di cercare i nuovi comandi. I documenti di gennaio nelle schermate sono dati del test automatico.
+Per la [versione installata](../RUNTIME-BASELINE.md) seguire la [guida alle fatture per mese](CC-V1-AMMINISTRAZIONE-UX.md). Usare dicembre 2026 per ritrovare gli esempi della demo. I documenti di gennaio nelle schermate sono dati del test automatico.
 
 Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede aperte prima dell’aggiornamento. I percorsi seguenti permettono di orientarsi senza creare dati. Per l’accettazione finale considerare tutte le interfacce interessate e indicare quelle ancora da esaminare.
 
@@ -38,6 +38,8 @@ Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede ape
 | [Primo incontro](https://centro-uat.empv.it/primo-incontro) | Scegliere modalità e direttore, cercare un orario e proseguire fino al modulo. Per una prova senza registrazione fermarsi prima dell’invio. |
 | [Gestionale](https://centro-uat.empv.it/premium) · direzione e segreteria | In Giorno e Settimana fare clic su uno spazio libero per aprire la nuova prenotazione. Controllare ora e professionista. Chiudere e selezionare una seduta esistente per leggerne i dettagli. In Nuovo paziente verificare i campi dell’intestatario. Chiudere senza salvare. |
 | Professionista | Verificare il proprio calendario, gli assistiti assegnati, lo storico e i compensi personali. Controllare che le note riservate siano visibili solo all’autore. |
+| Amministrazione → Fatture emesse | Dicembre 2026, due fatture saldate da 44 €. Aprire un numero, controllare sedute e pagamenti. Scaricare il PDF di entrambe e l’elenco Excel. |
+| Amministrazione → Fatture ricevute | Nello stesso mese selezionare Parziali. Su 26,40 € restano 16,40 € da pagare. Passando a Spese il mese resta dicembre. |
 | Direzione · Amministrazione → Pagamenti pazienti | Partire da una delle due sedi. Aprire Mario Rossi e scegliere Visualizza PDF oppure Scarica PDF. Le due fatture da 44 € sono già saldate. Per una seduta pagata ancora da fatturare, scegliere Crea fattura senza ripetere il pagamento. |
 | Direzione · Amministrazione → Compensi professionisti | Aprire Ada → dicembre 2026 → Apri prospetto. Dei 26,40 € dovuti sono stati pagati 10 €. Restano 16,40 €. Modifica compenso permette di cambiare la percentuale con decorrenza futura. |
 | Direzione · Notifiche | In Gestisci modelli email scegliere una comunicazione e aprire l’anteprima. Controllare il testo e la sostituzione delle variabili senza salvare né inviare. |
