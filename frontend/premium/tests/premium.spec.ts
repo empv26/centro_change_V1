@@ -3491,3 +3491,60 @@ test('registri mensili · fattura ricevuta parziale e originali senza data',asyn
   await expect(page.locator('.register-table')).toContainText('Da trascrivere')
   await expect(page.locator('.register-summary')).not.toContainText('60,00')
 })
+
+test('promemoria di prova per il centro, aggiornamento e conflitto',async({page},testInfo)=>{
+  await mockApi(page)
+  const model={kind:'reminder',title:'Promemoria appuntamento',variables:['data','ora'],
+    body:'Seduta del [[data]] alle [[ora]]',version:'',trigger:'Per appuntamenti futuri con un recapito di prova.',reminder_hours:'0'}
+  await page.route('**/centrochange_core.operations.mail_templates.catalog*',route=>route.fulfill({json:{message:[model]}}))
+  await page.route('**/centrochange_core.operations.mail_templates.history*',route=>route.fulfill({json:{message:[]}}))
+  await page.route('**/centrochange_core.operations.mail_events.configure_reminder',route=>{
+    expect(route.request().headers()['x-frappe-csrf-token']).toBe('synthetic-test-token')
+    const body=route.request().postDataJSON()
+    if(body.value==='24'){
+      expect(body.previous).toBe('72')
+      return route.fulfill({status:409,json:{message:'Aggiorna'}})
+    }
+    expect(body).toMatchObject({previous:'0',value:'72'})
+    return route.fulfill({json:{message:'72'}})
+  })
+  await page.goto('./#Notifiche')
+  await page.getByRole('button',{name:'Gestisci modelli email'}).click()
+  const modal=page.getByRole('dialog',{name:'Modelli email'})
+  const control=modal.getByLabel('Quando preparare il promemoria')
+  await expect(control).toHaveValue('0')
+  await control.selectOption('72')
+  await expect(modal.getByText(/Promemoria aggiornato/)).toBeVisible()
+  await expect(control).toHaveValue('72')
+  await modal.screenshot({path:testInfo.outputPath('promemoria.png')})
+  await control.selectOption('24')
+  await expect(modal.getByRole('alert')).toBeVisible()
+  await expect(control).toHaveValue('72')
+})
+
+test('email sulla fattura solo su richiesta, senza duplicati',async({page},testInfo)=>{
+  await mockApi(page)
+  let calls=0
+  await page.route('**/centrochange_core.finance.documents.detail*',route=>
+    route.fulfill({json:{message:{sessions:[],payments:[],can_simulate_mail:true}}}))
+  await page.route('**/centrochange_core.operations.mail_events.invoice',route=>{
+    expect(route.request().headers()['x-frappe-csrf-token']).toBe('synthetic-test-token')
+    expect(route.request().postDataJSON().name).toBe('INV-001')
+    return route.fulfill({json:{message:{replay:calls++>0}}})
+  })
+  await page.goto('./#Amministrazione')
+  await page.getByRole('tab',{name:'Fatture emesse'}).click()
+  for(let i=0;i<2;i++){
+    await page.getByText('INV-001',{exact:true}).click()
+    const dialog=page.getByRole('dialog')
+    const simulate=dialog.getByRole('button',{name:'Simula email sulla fattura'})
+    await expect(simulate).toBeEnabled()
+    expect(calls).toBe(i)
+    await simulate.click()
+    await expect(dialog.getByText(i?/Email già simulata/:/Email simulata senza allegati/)).toBeVisible()
+    await expect(simulate).toBeDisabled()
+    if(!i)await dialog.screenshot({path:testInfo.outputPath('email-fattura.png')})
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+  }
+})

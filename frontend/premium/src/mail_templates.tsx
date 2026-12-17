@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { displayDate, ops } from './api'
 import { Button, Field, FormError, Modal } from './ui'
 
-type Model = {kind:string; title:string; variables:string[]; version:string; body:string; can_simulate?:boolean}
+type Model = {kind:string; title:string; variables:string[]; version:string; body:string; can_simulate?:boolean; trigger?:string; last_simulation?:string; reminder_hours?:string|null}
 type Change = {event_time:string; reason:string}
 const failure = (cause:unknown) => cause instanceof Error ? cause.message : 'Operazione non riuscita.'
 
@@ -45,6 +45,17 @@ function Editor({close}:{close:()=>void}) {
     return ()=>{live=false}
   },[item])
 
+  async function schedule(value:string) {
+    if(!item || dirty || busy || item.reminder_hours==null)return
+    setBusy(true);setMessage('');setError('')
+    try {
+      const updated=await ops<string>('mail_events.configure_reminder',{value,previous:item.reminder_hours},true)
+      setItems(items.map((model,i)=>i===selected?{...model,reminder_hours:updated}:model))
+      setMessage(updated==='0'?'Promemoria disattivato.':'Promemoria aggiornato. Nessuna email verrà inviata.')
+    }catch(cause){setError(failure(cause))}
+    finally{setBusy(false)}
+  }
+
   async function simulate() {
     if(!item || dirty || busy)return
     setBusy(true);setError('');setMessage('')
@@ -83,6 +94,14 @@ function Editor({close}:{close:()=>void}) {
       <p className="scope-note">{['sede','online'].includes(item.kind)
         ? 'Le conferme conservano importo, istruzioni e dettagli del primo incontro. I messaggi già registrati restano invariati.'
         : 'L’anteprima usa dati di esempio e non genera collegamenti di accesso.'}</p>
+      {item.trigger&&<p><strong>Quando si prepara la prova</strong><br/>{item.trigger}</p>}
+      {item.reminder_hours!=null&&<Field label="Quando preparare il promemoria">
+        <select value={item.reminder_hours} disabled={busy||dirty} onChange={e=>void schedule(e.target.value)}>
+          <option value="0">Disattivato</option>
+          {['24','48','72'].map(h=><option key={h} value={h}>{h} ore prima</option>)}
+        </select>
+      </Field>}
+      {item.last_simulation&&<p>Ultima prova su un evento del centro · {displayDate(item.last_simulation.slice(0,10))}</p>}
       <Field label="Testo del modello" required><textarea rows={5} value={body} maxLength={4000} disabled={busy} required
         onChange={e=>{setBody(e.target.value);setPreview('');setMessage('');setError('')}}/></Field>
       <p>Usa una volta ciascuna variabile {item.variables.map(v=>'[['+v+']]').join(', ')}.</p>

@@ -63,7 +63,8 @@ def catalog():
     require_manager()
     simulate_allowed = (frappe.conf.get('cc_synthetic_dev') == 1
         and not frappe.conf.get('cc_email_booking_confirmation_enabled') and not frappe.db.count('Email Account'))
-    return [dict(_read(kind),can_simulate=simulate_allowed) for kind in MODELS]
+    from centrochange_core.operations.mail_events import describe
+    return [dict(_read(kind), can_simulate=simulate_allowed, **describe(kind)) for kind in MODELS]
 
 
 @frappe.whitelist(methods=['POST'])
@@ -80,9 +81,14 @@ def preview(kind, body):
 @frappe.whitelist(methods=['GET'])
 def history(kind):
     require_manager()
-    return frappe.get_all('CC Audit Event', filters={'event_type':['in',['MAIL_TEMPLATE_UPDATED','MAIL_TEMPLATE_SIMULATED']],
+    changes = frappe.get_all('CC Audit Event', filters={'event_type':['in',['MAIL_TEMPLATE_UPDATED','MAIL_TEMPLATE_SIMULATED']],
         'reference_doctype':DOCTYPE, 'reference_name':_key(kind)}, fields=['event_time','reason'],
         order_by='event_time desc', page_length=20)
+    # A default template has no Email Template document until its first edit.
+    samples = frappe.get_all('CC Audit Event', filters={'event_type':'MAIL_DEFAULT_' + kind.upper(),
+        'reference_doctype':'DocType', 'reference_name':DOCTYPE}, fields=['event_time','reason'],
+        order_by='event_time desc', page_length=20)
+    return sorted(changes + samples, key=lambda row: row.event_time, reverse=True)[:20]
 
 
 @frappe.whitelist(methods=['POST'])
@@ -130,14 +136,16 @@ def simulate(kind, version):
         frappe.throw('Modello modificato. Ricarica prima di simulare.')
     text = preview(kind, model['body'])
     marker = {'version':version,'digest':sha256(text.encode()).hexdigest()}
-    if frappe.db.get_value('CC Audit Event', {'event_type':'MAIL_TEMPLATE_SIMULATED',
-            'reference_doctype':DOCTYPE,'reference_name':_key(kind),'before_state':serialize(marker)},
+    event, dt, ref = (('MAIL_TEMPLATE_SIMULATED', DOCTYPE, _key(kind)) if version else
+                      ('MAIL_DEFAULT_' + kind.upper(), 'DocType', DOCTYPE))
+    if frappe.db.get_value('CC Audit Event', {'event_type':event,
+            'reference_doctype':dt,'reference_name':ref,'before_state':serialize(marker)},
             'name',for_update=True):
         return dict(replay=True)
     message = frappe.get_doc(dict(doctype='Communication',communication_type='Communication',
         communication_medium='Email',sent_or_received='Sent',subject='Simulazione · '+model['title'],
         content='<p>'+escape(text).replace('\n','<br>')+'</p>',recipients='test@example.invalid',
         sender='centro@example.invalid')).insert(ignore_permissions=True)
-    append('MAIL_TEMPLATE_SIMULATED',DOCTYPE,_key(kind),marker,{'communication':message.name},
+    append(event,dt,ref,marker,{'communication':message.name},
            'Esempio registrato senza invio')
     return dict(replay=False)

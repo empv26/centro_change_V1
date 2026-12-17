@@ -91,7 +91,9 @@ def cancel(appointment,reason):
 		_patch(doc,{'status':'Cancelled','cc_closure_state':'Closed','cc_economic_state':economic,
 			'cc_cancelled_at':at.replace(tzinfo=None),'cc_cancel_notice_seconds':fact['notice_seconds'],
 			'cc_late_cancellation':int(fact['late']),'cc_revision':revision})
-	append('SESSION_CANCELLED',doc.doctype,doc.name,None,{**fact,'economic':economic},reason)
+	event = append('SESSION_CANCELLED',doc.doctype,doc.name,None,{**fact,'economic':economic},reason)
+	from centrochange_core.operations import mail_events
+	mail_events.appointment('cancel', doc, event)
 	return {'name':doc.name,'late':fact['late'],'replay':False}
 
 

@@ -2,7 +2,7 @@ import { BalanceState, invoiceMoney, monthPeriod, PaymentFilter, PeriodPicker, R
 import { paymentMethodLabel } from './display_names'
 import { FinanceExports } from './finance_exports'
 import { useEffect, useState, type KeyboardEvent } from 'react'
-import { type Boot, type ExpenseCategory, type FinanceBoot, type Row, finance, money, displayDate } from './api'
+import { type Boot, type ExpenseCategory, type FinanceBoot, type Row, finance, ops, money, displayDate } from './api'
 import { Button, DataTable, Disclosure, Drawer, Empty, Field, FormError, Heading, Metric, SearchableSelect, type Feedback } from './ui'
 import { PatientBilling, PaymentConfiguration } from './patient_billing'
 import { CompensationPanel } from './compensation'
@@ -118,7 +118,16 @@ function InvoiceFiles({center,name,manager,currency}: {center:string;name:string
     catch(cause) { setIssue(failure(cause)) }
     finally { setRunning(false) }
   }
-  const [history,setHistory]=useState<{sessions:string[];payments:Row[]}|null>(null)
+  const [mail,setMail]=useState('')
+  async function simulateMail(){
+    setRunning(true);setIssue('');setMail('')
+    try{
+      const data=await ops<{replay:boolean}>('mail_events.invoice',{center,name},true)
+      setMail(data.replay?'Email già simulata per questa fattura. Nessun invio.':'Email simulata senza allegati. Nessun invio.')
+    }catch(cause){setIssue(failure(cause))}
+    finally{setRunning(false)}
+  }
+  const [history,setHistory]=useState<{sessions:string[];payments:Row[];can_simulate_mail?:boolean}|null>(null)
   const [historyError,setHistoryError]=useState('')
   useEffect(()=>{
     let live=true
@@ -140,8 +149,10 @@ function InvoiceFiles({center,name,manager,currency}: {center:string;name:string
   return <><div className="button-group">
     <a className="button secondary" href={pdf} target="_blank" rel="noreferrer">PDF e stampa</a>
     {files.map(file=><a className="button secondary" download key={file.file_url} href={file.file_url}>Scarica XML · {file.file_name}</a>)}
+    {history?.can_simulate_mail&&<Button variant="secondary" disabled={running||!!mail} onClick={simulateMail}>Simula email sulla fattura</Button>}
     {manager&&<Button variant="secondary" disabled={running} onClick={check}>{running?'Verifica in corso…':'Verifica dati fiscali'}</Button>}
   </div><FormError error={error}/><FormError error={issue}/>
+    {mail&&<p role="status">{mail}</p>}
     <FormError error={historyError}/>
     {history && <>
       {!!history.sessions?.length && <><h4>Sedute in fattura</h4>

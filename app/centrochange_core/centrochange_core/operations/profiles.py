@@ -415,6 +415,8 @@ def practitioner_create(center, first_name, last_name, email, request_key, reaso
             if reset.path != '/update-password' or not reset.query.startswith('key='):
                 frappe.throw('Impossibile preparare il primo accesso in sicurezza.')
             result['first_access_url'] = '/cc-first-access#' + reset.query
+            from centrochange_core.operations import mail_events
+            mail_events.access('activate', user, result['name'])
             if getattr(frappe.local, 'request', None):
                 frappe.local.response_headers['Cache-Control'] = 'private, no-store, no-cache, max-age=0'
         return result
@@ -472,8 +474,10 @@ def practitioner_regenerate_access(center, name, expected_version, request_key, 
     reset = urlsplit(frappe.get_doc('User', user, for_update=True)._reset_password(send_email=False))
     if reset.path != '/update-password' or not reset.query.startswith('key='):
         frappe.throw('Impossibile preparare il primo accesso in sicurezza.')
-    append('PRACTITIONER_ACCESS_LINK_ROTATED', doc.doctype, doc.name,
+    event = append('PRACTITIONER_ACCESS_LINK_ROTATED', doc.doctype, doc.name,
            {'request_key_hash':key, 'fingerprint':fingerprint}, {'center':center}, reason)
+    from centrochange_core.operations import mail_events
+    mail_events.access('reset', user, event)
     if getattr(frappe.local, 'request', None):
         frappe.local.response_headers['Cache-Control'] = 'private, no-store, no-cache, max-age=0'
     return {'name':doc.name, 'replay':False, 'first_access_url':'/cc-first-access#' + reset.query}

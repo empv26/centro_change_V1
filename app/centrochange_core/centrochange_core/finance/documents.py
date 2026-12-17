@@ -151,7 +151,10 @@ def detail(center, doctype, name, include_history=0):
     data = _projection(doc, center)
     if doctype == 'Sales Invoice' and doc.docstatus == 1 and include_history in (1, '1'):
         from centrochange_core.finance.invoice_register import history
+        from centrochange_core.finance.guards import allowed
+        from centrochange_core.operations.mail_events import enabled
         data.update(history(doc))
+        data['can_simulate_mail'] = bool(not doc.is_return and allowed(write=True) and enabled())
     return data
 
 

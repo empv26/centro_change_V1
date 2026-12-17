@@ -61,6 +61,8 @@ def catch_up():
 					enqueue_notice(key,user,'CLOSURE_REMINDER','Healthcare Practitioner',doc.practitioner,
 						f'Sedute del {date:%d/%m/%Y} da chiudere. Completa la chiusura entro le 07:00 del giorno successivo.')
 					reminded+=int(not bool(existed))
+		from centrochange_core.operations import mail_events
+		mail_events.reminders(at)
 		return {'locked':locked,'reminders':reminded}
 	finally:
 		frappe.set_user(previous)
