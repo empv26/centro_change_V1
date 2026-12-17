@@ -652,6 +652,7 @@ async function mockApi(page: Page, writes: { method: string; body: Record<string
       ? { key: 'CUS-001', customer_label: 'Soggetto sintetico', state: 'Scaduto', counts: { sessions: 1, performed: 1 }, totals: { invoiced: 80, collected: 60, outstanding: 20, overdue: 20, open_invoices: 1 }, next_due_date: today, blocked: false, deferred: true, sessions: [{ name: 'APP-001', appointment_date: today, patient_label: 'Paziente Sintetico', cc_service_label: 'Prima visita', category: 'performed' }], invoices: [{ name: 'INV-001', posting_date: today, grand_total: 80 }], payments: [{ name: 'PAY-001', posting_date: today, collected_amount: 60 }], open_invoices: [{ name: 'INV-001', outstanding_amount: 20, original_due_date: today, effective_due_date: today, overdue: true }], scope_note: 'Dati sintetici.' }
       : { rows: [{ key: 'CUS-001', customer: 'CUS-001', customer_label: 'Soggetto sintetico', state: 'Scaduto', totals: { outstanding: 20, overdue: 20 }, next_due_date: today }] }
     else if (method.endsWith('finance.reporting.professional_view')) message = { practitioner_name: 'Dott.ssa Rossi', counts: { sessions: 1, performed: 1 }, sessions: [{ name: 'APP-001', appointment_date: today, patient_label: 'Paziente Sintetico', cc_service_label: 'Prima visita', category: 'performed' }], economics: { expected: 40, suspended: 0, review: 0, supplier_paid: 10, supplier_invoices: [{ name: 'PUR-001', posting_date: today, grand_total: 40 }], expectations: [{ name: 'EXPECT-001', appointment: 'APP-001', state: 'OK', amount: 40 }], missing_expectation_sessions: [], comparisons: [] }, scope_note: 'Dati sintetici.' }
+    else if (method.endsWith('finance.documents.detail')) message={sessions:['2026-01-03'],payments:[{date:'2026-01-04',method:'Carta',amount:44}]}
     else if (method.endsWith('finance.documents.readiness')) message=['Preferenza TS da acquisire per una o più prestazioni.']
     else if (method.endsWith('finance.attachments.list_for_document')) message=[]
     else if (method.endsWith('finance.reporting.records')) {
@@ -1442,7 +1443,8 @@ test('navigazione finanza, pazienti e report usa endpoint di dominio', async ({ 
   await page.getByRole('button', { name: 'Amministrazione', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Amministrazione' })).toBeVisible()
   await expect(page.getByText('600,00 €')).toBeVisible()
-  await expect(page.locator('.finance-panel .date-input').first()).toHaveValue(/\d{2}\/\d{2}\/\d{4}/)
+  await page.getByRole('button',{name:'Scegli date'}).click()
+  await expect(page.locator('.register-period .date-input').first()).toHaveValue(/\d{2}\/\d{2}\/\d{4}/)
   if (testInfo.project.name === 'desktop') await page.screenshot({ path: 'test-results/finance-desktop.png', fullPage: true })
   await page.getByRole('tab', { name: 'Fatture emesse' }).click()
   await expect(page.getByText('INV-001')).toBeVisible()
@@ -3402,4 +3404,82 @@ test('Amministrazione apre tutte le sedi dal vecchio link e usa la sede della fa
   expect(new URL((await records).url()).searchParams.get('company_view')).toBe('1')
   await page.getByText('FAT-B',{exact:true}).click()
   await expect(page.getByRole('link',{name:'PDF e stampa'})).toHaveAttribute('href',/center=CENTRO-B/)
+})
+
+test('registri mensili · gennaio, saldi, documenti, cambio anno e periodo condiviso', async ({page},info)=>{
+  await mockApi(page)
+  const docs=[
+    {name:'3/2026',party_label:'Giulia Verdi',grand_total:80,outstanding_amount:0,settlement:'paid',posting_date:'2026-01-30'},
+    {name:'2/2026',party_label:'Paolo Bianchi',grand_total:44,outstanding_amount:20,settlement:'partial',posting_date:'2026-01-20'},
+    {name:'1/2026',party_label:'Marta Rossi',grand_total:44,outstanding_amount:44,settlement:'open',posting_date:'2026-01-02'}
+  ].map(r=>({...r,cc_center:'CENTRO-B',docstatus:1}))
+  await page.route('**/centrochange_core.finance.reporting.records*',route=>{
+    const params=new URL(route.request().url()).searchParams
+    const rows=docs.filter(r=>r.posting_date>=params.get('from_date')! && r.posting_date<=params.get('to_date')!
+      && (params.get('settlement')==='all'||r.settlement===params.get('settlement')))
+    return route.fulfill({json:{message:{rows,has_more:false,summary:{count:rows.length,matches:rows.length,
+      printable:rows.length,settled:rows.reduce((n,r)=>n+r.grand_total-r.outstanding_amount,0),total:rows.reduce((n,r)=>n+r.grand_total,0),due:rows.reduce((n,r)=>n+r.outstanding_amount,0)}}}})
+  })
+  await page.goto('./#Amministrazione')
+  await page.getByRole('tab',{name:'Fatture emesse'}).click()
+  const month=page.getByLabel('Mese',{exact:true}),year=page.getByLabel('Anno',{exact:true})
+  await year.selectOption('2026')
+  await month.selectOption('1')
+  const panel=page.getByRole('tabpanel')
+  await expect(panel.locator('tbody tr')).toHaveCount(3)
+  await expect(panel.locator('.register-summary')).toContainText('168,00')
+  await expect(panel.locator('.register-summary')).toContainText('64,00')
+  await expect(panel.locator('.register-summary')).toContainText('104,00')
+  await expect(panel.getByRole('link',{name:'Apri PDF'}).first()).toHaveAttribute('href',/center=CENTRO-B/)
+  await expect(panel.getByRole('link',{name:'Scarica PDF (3)'})).toHaveAttribute('href',/download=pdf/)
+  await expect(panel.getByRole('link',{name:'Scarica Excel'})).toHaveAttribute('href',/from_date=2026-01-01.*to_date=2026-01-31.*download=xlsx/)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+  await page.screenshot({path:info.outputPath('gennaio.png'),fullPage:true,scale:'css'})
+  await panel.getByRole('combobox',{name:'Stato',exact:true}).selectOption('partial')
+  await expect(panel.locator('tbody tr')).toHaveCount(1)
+  await expect(panel.locator('tbody')).toContainText('Paolo Bianchi')
+  await expect(panel.locator('.register-summary')).toContainText('20,00')
+  await page.getByRole('button',{name:'Mese precedente'}).click()
+  await expect(year).toHaveValue('2025')
+  await expect(month).toHaveValue('12')
+  await expect(panel.getByText('Nessuna fattura emessa per questa ricerca')).toBeVisible()
+  await page.getByRole('button',{name:'Mese successivo'}).click()
+  const incoming=page.waitForRequest(r=>r.url().includes('finance.incoming.workspace'))
+  await page.getByRole('tab',{name:'Fatture ricevute'}).click()
+  expect(new URL((await incoming).url()).searchParams.get('from_date')).toBe('2026-01-01')
+  await page.getByRole('button',{name:'Scegli date'}).click()
+  await page.locator('.register-period .date-input').first().fill('01/02/2026')
+  const apply=page.getByRole('button',{name:'Applica',exact:true})
+  await expect(apply).toBeDisabled()
+  await page.locator('.register-period .date-input').last().fill('10/02/2026')
+  await apply.click()
+  const expenses=page.waitForRequest(r=>r.url().includes('finance.economics.dashboard'))
+  await page.getByRole('tab',{name:'Spese'}).click()
+  const params=new URL((await expenses).url()).searchParams
+  expect([params.get('start'),params.get('end')]).toEqual(['2026-02-01','2026-02-10'])
+  await page.getByRole('tab',{name:'Esportazioni'}).click()
+  await expect(page.getByRole('link',{name:/Fatture ricevute · CSV/})).toHaveAttribute('href',/start=2026-02-01.*end=2026-02-10/)
+})
+
+test('registri mensili · fattura ricevuta parziale e originali senza data',async({page},info)=>{
+  await mockApi(page)
+  await page.route('**/centrochange_core.finance.incoming.workspace*',route=>{
+    const undated=new URL(route.request().url()).searchParams.get('undated')==='1'
+    const rows=undated?[{name:'ORIG',state:'Needs Document Details',settlement:'review'}]:
+      [{name:'IN-1',invoice_date:'2026-01-15',invoice_number:'15/A',issuer_name:'Studio Demo',issuer_kind:'external',
+         total:100,native:{grand_total:100,outstanding_amount:60},settlement:'partial',state:'Submitted'}]
+    return route.fulfill({json:{message:{rows,has_more:false,summary:{count:undated?0:1,matches:1,
+      printable:0,settled:undated?0:40,total:undated?0:100,due:undated?0:60}}}})
+  })
+  await page.goto('./#Amministrazione')
+  await page.getByRole('tab',{name:'Fatture ricevute'}).click()
+  await page.getByLabel('Anno',{exact:true}).selectOption('2026')
+  await page.getByLabel('Mese',{exact:true}).selectOption('1')
+  await expect(page.locator('.register-summary')).toContainText('60,00')
+  await expect(page.locator('.register-table')).toContainText('Parziale')
+  await page.screenshot({path:info.outputPath('ricevute.png'),fullPage:true,scale:'css'})
+  await page.getByLabel(/Mostra solo documenti senza data/).check()
+  await expect(page.getByRole('button',{name:'Originale da verificare'})).toBeVisible()
+  await expect(page.locator('.register-table')).toContainText('Da trascrivere')
+  await expect(page.locator('.register-summary')).not.toContainText('60,00')
 })

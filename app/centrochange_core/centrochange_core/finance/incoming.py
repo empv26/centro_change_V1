@@ -501,7 +501,8 @@ def amend(name,expense_account,posting_date,due_date,request_key,reason):
 
 
 @frappe.whitelist(methods=['GET'])
-def workspace(center,start=0,search=None,company_view=0):
+def workspace(center,start=0,search=None,company_view=0,from_date=None,to_date=None,
+              settlement=None,undated=0,download=None):
     """Scoped purchase review queue. All masters and balances are read from native sources."""
     require_finance(center)
     company=frappe.db.get_value('Branch',center,'cc_company')
@@ -509,13 +510,35 @@ def workspace(center,start=0,search=None,company_view=0):
     filters={'center':scope,'state':['!=','Duplicate']}
     offset=max(0,frappe.utils.cint(start))
     term=str(search or '').strip()[:100]
-    matches={key:['like','%'+term+'%'] for key in ('invoice_number','issuer_name','supplier','purchase_invoice')} if term else None
+    from centrochange_core.finance import invoice_register as register
+    period = bool(from_date or to_date or settlement or download or frappe.utils.cint(undated))
+    matches = None
+    if period:
+        filters['invoice_date'] = (['is', 'not set'] if frappe.utils.cint(undated)
+                                   else register.interval(from_date, to_date))
+    elif term:
+        matches={key:['like','%'+term+'%'] for key in ('invoice_number','issuer_name','supplier','purchase_invoice')}
     rows=frappe.get_all('CC Incoming Invoice',filters=filters,or_filters=matches,fields=[
         'name','center','entry_channel','invoice_number','invoice_date','due_date','issuer_id','issuer_name','supplier',
-        'currency','total','purchase_invoice','state','problem'],order_by='creation desc,name desc',start=offset,page_length=51)
-    native_ids=[r.purchase_invoice for r in rows[:50] if r.purchase_invoice]
-    invoices={r.name:r for r in frappe.get_all('Purchase Invoice',filters={'cc_center':scope,'name':['in',native_ids]},
-        fields=['name','cc_cost_scope','outstanding_amount','grand_total','docstatus','status','due_date'])} if native_ids else {}
+        'currency','total','purchase_invoice','state','problem'],
+        order_by='invoice_date desc, name desc' if period else 'creation desc,name desc',
+        start=0 if period else offset,page_length=register.MAX_ROWS+1 if period else 51)
+    register.check_limit(rows)
+    native_ids=[r.purchase_invoice for r in rows if r.purchase_invoice]
+    invoices={r.name:r for r in frappe.get_list('Purchase Invoice',
+        filters={'cc_center':scope,'company':company,'name':['in',native_ids]},
+        fields=['name','cc_center','cc_cost_scope','outstanding_amount','grand_total','docstatus','status',
+                'due_date','currency','is_return'],page_length=len(native_ids))} if native_ids else {}
+    for row in rows:
+        native = invoices.get(row.purchase_invoice)
+        row.native = native if native and native.cc_center == row.center else None
+    summary = None
+    if period:
+        rows, summary = register.select(rows, term, settlement, incoming=True)
+        if download == 'xlsx':
+            return register.excel(rows, incoming=True)
+        rows = rows[offset:offset+51]
+        invoices = {r.native.name:r.native for r in rows[:50] if r.native}
     from centrochange_core.finance.bridge import practitioner_supplier_names
     linked_suppliers = practitioner_supplier_names(row.supplier for row in rows[:50])
     comparisons = frappe.get_all('CC Professional Comparison', filters={
@@ -524,7 +547,6 @@ def workspace(center,start=0,search=None,company_view=0):
     matched = {entry.purchase_invoice for entry in comparisons if entry.statement}
     historical = {entry.purchase_invoice for entry in comparisons if not entry.statement}
     for row in rows[:50]:
-        row['native'] = invoices.get(row.purchase_invoice)
         if row.supplier in linked_suppliers or row.purchase_invoice in matched:
             kind = 'practitioner'
         elif row.purchase_invoice in historical:
@@ -539,7 +561,7 @@ def workspace(center,start=0,search=None,company_view=0):
     from centrochange_core.finance.catalog import public_methods
     options = public_methods(company)
     methods = [m['name'] for m in options]
-    return {'rows':rows[:50],'has_more':len(rows)>50,'supplier_groups':groups,'shared_cost_centers':[v for v in costs if v not in occupied],
+    return {'rows':rows[:50],'has_more':len(rows)>50,'summary':summary,'supplier_groups':groups,'shared_cost_centers':[v for v in costs if v not in occupied],
         'payment_modes':methods, 'payment_labels':{m['name']:m['label'] for m in options}}
 
 

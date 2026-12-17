@@ -1,0 +1,68 @@
+{
+  "design_id": "HC-0005-DECISION-060-PREMIUM",
+  "status": "APPROVED",
+  "approval_ref": "decision:HC-0005-DECISION-060",
+  "approval_scope": "Identità Premium e componenti esistenti. Riferimenti visivi di sistema per desktop e telefono. L’accettazione delle nuove schermate resta separata.",
+  "interfaces": [
+    {
+      "interface_id": "EMESSE",
+      "reference_screenshot": "docs/evidence/riallineamento-ux/amministrazione-desktop.png",
+      "reference_mobile_screenshot": "docs/evidence/riallineamento-ux/amministrazione-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione e segreteria autorizzata",
+      "user_goal": "Vedere le fatture, il saldo attuale e il documento del paziente senza cambiare sede",
+      "entry_point": "Fatture emesse",
+      "primary_action": "Selezionare gennaio e aprire il PDF",
+      "user_journey": "Aprire Fatture emesse, scegliere il periodo e leggere i documenti trovati.",
+      "journey_steps": [
+        "Aprire Fatture emesse",
+        "Selezionare gennaio e aprire il PDF",
+        "Vedere le fatture, il saldo attuale e il documento del paziente senza cambiare sede"
+      ],
+      "success_outcome": "Vedere le fatture, il saldo attuale e il documento del paziente senza cambiare sede",
+      "layout_rationale": "Periodo e saldi vicini ai risultati. Lettura verticale su telefono.",
+      "backend_mapping": "finance.reporting.records, finance.documents.pdf",
+      "technical_fields_policy": "Usare il numero della fattura e i nomi visibili. Il server limita le sedi e verifica i documenti."
+    },
+    {
+      "interface_id": "RICEVUTE",
+      "reference_screenshot": "docs/evidence/riallineamento-ux/amministrazione-desktop.png",
+      "reference_mobile_screenshot": "docs/evidence/riallineamento-ux/amministrazione-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione e segreteria autorizzata",
+      "user_goal": "Individuare il fornitore e quanto resta da pagare e consultare il documento originale",
+      "entry_point": "Fatture ricevute",
+      "primary_action": "Filtrare i pagamenti parziali",
+      "user_journey": "Aprire Fatture ricevute, scegliere il periodo e leggere i documenti trovati.",
+      "journey_steps": [
+        "Aprire Fatture ricevute",
+        "Filtrare i pagamenti parziali",
+        "Individuare il fornitore e quanto resta da pagare e consultare il documento originale"
+      ],
+      "success_outcome": "Individuare il fornitore e quanto resta da pagare e consultare il documento originale",
+      "layout_rationale": "Periodo e saldi vicini ai risultati. Lettura verticale su telefono.",
+      "backend_mapping": "finance.incoming.workspace, finance.incoming.review_detail",
+      "technical_fields_policy": "Usare il numero della fattura e i nomi visibili. Il server limita le sedi e verifica i documenti."
+    },
+    {
+      "interface_id": "PERIODO",
+      "reference_screenshot": "docs/evidence/riallineamento-ux/amministrazione-desktop.png",
+      "reference_mobile_screenshot": "docs/evidence/riallineamento-ux/amministrazione-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione e segreteria autorizzata",
+      "user_goal": "Ritrovare lo stesso periodo e distinguere gli importi fatturati dagli incassi",
+      "entry_point": "Amministrazione",
+      "primary_action": "Passare dalle fatture alle spese",
+      "user_journey": "Aprire Amministrazione, scegliere il periodo e leggere i documenti trovati.",
+      "journey_steps": [
+        "Aprire Amministrazione",
+        "Passare dalle fatture alle spese",
+        "Ritrovare lo stesso periodo e distinguere gli importi fatturati dagli incassi"
+      ],
+      "success_outcome": "Ritrovare lo stesso periodo e distinguere gli importi fatturati dagli incassi",
+      "layout_rationale": "Periodo e saldi vicini ai risultati. Lettura verticale su telefono.",
+      "backend_mapping": "finance.economics.dashboard, finance.exports.accounting",
+      "technical_fields_policy": "Usare il numero della fattura e i nomi visibili. Il server limita le sedi e verifica i documenti."
+    }
+  ]
+}

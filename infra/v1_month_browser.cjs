@@ -80,11 +80,13 @@ async function check(browser, fixture, key, width) {
         await checkLayout()
         result.tabs++
         if(label==='Esportazioni'){
-          const fields=page.locator('#finance-content input')
+          await page.getByRole('button',{name:'Scegli date'}).click()
+          const fields=page.locator('.register-period .date-input')
           for(const [index,value] of ['01/11/2026','30/11/2026'].entries()){
             await fields.nth(index).fill(value)
             await fields.nth(index).blur()
           }
+          await page.getByRole('button',{name:'Applica',exact:true}).click()
           const links=page.getByRole('link',{name:/· CSV/})
           assert.equal(await links.count(),4)
           for(let index=0;index<4;index++){

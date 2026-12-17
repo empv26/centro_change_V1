@@ -238,7 +238,7 @@ test('financial drill-down keeps labels and status in Italian', async ({ browser
     await page.goto('/premium?center=' + encodeURIComponent(fixture.center_b) + '#Amministrazione')
     await expect(page.locator('.center-selector')).toHaveCount(0)
     await page.getByRole('tab', { name: 'Fatture emesse', exact: true }).click()
-    await page.getByLabel('Cerca fattura o intestatario').fill(fixture.invoice_a)
+    await page.getByRole('searchbox',{name:/Cerca fattura/}).fill(fixture.invoice_a)
     const panel = page.locator('#finance-content')
     const row = panel.locator('tbody tr').filter({ hasText: fixture.invoice_a })
     await expect(row).toHaveCount(1)

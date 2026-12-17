@@ -145,9 +145,14 @@ def _projection(doc, center):
 
 
 @frappe.whitelist(methods=['GET'])
-def detail(center, doctype, name):
+def detail(center, doctype, name, include_history=0):
     """Full read-only document without granting print or leaking linked centers."""
-    return _projection(_document(center, doctype, name), center)
+    doc = _document(center, doctype, name)
+    data = _projection(doc, center)
+    if doctype == 'Sales Invoice' and doc.docstatus == 1 and include_history in (1, '1'):
+        from centrochange_core.finance.invoice_register import history
+        data.update(history(doc))
+    return data
 
 
 def _html(data):

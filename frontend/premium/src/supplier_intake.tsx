@@ -1,3 +1,4 @@
+import { BalanceState, PaymentFilter, RegisterSummary, type Period, type Summary } from './invoice_register'
 import { useEffect, useRef, useState } from 'react'
 import { type ExpenseCategory, type FinanceBoot, type Row, displayDate, finance, money, requestKey, romeToday } from './api'
 import { Button, Chip, DateInput, Empty, Field, FormError, Modal, SearchableSelect, type Feedback, useAction } from './ui'
@@ -5,7 +6,7 @@ import { demoText } from './demo_labels'
 import { paymentMethodLabel } from './display_names'
 
 type Props = { center: string; boot: FinanceBoot; feedback: Feedback; expenses?: boolean; onChange?: () => void }
-type Queue = { rows: Row[]; has_more: boolean; shared_cost_centers: string[]; supplier_groups: string[]; payment_modes: string[]; payment_labels?: Record<string,string> }
+type Queue = { summary?:Summary; rows: Row[]; has_more: boolean; shared_cost_centers: string[]; supplier_groups: string[]; payment_modes: string[]; payment_labels?: Record<string,string> }
 type Detail = { lines: Row[]; tax_total: number; originals: Row[]; payments: Row[] }
 type Choice = 'capture'|'complete_source'|'bind_supplier'|'create_supplier'|'draft'|'submit'|'pay'|'cancel'|'amend'
 type Line = { description: string; qty: string; rate: string }
@@ -46,31 +47,39 @@ export function useCurrentSuppliers(center:string) {
   return {rows,error}
 }
 
-export function SupplierIntake({center,boot,feedback,onChange,expenses}:Props) {
+export function SupplierIntake({center,boot,feedback,onChange,expenses,period}:Props & {period:Period}) {
+  const [state,setState]=useState('all'), [undated,setUndated]=useState(false)
   const [offset,setOffset]=useState(0), [search,setSearch]=useState(''), [query,setQuery]=useState('')
   const [epoch,refresh]=useState(0), [queue,setQueue]=useState<Queue|null>(null), [error,setError]=useState('')
   const [selected,select]=useState<Row|null>(null), [choice,choose]=useState<Choice|null>(null)
+  const params={center,company_view:'1',search:query,settlement:state,from_date:period.start,to_date:period.end,undated:undated?'1':'0'}
   useEffect(()=>{
     let live=true
     setQueue(null);setError('');select(null);choose(null)
-    finance<Queue>('incoming.workspace',{center,company_view:1,start:offset,search:query}).then(q=>{if(live)setQueue(q)})
+    finance<Queue>('incoming.workspace',{...params,start:offset}).then(q=>{if(live)setQueue(q)})
       .catch(e=>{if(live)setError(e.message)})
     return ()=>{live=false}
-  },[center,query,offset,epoch])
+  },[center,query,offset,epoch,state,period.start,period.end,undated])
   const done=()=>{choose(null);select(null);refresh(n=>n+1);onChange?.()}
   return <section className="panel panel-body finance-panel finance-intake" aria-label={expenses?'Documenti di spesa':'Fatture ricevute'}>
     <div className="section-head"><h2>{expenses?'Documenti di spesa':'Fatture ricevute'}</h2>{boot.can_write && <Button onClick={()=>choose('capture')}>{expenses?'Registra spesa':'Aggiungi fattura'}</Button>}</div>
     {expenses && <p>Per registrare una spesa inserisci la fattura del fornitore e scegli la categoria. Se è già presente, aprila qui sotto senza inserirla di nuovo.</p>}
+    <div className="register-filters">
     <form className="finance-search-form" onSubmit={e=>{e.preventDefault();setOffset(0);setQuery(search.trim())}}>
-      <Field label="Cerca fattura o fornitore"><input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></Field>
+      <Field label="Cerca fattura o fornitore"><input type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)}/></Field>
       <Button variant="secondary" type="submit">Cerca</Button>
     </form>
+    <PaymentFilter incoming value={state} change={v=>{setOffset(0);setState(v)}}/>
+    </div>
+    <label className="register-undated"><input type="checkbox" checked={undated} onChange={e=>{setUndated(e.target.checked);setOffset(0)}}/>
+      Mostra solo documenti senza data, indipendentemente dal periodo</label>
+    {queue?.summary && !expenses && <RegisterSummary incoming data={queue.summary} params={params}/>}
     <FormError error={error}/>
     {!queue && !error && <p role="status">Caricamento fatture…</p>}
-    {queue && (queue.rows.length ? <div className="table-scroll"><table><thead><tr><th>Documento</th><th>Emittente</th><th>Data</th><th>Totale</th><th>Residuo</th><th>Stato</th></tr></thead><tbody>
+    {queue && (queue.rows.length ? <div className="table-scroll register-table"><table><thead><tr><th>Documento</th><th>Fornitore</th><th>Data</th><th>Totale</th><th>Da pagare</th><th>Stato</th></tr></thead><tbody>
       {queue.rows.map(r=><tr key={text(r.name)}><td><button className="link-button" onClick={()=>select(r)}>{text(r.invoice_number) || 'Originale da verificare'}</button></td><td>{demoText(r.issuer_name) || '—'}<small className="finance-party-kind">{r.issuer_kind==='practitioner'?'Professionista del centro':r.issuer_kind==='external'?'Fornitore esterno':'Da identificare'}</small></td>
-        <td>{displayDate(r.invoice_date) || '—'}</td><td>{money(r.total)}</td><td>{r.native ? money((r.native as Row).outstanding_amount) : '—'}</td>
-        <td><Chip>{states[text(r.state)] || text(r.state)}</Chip></td></tr>)}</tbody></table></div> : <Empty title="Nessuna fattura ricevuta" detail={query ? "Prova con un altro numero o fornitore." : "Le fatture ricevute appariranno qui dopo l’acquisizione."} />)}
+        <td>{displayDate(r.invoice_date) || '—'}</td><td>{r.total==null?'—':money((r.native as Row)?.grand_total ?? r.total)}</td><td>{r.native && ['paid','partial','open'].includes(text(r.settlement)) ? money((r.native as Row).outstanding_amount) : '—'}</td>
+        <td>{r.settlement && r.settlement!=='review' ? <BalanceState incoming state={r.settlement}/> : <Chip>{r.state==='Submitted'?'Da verificare':states[text(r.state)] || text(r.state)}</Chip>}</td></tr>)}</tbody></table></div> : <Empty title="Nessuna fattura ricevuta" detail={query ? "Prova con un altro numero o fornitore." : "Prova a cambiare il periodo o lo stato."} />)}
     {queue && (offset>0 || queue.has_more) && <div className="form-actions"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(offset-50)}>Precedenti</Button><Button variant="secondary" disabled={!queue.has_more} onClick={()=>setOffset(offset+50)}>Successive</Button></div>}
 
     {selected && queue && !choice && <SourceDetail source={selected} writable={boot.can_write} onClose={()=>select(null)} onChoose={choose}/>}

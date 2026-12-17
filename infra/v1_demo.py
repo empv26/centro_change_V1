@@ -151,7 +151,7 @@ result=ts_acceptance.run()
 assert result['status']=='PASS' and result['cleanup']=='rollback'
 """)
         print('month', check(backend,'v1_month_acceptance.py','prepare_demo(**'+repr(profile)+')'),flush=True)
-        for script,fn in [('scope','run'),('role','run'),('role','run_transitions')]:
+        for script,fn in [('scope','run'),('role','run'),('role','run_transitions'),('role','invoice_registers')]:
             print(script,fn,check(backend,'v1_'+script+'_acceptance.py',fn+'()'),flush=True)
         print('regressions',check(backend,'v1_role_acceptance.py','run_regressions()'),flush=True)
         web(prefix,clone.CLONE_IMAGE)

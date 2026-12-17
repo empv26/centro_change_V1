@@ -148,7 +148,8 @@ def bootstrap(center=None):
 
 
 @frappe.whitelist(methods=['GET'])
-def records(center, doctype, search='', limit=None, offset=0, company_view=0):
+def records(center, doctype, search='', limit=None, offset=0, company_view=0,
+            from_date=None, to_date=None, settlement=None, download=None):
     require_finance(center)
     search = bounded(search, 'Ricerca', 100, required=False) if search else ''
     paginated = limit is not None and str(limit).strip() != ''
@@ -184,6 +185,13 @@ def records(center, doctype, search='', limit=None, offset=0, company_view=0):
         if frappe.utils.cint(company_view):
             scope = ['in', administration_centers(center)]
             allowed_types[doctype].append('cc_center')
+        if doctype == 'Sales Invoice' and (from_date or to_date or settlement or download):
+            from centrochange_core.finance.invoice_register import sales
+            if not paginated:
+                limit, offset = page(40, offset)
+            return sales(center, scope, allowed_types[doctype], from_date, to_date, search,
+                         settlement, limit, offset, download)
+
         def project(rows):
             from centrochange_core.finance.documents import _party_aliases, _party_values
             aliases = _party_aliases()
