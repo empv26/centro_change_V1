@@ -93,8 +93,11 @@ def patient_detail(center, name):
     fiscal = {}
     if is_manager():
         customer = doc.get('customer')
-        fiscal = {'fiscal_customer': customer, 'fiscal_payer_external': bool(doc.get('cc_external_payer')),
+        fiscal = {'demo_billing': frappe.conf.get('cc_synthetic_dev') == 1, 'fiscal_customer': customer, 'fiscal_payer_external': bool(doc.get('cc_external_payer')),
                   'fiscal_customer_label': frappe.db.get_value('Customer',customer,'customer_name') if customer else None}
+        if active and customer:
+            from centrochange_core.finance import billing_data
+            fiscal['billing'] = billing_data.status(frappe.get_doc('Customer', customer))
     return {**{field: doc.get(field) for field in ('name', 'patient_name', 'first_name', 'last_name', 'email', 'mobile', 'phone', 'modified',
                         'cc_address_street', 'cc_address_house_number', 'cc_address_postal_code', 'cc_address_city', 'cc_address_province')},
             **({'cc_ts_preference': doc.get('cc_ts_preference')} if is_manager() else {}), **fiscal,
@@ -109,11 +112,11 @@ def fiscal_payers(center, search=''):
     needle=bounded(search,'Ricerca intestatario',100,required=False).casefold()
     # Match before limiting. Use literal substring search, including % and _.
     rows=frappe.db.sql("""
-        select c.name, c.customer_name, c.tax_id from tabCustomer c
+        select c.name, c.customer_name, coalesce(nullif(c.fiscal_code,''),c.tax_id) as tax_id from tabCustomer c
         where c.disabled=0 and (exists (select 1 from tabPatient p join `tabCC Patient Assignment` a on a.patient=p.name
                        where a.center=%s and p.customer=c.name)
                or exists (select 1 from `tabCC Economic Source Link` e where e.center=%s and e.customer=c.name))
-          and (locate(%s, c.customer_name) or locate(%s, c.name) or locate(%s, c.tax_id))
+          and (locate(%s, c.customer_name) or locate(%s, c.name) or locate(%s, coalesce(nullif(c.fiscal_code,''),c.tax_id)))
         order by c.customer_name, c.name limit 50
     """, (center, center, needle, needle, needle), as_dict=True)
     result=[{'name':row.name,'label':row.customer_name or '',
@@ -169,7 +172,7 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         tax_id=bounded(payer_tax_id,'Identificativo fiscale',50,required=False)
         if mode=='existing' and (not selected or first or last or tax_id):
             frappe.throw('Seleziona un intestatario già registrato.')
-        if mode=='new' and (selected or not first or not last or not tax_id):
+        if mode=='new' and (selected or not first or not last or (not tax_id and frappe.conf.get('cc_synthetic_dev') != 1)):
             frappe.throw('Compila i dati del nuovo intestatario fiscale.')
         if mode=='self' and (selected or first or last or tax_id):
             frappe.throw('Il paziente stesso non richiede altri dati.')
@@ -201,7 +204,7 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         elif mode=='new':
             next_customer=_fiscal_customer_create(first+' '+last,tax_id)
         else:
-            next_customer = _fiscal_customer_create(doc.patient_name) if doc.get('cc_external_payer') else before
+            next_customer = _fiscal_customer_create(doc.patient_name) if doc.get('cc_external_payer') or not before else before
         changed = next_customer != before or bool(doc.get('cc_external_payer')) != (mode != 'self')
         if changed:
             with internal_write('cc_finance_mapping_write'):
@@ -214,6 +217,56 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
                {'request_key_hash':digest,'fingerprint':fingerprint,'customer_hash':sha256(str(before).encode()).hexdigest()},
                {'customer_hash':sha256(str(next_customer).encode()).hexdigest(),'external':mode!='self'},reason_text)
         return {'name':doc.name,'modified':str(doc.modified),'replay':False}
+    return _atomic_provision(apply)()
+
+
+@frappe.whitelist(methods=['POST'])
+@retry_deadlock_once
+def patient_billing_complete(center, name, expected_customer, version, request_key,
+                             code='', street='', city='', cap='', province='', shared=0):
+    """Only add missing data to the current payer of an active patient."""
+    import json
+    from hashlib import sha256
+    from centrochange_core.finance import billing_data
+    from centrochange_core.finance.guards import require_company
+    from centrochange_core.security.audit import append, serialize
+    from centrochange_core.security.lifecycle import lock
+
+    def apply():
+        lock()
+        manager(center)
+        require_operational_center(center)
+        require_company(center)
+        patient = frappe.get_doc('Patient', bounded(name, 'Paziente'), for_update=True)
+        patient.check_permission('write')
+        if not frappe.db.get_value('CC Patient Assignment',
+                {'patient':patient.name,'center':center,'active':1}, 'name', for_update=True):
+            frappe.throw('Paziente non disponibile per questo centro', frappe.PermissionError)
+        if not patient.customer or patient.customer != expected_customer:
+            frappe.throw('Intestatario cambiato. Ricarica la scheda prima di continuare.')
+        customer = frappe.get_doc('Customer', patient.customer, for_update=True)
+        missing = billing_data.status(customer)
+        if not missing:
+            frappe.throw('Verifica che l’intestatario sia una persona attiva.')
+        key = sha256(bounded(request_key, 'Chiave richiesta', 160).encode()).hexdigest()
+        fingerprint = sha256(serialize([center, patient.name, customer.name, version, code, street,
+                                        city, cap, province, shared]).encode()).hexdigest()
+        event = 'PATIENT_BILLING_COMPLETED'
+        previous = frappe.db.get_value('CC Audit Event', {'event_type':event, 'actor':frappe.session.user,
+            'reference_name':patient.name, 'before_state':['like','%'+key+'%']}, 'before_state', for_update=True)
+        if previous:
+            if json.loads(previous).get('fingerprint') != fingerprint:
+                frappe.throw('Richiesta già usata con dati diversi.')
+            return {'replay':True}
+        if version != missing['version']:
+            frappe.throw('Dati cambiati. Ricarica la scheda prima di continuare.')
+        if missing['shared'] and str(shared) != '1':
+            frappe.throw('Conferma i dati per l’intestatario condiviso.')
+        billing_data.complete(customer, missing, code, street, city, cap, province)
+        append(event,'Patient',patient.name,{'request_key_hash':key,'fingerprint':fingerprint},
+               {'center':center,'code_added':missing['code'],'address_added':missing['address'],
+                'shared':missing['shared']},'Completamento dati per la fattura')
+        return {'replay':False}
     return _atomic_provision(apply)()
 
 

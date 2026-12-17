@@ -205,10 +205,26 @@ def _invoice_html(doc):
     from centrochange_core.finance.guards import require_company
     if doc.company != require_company(doc.cc_center) or doc.cc_fiscal_profile != 'LOCAL_ONLY':
         frappe.throw('Profilo del documento non valido per la stampa locale.', frappe.PermissionError)
-    data = _projection(doc, doc.cc_center)
-    data.update(company=doc.company, is_return=doc.is_return, return_against=doc.return_against,
-                stamp=doc.get('cc_test_stamp_note'), exemption=doc.get('cc_test_exemption'))
-    return _html(data)
+    return _local_invoice_html(doc)
+
+
+def _local_invoice_html(doc):
+    from centrochange_core.finance.invoice_register import history
+    from centrochange_core.finance.guards import administration_centers
+    offices = administration_centers(doc.cc_center)
+    sources = [item.cc_economic_source for item in doc.items if item.get('cc_economic_source')]
+    dates = dict(frappe.get_all('CC Economic Source Link', filters={'name':['in',sources],
+        'center':['in',offices], 'company':doc.company, 'customer':doc.customer},
+        fields=['name','session_date'], as_list=True)) if sources else {}
+    lines = [dict(label=item.item_name, amount=_money(item.net_amount),
+                  day=_date(dates.get(item.get('cc_economic_source')))) for item in doc.items]
+    doc.cc_demo_totals = dict(lines=lines, subtotal=_money(doc.net_total), fee='',
+        total=_money(doc.grand_total), balance=_money(doc.outstanding_amount),
+        taxes=_money(doc.total_taxes_and_charges))
+    doc.cc_demo_payment = ', '.join(sorted({p['method'] for p in history(doc)['payments']})) or '—'
+    original = _link(doc.cc_center, doc.doctype, doc.return_against)
+    doc.cc_original_number = original['name'] if original else ''
+    return _render_invoice(doc, local=True)
 
 
 def _demo_breakdown(doc):
@@ -247,17 +263,23 @@ def _demo_payment_label(doc):
 
 
 def _test_invoice_html(doc):
-    from bs4 import BeautifulSoup
     from centrochange_core.finance.guards import require_synthetic
     require_synthetic()
-    # Render the fixed native Print Format, then retain only its document body. Frappe's
-    # desk CSS and website assets need not resolve over the network to print this invoice.
+    if doc.get('cc_fiscal_profile') == 'LOCAL_ONLY':
+        frappe.throw('Documento non disponibile in demo.', frappe.PermissionError)
     doc.cc_demo_totals = _demo_breakdown(doc)
     doc.cc_demo_payment = _demo_payment_label(doc)
+    return _render_invoice(doc, local=False)
+
+
+def _render_invoice(doc, *, local):
+    from bs4 import BeautifulSoup
+    # Render the fixed native Print Format, then retain only its document body. Frappe's
+    # desk CSS and website assets need not resolve over the network to print this invoice.
     page = frappe.get_print(doc.doctype, doc.name, doc=doc, print_format='Centro Change Fattura di prova', no_letterhead=1)
     body = BeautifulSoup(page, 'html.parser').select_one('.print-format')
-    if body is None:
-        frappe.throw('Il modello nativo di prova non ha prodotto un documento stampabile.')
+    if body is None or bool(body.select_one('[data-cc-local]')) != local:
+        frappe.throw('Aggiorna il modello di stampa prima di scaricare la fattura.')
     return ('<!doctype html><html lang="it"><head><meta charset="utf-8"><style>'
             '@page{size:A4;margin:16mm}body{font:10pt/1.45 Arial,sans-serif;color:#203047}'
             'table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:5px;border-bottom:1px solid #dce4ed}'

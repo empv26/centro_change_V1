@@ -708,7 +708,7 @@ function NewPatient({ center, onClose, onCreated }: { center: string; onClose: (
       {payerMode === 'new' && <>
         <Field label="Nome intestatario" required><input required maxLength={140} value={payerFirst} onChange={e => {setPayerFirst(e.target.value);key.current=requestKey()}} /></Field>
         <Field label="Cognome intestatario" required><input required maxLength={140} value={payerLast} onChange={e => {setPayerLast(e.target.value);key.current=requestKey()}} /></Field>
-        {!presentationIntake && <Field label="Identificativo fiscale intestatario" required><input required maxLength={50} value={payerTaxId} onChange={e => {setPayerTaxId(e.target.value);key.current=requestKey()}} /></Field>}
+        {!presentationIntake && <Field label={operationalIntake?"Codice fiscale intestatario":"Identificativo fiscale intestatario"} required><input required minLength={operationalIntake?16:1} maxLength={operationalIntake?16:50} value={payerTaxId} onChange={e => {setPayerTaxId(e.target.value);key.current=requestKey()}} /></Field>}
       </>}
     </fieldset>
     <Field label="Sistema Tessera Sanitaria — trasmissione spese"><select value={draft.ts_preference} onChange={e => change('ts_preference', e.target.value)}><option value="">Informazione non registrata</option><option value="No Opposition">Non si oppone all'invio</option><option value="Opposed">Si oppone all'invio — non trasmettere</option></select></Field>

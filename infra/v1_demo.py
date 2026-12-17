@@ -150,6 +150,8 @@ frappe.conf.cc_fiscal_simulation_test=1
 result=ts_acceptance.run()
 assert result['status']=='PASS' and result['cleanup']=='rollback'
 """)
+        assert check(backend,'v1_month_acceptance.py','run(60, local=True)["rollback"]')
+        print('operational month PASS',flush=True)
         print('month', check(backend,'v1_month_acceptance.py','prepare_demo(**'+repr(profile)+')'),flush=True)
         for script,fn in [('scope','run'),('role','run'),('role','run_transitions'),('role','invoice_registers')]:
             print(script,fn,check(backend,'v1_'+script+'_acceptance.py',fn+'()'),flush=True)

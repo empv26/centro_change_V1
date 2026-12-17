@@ -118,7 +118,7 @@ def _prepare(percentage=50, shifts=None):
     return f, kind, people
 
 
-def _public(f):
+def _public(f, local=False):
     for i, (route, mode) in enumerate([('Marco','sede'), ('Francesca','online')]):
         frappe.set_user(f['users']['m']['name'])
         template = next(m for m in mail_templates.catalog() if m['kind']==mode)
@@ -135,7 +135,10 @@ def _public(f):
             slot = public_booking.available_slots(route,'2026-11-02',mode)['slots'][0]
             assert slot in public_booking.available_slots(route,'2026-11-02',other)['slots']
             args = (route,'Test',mode,f'guest{i}@example.invalid',slot['date'],slot['time'],f'guest-synth-{i}',mode)
-            if i:
+            if local:
+                result = public_booking.first_meeting(*args)
+                assert result['confirmation']['state'] == 'Pending'
+            elif i:
                 with patch.object(booking_confirmation,'_simulate',side_effect=RuntimeError('test')):
                     result = public_booking.first_meeting(*args)
                 assert result['confirmation']['state']=='Failed'
@@ -148,11 +151,13 @@ def _public(f):
         frappe.set_user(f['users']['m']['name'])
         out = frappe.get_doc('CC Booking Confirmation',{'appointment':result['name']})
         assert 'Test V1 &amp; verifica.' in out.message
-        if i:
+        if local:
+            assert not out.email_queue_id and not frappe.db.count('Email Queue')
+        elif i:
             assert booking_confirmation.retry(out.name,REASON)['state']=='Simulated Sent'
             assert booking_confirmation.retry(out.name,REASON)['replay']
         assert frappe.db.count('Communication',{'reference_doctype':'Patient Appointment',
-            'reference_name':result['name'],'communication_medium':'Email'})==1
+            'reference_name':result['name'],'communication_medium':'Email'})==int(not local)
         doc = frappe.get_doc('Patient Appointment',result['name'])
         assert doc.cc_price_snapshot==0 and doc.duration==20
         frappe.flags.cc_test_clock = lifecycle.start_utc(doc)+timedelta(hours=1)
@@ -163,6 +168,8 @@ def _public(f):
 def _supplier(center, item, manager, category=None):
     from centrochange_core.finance.incoming_acceptance import xml
     payload = xml().replace('2026-10-05',END)
+    if frappe.conf.cc_synthetic_dev == 0:
+        payload = xml('22222222222').replace('00000000000','11111111111').replace('2026-10-05',END)
     source = incoming.intake(center,payload,REASON)['name']
     assert incoming.intake(center,payload,REASON)['replay']
     admin_queue.refresh(center,REASON)
@@ -191,8 +198,9 @@ def _supplier(center, item, manager, category=None):
 
 
 def _demo_accounts(centers):
-    company = require_synthetic()
-    assert len({bridge.map_center(c,REASON)['cost_center'] for c in centers}) == 2
+    from centrochange_core.finance.guards import require_receivables
+    company = require_receivables()
+    assert len({frappe.db.get_value('Branch',c,'cc_cost_center') for c in centers}) == 2
     account = frappe.db.get_value('Company',company,'default_expense_account')
     parent = frappe.db.get_value('Account',account,'parent_account')
     categories = []
@@ -214,13 +222,90 @@ def _demo_accounts(centers):
     return modes,categories[0]
 
 
-def _check(percentage=50, shifts=None):
+def _local_company(centers):
+    """Isolate local operations from the demo company. Never change Site configuration on disk."""
+    from centrochange_core.security.audit import internal_write
+    from centrochange_core.finance import invoice_settings
+    require_synthetic()
+    company = frappe.get_doc(dict(doctype='Company', company_name='SYNTHETIC Centro V1', abbr='SCV',
+        default_currency='EUR', country='Italy', chart_of_accounts='Standard')).insert()
+    company.reload()
+    name = company.name
+    frappe.db.set_value('Company',name,dict(tax_id='11111111111',fiscal_code='11111111111',fiscal_regime='RF01'))
+    frappe.db.set_single_value('Global Defaults','default_company',name)
+    frappe.get_doc(dict(doctype='Address',address_title=name,address_type='Billing',address_line1='Via di prova 1',
+        city='Roma',state='Roma',pincode='00100',country='Italy',is_your_company_address=1,
+        links=[dict(link_doctype='Company',link_name=name)])).insert()
+    parent = frappe.db.get_value('Cost Center',company.cost_center,'parent_cost_center')
+    for i,center in enumerate(centers):
+        cost = frappe.get_doc(dict(doctype='Cost Center',company=name,cost_center_name='Sede '+str(i+1),
+                                   parent_cost_center=parent,is_group=0)).insert().name
+        with internal_write('cc_finance_mapping_write'):
+            frappe.db.set_value('Branch',center,dict(cc_company=name,cc_cost_center=cost))
+    tax = frappe.db.get_value('Account',dict(company=name,account_type='Tax',is_group=0),'name')
+    template = frappe.get_doc(dict(doctype='Sales Taxes and Charges Template',title='SYNTHETIC Centro',
+        company=name,taxes=[dict(charge_type='On Net Total',account_head=tax,rate=0,
+                                  description='Imposta simulata',tax_exemption_reason='N2-Non Soggette',tax_exemption_law='SYNTHETIC V1')])).insert()
+    mode = frappe.get_doc(dict(doctype='Mode of Payment',mode_of_payment='V1 Locale Contanti',type='Cash',
+        enabled=1,mode_of_payment_code='MP01-Contanti',accounts=[dict(company=name,
+            default_account=company.default_cash_account)])).insert()
+    settings = frappe.get_doc('CC Finance Settings')
+    settings.update(dict(company=name,sales_tax_template=template.name,simulation_only=1,receipt_mode=mode.name,
+                         fiscal_configuration_verified=1,bank_account=company.default_cash_account))
+    settings.save()
+    frappe.conf.update(cc_synthetic_dev=0,cc_uat_demo=0,cc_operational_company=name,cc_operational_payables=1,
+                       cc_public_meet_links={'Francesca':'https://meet.google.com/xxx-xxxx-xxx'})
+    current = invoice_settings.read()
+    assert current['template'] == template.name and current['operational'] and current['verified']
+    args = (template.name,mode.name,'Bollo & esempio', 'Indicazione di prova',current['modified'],REASON)
+    assert invoice_settings.save(*args)['verified']
+    assert invoice_settings.read()['stamp'] == 'Bollo & esempio'
+
+
+def _new_patient(f, center, hp):
+    from centrochange_core.operations import profiles, workspace
+    frappe.set_user(f['users']['m']['name'])
+    patient = workspace.create_patient(center,'SYNTHETIC Nuovo','Female','SYNTHETIC-NUOVO',hp,
+                                        'new-local',REASON,last_name='Prova')['name']
+    detail = profiles.patient_detail(center, patient)
+    missing = detail['billing']
+    assert missing['code'] and missing['address'] and not missing['demo']
+    args = dict(center=center,name=patient,expected_customer=detail['fiscal_customer'],version=missing['version'],
+                request_key='fill-local',code='SNTTST00A01H501X',street='Via di prova 1',city='Roma',cap='00100',province='RM')
+    frappe.set_user(f['users']['a']['name'])
+    try:
+        profiles.patient_billing_complete(**args)
+        raise AssertionError('Professional completed billing details')
+    except frappe.PermissionError:
+        pass
+    frappe.set_user(f['users']['m']['name'])
+    for change in (dict(cap='abcd'),dict(expected_customer='other'),dict(version='old')):
+        try:
+            profiles.patient_billing_complete(**{**args,**change})
+            raise AssertionError('Invalid data accepted')
+        except frappe.ValidationError:
+            pass
+    assert not frappe.db.get_value('Customer',detail['fiscal_customer'],'fiscal_code')
+    assert not profiles.patient_billing_complete(**args)['replay']
+    assert profiles.patient_billing_complete(**args)['replay']
+    updated = profiles.patient_detail(center,patient)['billing']
+    assert not updated['code'] and not updated['address']
+    assert frappe.db.get_value('Customer',detail['fiscal_customer'],'fiscal_code') == args['code']
+    return patient
+
+
+def _check(percentage=50, shifts=None, *, local=False):
     if type(percentage) is not int or not 1 <= percentage <= 100:
         raise ValueError('Provide a whole test percentage from 1 to 100')
     entitlement = Decimal(44)*percentage/100
     f, kind, people = _prepare(percentage,shifts)
+    if local:
+        _local_company(f['centers'])
+        center, hp, _ = people[0]
+        people[0] = (center, hp, _new_patient(f,center,hp))
+        frappe.set_user('Administrator')
     modes, category = _demo_accounts(f['centers']) if shifts is not None else ([],None)
-    _public(f)
+    _public(f,local)
     days = [date(2026,11,n) for n in range(1,31) if date(2026,11,n).weekday()<5]
     vouchers = []
     for i,(center,hp,patient) in enumerate(people):
@@ -253,6 +338,20 @@ def _check(percentage=50, shifts=None):
         vouchers.extend([result['invoice'],*result['payments']])
         frappe.set_user(f['users']['m']['name'])
         args = (center,hp,[dict(appointment=appointment,amount=float(entitlement))],'Authorize',REASON,f'pay-synth-{i}')
+        if local and i in (0,1):
+            query = (center,'Sales Invoice',result['invoice'])
+            html = documents.preview(*query)['html']
+            assert 'Bollo &amp; esempio' in html
+            assert 'data-cc-local' in html and 'Copia di consultazione' in html
+            assert not any(term in html for term in ('IBAN','documento di test','ENPAP','Banca dimostrativa'))
+            assert documents._date(day) in html and '44,00' in html and documents._money(44-amount) in html
+            if i == 0:
+                assert 'SNTTST00A01H501X' in html and 'Via di prova 1' in html
+            else:
+                documents.pdf(*query)
+                assert frappe.response.filecontent.startswith(b'%PDF')
+                for field in ('filecontent','display_content_as','filename','type'):
+                    frappe.response.pop(field,None)
         checks = documents.readiness(center,result['invoice'])
         assert any('Preferenza TS da acquisire' in msg for msg in checks), checks
         if i==0:
@@ -305,11 +404,32 @@ def _check(percentage=50, shifts=None):
     summary = dict(days=len(days),public=2,invoices=len(people),vouchers=len(vouchers))
     if percentage == 50:
         summary['totals'] = totals
+    if local:
+        assert frappe.db.count('Sales Invoice',dict(cc_fiscal_profile='LOCAL_ONLY',company=frappe.conf.cc_operational_company))==23
+        assert frappe.db.count('Purchase Invoice',dict(cc_fiscal_profile='LOCAL_ONLY',company=frappe.conf.cc_operational_company))==1
+        assert not frappe.db.count('Email Queue')
+        from centrochange_core.finance import invoice_settings
+        from centrochange_core.finance.guards import require_receivables
+        frappe.set_user(f['users']['m']['name'])
+        current = invoice_settings.read()
+        template = frappe.copy_doc(frappe.get_doc('Sales Taxes and Charges Template',current['template']))
+        template.title = 'SYNTHETIC Alternativo'
+        template.insert(ignore_permissions=True)
+        changed = invoice_settings.save(template.name,current['mode'],'','',current['modified'],REASON)
+        assert not changed['verified']
+        assert patient_billing.payment_configuration()['company'] == frappe.conf.cc_operational_company
+        try:
+            require_receivables(center)
+            raise AssertionError('Changed taxes allowed posting before review')
+        except frappe.PermissionError:
+            pass
+        summary['profile']='LOCAL_ONLY'
+        summary['totals']=totals
     return summary
 
 
 @dev_acceptance.synthetic_test
-def run(percentage=50, shifts=None):
+def run(percentage=50, shifts=None, *, local=False):
     require_synthetic()
     if (frappe.session.user != 'Administrator' or frappe.conf.get('mute_emails') != 1
             or frappe.db.count('Email Account') or frappe.conf.get('cc_email_booking_confirmation_enabled')
@@ -320,8 +440,15 @@ def run(percentage=50, shifts=None):
     before = counts()
     clock = frappe.flags.get('cc_test_clock')
     try:
-        with patch.dict(frappe.conf):
-            result = _check(percentage,shifts)
+        if local:
+            # Only the clock is simulated. Company, permissions and all postings use the local profile.
+            original = lifecycle.now_utc
+            with patch.dict(frappe.conf), patch.object(lifecycle,'now_utc',
+                    lambda: frappe.flags.get('cc_test_clock') or original()):
+                result = _check(percentage,shifts or {},local=True)
+        else:
+            with patch.dict(frappe.conf):
+                result = _check(percentage,shifts)
     finally:
         frappe.set_user('Administrator')
         frappe.flags.cc_test_clock = clock

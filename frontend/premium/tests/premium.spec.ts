@@ -3559,3 +3559,54 @@ test('email sulla fattura solo su richiesta, senza duplicati',async({page},testI
     await expect(dialog).toHaveCount(0)
   }
 })
+
+for (const width of [1440,390]) {
+  test('Dati per la fattura su scheda condivisa a '+width, async ({page}) => {
+    await page.setViewportSize({width,height:900})
+    await mockApi(page)
+    let saved=false
+    await page.route('**/centrochange_core.operations.profiles.patient_detail*',route=>route.fulfill({json:{message:{
+      name:'PAT-001',first_name:'Paziente',last_name:'Sintetico',active_assignment:true,modified:'2026-11-07',
+      fiscal_customer:'CUS-FAMILY',fiscal_customer_label:'Maria Prova',fiscal_payer_external:true,cc_address_city:'Altro',
+      billing:{code:!saved,address:!saved,shared:true,demo:false,version:'v1'}
+    }}}))
+    await page.route('**/centrochange_core.operations.profiles.patient_billing_complete',route=>{
+      expect(route.request().postDataJSON()).toMatchObject({code:'SNTTST00A01H501X',street:'Via di prova 1',city:'Roma',
+        cap:'00100',province:'RM',expected_customer:'CUS-FAMILY',version:'v1',shared:'1'})
+      saved=true
+      return route.fulfill({json:{message:{replay:false}}})
+    })
+    await page.goto('./#Pazienti')
+    await page.locator('tbody tr').first().click()
+    await page.getByRole('button',{name:'Dati per la fattura'}).click()
+    const modal=page.getByRole('dialog',{name:'Dati per la fattura'})
+    await expect(modal.getByLabel('Comune')).toHaveValue('')
+    await modal.getByLabel('Via e numero civico').fill('Via di prova 1')
+    await modal.getByLabel('Codice fiscale').fill('SNTTST00A01H501X')
+    await modal.getByLabel('CAP').fill('00100')
+    await modal.getByLabel('Comune').fill('Roma')
+    await modal.getByLabel('Provincia').fill('RM')
+    await modal.getByRole('button',{name:'Salva dati'}).click()
+    expect(saved).toBe(false)
+    await modal.getByRole('checkbox').check()
+    expect(await modal.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true)
+    await modal.getByRole('button',{name:'Salva dati'}).click()
+    await expect(page.getByText('Codice fiscale e indirizzo per la fattura presenti.')).toBeVisible()
+  })
+  test('Cambio modello imposte annullabile a '+width,async ({page})=>{
+    await page.setViewportSize({width,height:900})
+    await mockApi(page)
+    await page.route('**/centrochange_core.finance.invoice_settings.read*',route=>route.fulfill({json:{message:{
+      template:'Modello A',templates:['Modello A','Modello B'],mode:'POS',modes:['POS'],operational:true,verified:true,
+      stamp:'',exemption:'',modified:'v1'
+    }}}))
+    await page.goto('./#Amministrazione')
+    await page.getByRole('tab',{name:'Impostazioni',exact:true}).click()
+    const select=page.getByLabel('Modello imposte')
+    await select.selectOption('Modello B')
+    await expect(page.getByText(/le nuove fatture e gli incassi resteranno sospesi/)).toBeVisible()
+    await page.getByRole('button',{name:'Ripristina modello precedente'}).click()
+    await expect(select).toHaveValue('Modello A')
+    await expect(page.getByText(/le nuove fatture e gli incassi resteranno sospesi/)).toHaveCount(0)
+  })
+}

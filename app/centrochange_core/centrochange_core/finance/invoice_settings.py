@@ -37,14 +37,17 @@ def read():
     if settings.receipt_mode and not default_is_available:
         labels[settings.receipt_mode] = 'Metodo precedente da verificare'
     requirements = {
-        'Identificativo fiscale della società': issuer.tax_id,
+        'Partita IVA della società': issuer.tax_id,
+        'Codice fiscale della società': issuer.get('fiscal_code'),
         'Regime fiscale della società': issuer.get('fiscal_regime'),
         'Indirizzo della società': frappe.db.exists('Dynamic Link', {'parenttype':'Address',
             'link_doctype':'Company', 'link_name':company}),
         'Modello imposte': settings.sales_tax_template,
         'Metodo di pagamento predefinito': default_is_available,
     }
-    return {'template':settings.sales_tax_template,'mode':settings.receipt_mode,
+    return {'operational':frappe.conf.get('cc_synthetic_dev') == 0,
+            'verified':settings.fiscal_configuration_verified == 1,
+            'template':settings.sales_tax_template,'mode':settings.receipt_mode,
             'missing':[label for label,value in requirements.items() if not value],
             'stamp':settings.get(NOTES[0]),'exemption':settings.get(NOTES[1]),
             'templates':frappe.get_all('Sales Taxes and Charges Template',filters={'company':company,'disabled':0},pluck='name'),
@@ -66,12 +69,14 @@ def save(template, mode, stamp, exemption, modified, reason):
         return old
     if str(modified or '') != old['modified']:
         frappe.throw('La configurazione è cambiata. Riapri la pagina.')
+    if (old['template'] and not template) or (old['mode'] and not mode):
+        frappe.throw('Per sostituire il modello o il metodo di pagamento seleziona un’altra voce.')
     if template and template not in old['templates'] or mode and mode not in old['modes']:
         frappe.throw('Seleziona un modello e un metodo nativi attivi della società configurata.')
     doc=frappe.get_doc('CC Finance Settings')
     if doc.company and doc.company != company:
         frappe.throw('Verifica la società del profilo Finance.')
-    if frappe.conf.get('cc_synthetic_dev') == 0 and template != old['template']:
+    if old['operational'] and values[0] != (old['template'] or ''):
         doc.fiscal_configuration_verified = 0
     doc.company=company
     doc.sales_tax_template,doc.receipt_mode,doc.cc_test_stamp_note,doc.cc_test_exemption=values

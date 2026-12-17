@@ -291,11 +291,21 @@ def post_receipt(patient, center, receipt, reason):
     return {'payment':payment.name,'replay':bool(existing)}
 
 
+def _configuration_company():
+    """Let the manager prepare methods before verification. Posting still requires it."""
+    from centrochange_core.finance.guards import require_company, require_finance_manager
+    require_finance_manager()
+    company = require_company()
+    if frappe.conf.get('cc_synthetic_dev') == 0:
+        settings = frappe.get_doc('CC Finance Settings')
+        if settings.company != company or settings.simulation_only != 1:
+            frappe.throw('Verifica la società prima di configurare i pagamenti.', frappe.PermissionError)
+    return company
+
+
 @frappe.whitelist(methods=['GET'])
 def payment_configuration():
-    from centrochange_core.finance.guards import require_finance_manager
-    require_finance_manager()
-    company = require_receivables()
+    company = _configuration_company()
     accounts = current_rows('Account', {'company':company,'disabled':0,'is_group':0,
                             'account_currency':'EUR','account_type':['in',['Bank','Cash']]},
                             fields=['name','account_name','account_type'])
@@ -318,10 +328,8 @@ def payment_configuration():
 @atomic
 def configure_payment_mode(name, account, reason, request_key, expected_account=None, display_label=None, expected_label=None):
     """Update a single company mapping. Previously posted payments retain their GL account."""
-    from centrochange_core.finance.guards import require_finance_manager
     lock()
-    require_finance_manager()
-    company = require_receivables()
+    company = _configuration_company()
     key = receivables.key('payment-mode', request_key)
     if not reason or not reason.strip() or len(reason)>2000:
         frappe.throw('Indica la causale della configurazione.')

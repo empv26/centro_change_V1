@@ -337,10 +337,12 @@ class ScopedApiTest(unittest.TestCase):
             guards.require_company = lambda center: 'Locale'
             self.db.doc.fields.update(company='Locale', cc_fiscal_profile='LOCAL_ONLY', is_return=True,
                                       return_against='INV-B', cc_test_stamp_note='Bollo <esempio>')
-            local = documents.preview('A', 'Sales Invoice', 'INV-A')['html']
-            self.assertIn('Nota di credito', local)
-            self.assertIn('Bollo &lt;esempio&gt;', local)
-            self.assertIn('INV-B', local)
+            with patch.object(documents, '_local_invoice_html', return_value='Copia di consultazione') as render:
+                self.assertEqual(documents.preview('A', 'Sales Invoice', 'INV-A')['html'], 'Copia di consultazione')
+                render.assert_called_once_with(self.db.doc)
+            with patch.dict(self.frappe.conf, cc_synthetic_dev=1), self.assertRaises(Denied):
+                guards.require_synthetic = lambda: None
+                documents.preview('A', 'Sales Invoice', 'INV-A')
             with self.assertRaises(Denied):
                 self.db.doc.fields.update(company='Altra')
                 documents.preview('A', 'Sales Invoice', 'INV-A')

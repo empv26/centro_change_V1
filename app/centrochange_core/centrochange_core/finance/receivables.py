@@ -70,6 +70,11 @@ def draft(sources,posting_date,due_date,request_key,reason):
             join `tabCC Economic Source Link` s on s.name=i.cc_economic_source
             where s.appointment=%s and p.docstatus<2 and p.is_return=0 limit 1 for update''',(row.appointment,)):
             frappe.throw('La seduta ha già una fattura nativa attiva.')
+    if frappe.conf.get('cc_synthetic_dev') == 0:
+        from centrochange_core.finance.billing_data import status
+        missing = status(frappe.get_doc('Customer', rows[0].customer, for_update=True))
+        if missing and (missing['code'] or missing['address']):
+            frappe.throw('Chiedi alla Direzione di aprire la scheda in Pazienti e completare Dati per la fattura.')
     accounts=frappe.get_doc('Company',company)
     if rows[0].currency!=accounts.default_currency:
         frappe.throw('Il profilo fiscale usa solo la valuta della società; nessun cambio viene calcolato automaticamente.')

@@ -79,7 +79,7 @@ def require_receivables(center=None):
     settings = frappe.get_doc('CC Finance Settings')
     if (settings.company != company or settings.fiscal_configuration_verified != 1
             or settings.simulation_only != 1 or not settings.sales_tax_template):
-        frappe.throw('Verifica il profilo contabile della società.', frappe.PermissionError)
+        frappe.throw('La Direzione deve controllare Amministrazione → Impostazioni e far verificare la configurazione delle fatture.', frappe.PermissionError)
     if center:
         cost = frappe.db.get_value('Branch', center, 'cc_cost_center')
         if not cost or not frappe.db.exists('Cost Center', {
