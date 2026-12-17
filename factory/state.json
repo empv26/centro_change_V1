@@ -305,13 +305,19 @@
       "result_report": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
       "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
       "risk_flags": [
-        "sensitive_permissions"
+        "sensitive_permissions",
+        "controlled_dev_deploy"
       ],
       "approvals": {
         "sensitive_permissions": {
           "status": "APPROVED",
           "reference": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513",
           "scope": "Sviluppo e prove in isolamento sulla visibilità delle sedi già autorizzate. Nessuna variazione dei ruoli o dei permessi assegnati."
+        },
+        "controlled_dev_deploy": {
+          "status": "APPROVED",
+          "reference": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7803934722",
+          "scope": "Solo centro-uat.empv.it e revisione applicativa 5cdaca4. Sei servizi applicativi e modello PDF dimostrativo. Backup, ripristino e ritorno alla versione precedente verificati prima del passaggio. Preservare accessi e dati. Esclusi schema, ruoli, dati reali, invii, merge e produzione."
         }
       },
       "implementer": "/root",
