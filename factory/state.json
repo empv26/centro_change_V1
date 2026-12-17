@@ -830,7 +830,7 @@
       "title": "Chiusura operativa V1",
       "outcome": "Verificare il lavoro di segreteria, professionisti e direzione con comunicazioni simulate e registri mensili.",
       "type": "FEATURE",
-      "status": "ACTIVE",
+      "status": "READY_FOR_REVIEW",
       "issue_ref": "https://github.com/empv26/centro_change_V1/issues/18",
       "authorization_ref": "https://github.com/empv26/centro_change_V1/issues/18",
       "dependencies": [],
@@ -838,42 +838,96 @@
         {
           "id": "AC-1",
           "description": "Provare sei eventi senza invii, permessi, duplicati e login contemporanei",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-READY.md"
         },
         {
           "id": "AC-2",
           "description": "Verificare il ciclo di incasso, fatturazione, rettifica, pagamento fornitori, compensi, margini e registri",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-READY.md"
         },
         {
           "id": "AC-3",
           "description": "Consolidare le informazioni disponibili e isolare le decisioni residue per referente",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-READY.md"
         },
         {
           "id": "AC-4",
           "description": "Verificare il lavoro per ruolo, le regressioni, la leggibilità su telefono e il carico dei PDF",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-READY.md"
         }
       ],
-      "tests": [],
-      "skill_runs": {},
-      "review": {
-        "status": "PENDING"
+      "tests": [
+        {
+          "name": "Test Python, tipi, build e parità dei sorgenti",
+          "status": "PASS",
+          "evidence": "docs/evidence/ready/prove.txt"
+        },
+        {
+          "name": "Salvataggio e persistenza da computer e telefono su clone",
+          "status": "PASS",
+          "evidence": "docs/evidence/ready/prove.txt"
+        },
+        {
+          "name": "Ruoli, controlli POST, avvio di sessioni contemporanee e accessi diretti",
+          "status": "PASS",
+          "evidence": "docs/evidence/ready/prove.txt"
+        },
+        {
+          "name": "Simulazioni senza invio e regola dell’intestatario su due sedi",
+          "status": "PASS",
+          "evidence": "docs/evidence/ready/prove.txt"
+        },
+        {
+          "name": "Incassi, spese, rettifiche, prospetti e stampa mensile",
+          "status": "PASS",
+          "evidence": "docs/evidence/ready/prove.txt"
+        }
+      ],
+      "skill_runs": {
+        "vertical-slice-engineer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-READY.md"
+        },
+        "qa-validation": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-READY.md"
+        },
+        "security-review": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-READY.md"
+        },
+        "centrochange-premium-ui": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-READY.md"
+        },
+        "ux-prototyping": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-READY.md"
+        },
+        "premium-ui-reviewer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-READY.md"
+        }
       },
-      "result_report": "",
-      "commit_sha": "",
+      "review": {
+        "status": "PASS",
+        "reviewer": "/root/review_auth",
+        "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
+        "evidence": "docs/qa/CC-V1-READY.md"
+      },
+      "result_report": "docs/qa/CC-V1-READY.md",
+      "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
       "risk_flags": [
         "sensitive_permissions"
       ],
       "approvals": {
         "sensitive_permissions": {
           "status": "APPROVED",
-          "reference": "https://github.com/empv26/centro_change_V1/issues/18",
+          "reference": "https://github.com/empv26/centro_change_V1/issues/18#issuecomment-7810225656",
           "scope": "Accessi simultanei, comunicazioni simulate e intestatario dopo il solo colloquio gratuito nel collaudo isolato. Ruoli e permessi assegnati invariati."
         }
       },
@@ -887,8 +941,132 @@
         "EMAIL_FATTURA",
         "INTESTATARIO"
       ],
-      "uat_results": [],
-      "uat_report": "",
+      "uat_results": [
+        {
+          "interface_id": "PROMEMORIA",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium su clone Frappe sintetico a 1440 e 390 px, test UI simulati su 5183",
+          "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
+          "evidence": "docs/qa/CC-V1-READY.md",
+          "screenshot": "docs/evidence/ready/promemoria-desktop.png",
+          "mobile_screenshot": "docs/evidence/ready/promemoria-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Modificare il promemoria, riaprire, disattivare e riportare a 24 ore.",
+            "evidence": "docs/qa/CC-V1-READY.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
+            "evidence": "docs/qa/CC-V1-READY.md",
+            "comparison": "docs/evidence/ready/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "EMAIL_FATTURA",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium su clone Frappe sintetico a 1440 e 390 px, test UI simulati su 5183",
+          "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
+          "evidence": "docs/qa/CC-V1-READY.md",
+          "screenshot": "docs/evidence/ready/email-desktop.png",
+          "mobile_screenshot": "docs/evidence/ready/email-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Simulare una email dalla fattura e ripetere sullo stesso documento.",
+            "evidence": "docs/qa/CC-V1-READY.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
+            "evidence": "docs/qa/CC-V1-READY.md",
+            "comparison": "docs/evidence/ready/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "INTESTATARIO",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium su clone Frappe sintetico a 1440 e 390 px, test UI simulati su 5183",
+          "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
+          "evidence": "docs/qa/CC-V1-READY.md",
+          "screenshot": "docs/evidence/ready/intestatario-desktop.png",
+          "mobile_screenshot": "docs/evidence/ready/intestatario-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Cambiare intestatario dopo il solo colloquio gratuito, salvare, ricaricare e verificare la scelta.",
+            "evidence": "docs/qa/CC-V1-READY.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "16ab507057518838bcf4baac0e9e97c28d5a046e",
+            "evidence": "docs/qa/CC-V1-READY.md",
+            "comparison": "docs/evidence/ready/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        }
+      ],
+      "uat_report": "docs/qa/CC-V1-READY.md",
       "owner_ui_acceptance": []
     }
   ]

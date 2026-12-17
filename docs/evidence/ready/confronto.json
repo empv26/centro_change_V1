@@ -1,0 +1,23 @@
+[
+  {
+    "interface_id": "PROMEMORIA",
+    "before": "docs/evidence/collaudo-owner-222/09-notifiche.png",
+    "mobile_system": "docs/evidence/riallineamento-ux/testi-mobile.png",
+    "observation": "Anticipo e stato sono nella scheda della comunicazione. La disattivazione è distinta dalla modifica del testo.",
+    "source_capture": "16ab507057518838bcf4baac0e9e97c28d5a046e"
+  },
+  {
+    "interface_id": "EMAIL_FATTURA",
+    "before": "docs/evidence/amministrazione-ux/dettaglio-desktop.png",
+    "mobile_system": "docs/evidence/amministrazione-ux/dettaglio-mobile.png",
+    "observation": "Il risultato è accanto al comando della fattura. La verifica fiscale ha un indicatore separato.",
+    "source_capture": "16ab507057518838bcf4baac0e9e97c28d5a046e"
+  },
+  {
+    "interface_id": "INTESTATARIO",
+    "before": "docs/evidence/collaudo-owner-222/11-modale-fattura.png",
+    "mobile_system": "docs/evidence/riallineamento-ux/testi-mobile.png",
+    "observation": "Le condizioni precedono le tre scelte su righe separate. Il motivo obbligatorio precede il salvataggio.",
+    "source_capture": "16ab507057518838bcf4baac0e9e97c28d5a046e"
+  }
+]

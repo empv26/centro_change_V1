@@ -9,6 +9,8 @@ La [demo UAT](../RUNTIME-BASELINE.md) contiene il caso amministrativo della prim
 - **Amministrazione.** Riutilizzare facsimile attivo, dati societari, consensi ricevuti e referente contabile già identificato. Conservare il servizio ordinario e il secondo listino di prova. Il bonifico è disponibile. Importazione e riconciliazione bancaria sono escluse.
 - **Compensi.** La percentuale dei collaboratori è disponibile per tutti. Ogni seduta svolta concorre al maturato anche se il paziente non ha pagato. Le condizioni di prova dei direttori non sono condizioni concordate.
 
+Le [decisioni della Issue #18](https://github.com/empv26/centro_change_V1/issues/18#issuecomment-7810225656) sono già applicate nel [clone di collaudo](CC-V1-READY.md). Il promemoria parte da 24 ore di anticipo, le comunicazioni amministrative si preparano solo su richiesta e i gestori possono cambiare intestatario dopo il solo colloquio gratuito, indicando il motivo. Per verificare quale versione è online consultare la [scheda dell’ambiente](../RUNTIME-BASELINE.md).
+
 ## Informazioni ancora necessarie
 
 Questi temi riguardano l’avvio reale. Le impostazioni di prova si possono già usare e modificare. Raccogliere le risposte nel registro riservato. Non inserire recapiti, codici identificativi, credenziali o dati individuali in Git.
@@ -17,12 +19,11 @@ Questi temi riguardano l’avvio reale. Le impostazioni di prova si possono già
 |---|---|---|
 | Direzione | Rivedere i turni effettivi prima dell’avvio, le variazioni di gennaio, le eccezioni, lo sportello aggiuntivo e le abilitazioni per sede | Sette turni conservati. I 16 provvisori seguono l’apertura, lunedì–sabato 08:00–21:00. Sono modificabili in Disponibilità |
 | Direzione e commercialista | Validare trattamento fiscale, emittente definitivo della privata, decorrenze ed eventuali accordi individuali | Agevolata e privata durano 45 minuti. La privata è interna per i due direttori con la società come emittente provvisorio |
-| Direzione e commercialista | Stabilire se ammettere il cambio di intestatario dopo il solo colloquio gratuito e con quali vincoli | Il blocco dopo la prima prenotazione resta attivo. Documenti e saldi storici non sono riassegnati |
 | Direzione e commercialista | Validare base delle percentuali, trattamento di contributi e bollo, condizioni dei direttori e decorrenze | Il calcolo di prova usa il prezzo intero. Il margine non è determinabile se mancano regole |
 | Amministrazione e commercialista | Validare dati societari e coordinate già ricevuti, modello, numerazione, classificazioni, profilo fiscale e casi di rettifica | Emissione e adempimenti reali esclusi |
 | Amministrazione | Indicare conti per metodo e sede, categorie di costo e abbinamenti tra professionisti e fornitori. Chiarire gli importi non attribuiti. Se disponibile, fornire un XML passivo anonimizzato | Il ciclo passivo e i prospetti usano dati fittizi |
 | Commercialista | Definire destinatario e accesso contabile, software, versione, tracciato, periodicità, rettifiche, scarti ed esempio anonimizzato | Disponibili CSV standard e file autorizzati. Tracciato dedicato rinviato |
-| Direzione | Specificare le modifiche richieste ai testi, mittente, indirizzo di risposta, recapito e anticipo del promemoria. Decidere se inviare solleciti facoltativi, quando e a chi | Testi provvisori e invii spenti. Resta autonomo il promemoria interno di chiusura |
+| Direzione | Approvare i testi, il mittente, l’indirizzo di risposta e i destinatari autorizzati | Testi provvisori e invii spenti. Resta autonomo il promemoria interno di chiusura |
 | Direzione e referente privacy | Risolvere la formulazione discordante sulle 48 ore. Convalidare informativa pubblica, conservazione, opposizione TS e polizze per eventuali consensi precompilati | Resta la regola gestionale vigente. Nessuna raccolta reale o firma digitale nel collaudo |
 | Responsabile della migrazione | Definire fonti autorizzate, identificativi stabili e profondità dello storico. Pianificare export protetti per pazienti, assegnazioni, appuntamenti, pacchetti e saldi residui applicabili | Nessun trasferimento reale nel mandato attuale |
 | Gestore infrastruttura e direzione | Destinazione cifrata fuori host, custodia delle chiavi, conservazione, perdita dati e tempi di ripristino tollerati. Concordare referenti, formazione e finestra di passaggio | Ripristino sullo stesso host verificato. Copia fuori VPS da definire prima della produzione |
@@ -77,7 +78,7 @@ Riportare sulla [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) 
 
 | Canale | Prima dell'attivazione | Prova di uscita |
 |---|---|---|
-| Email | Configurazione privata del mittente, testi e destinatari. Collegare i sei modelli ancora senza evento e riusare Email Queue | Esiti, mancata consegna, retry sulla stessa registrazione e nessuna duplicazione |
+| Email | Configurazione privata del mittente, testi e destinatari. Verificare il passaggio dalle simulazioni alla coda nativa su un canale di prova autorizzato. Mantenere manuali le comunicazioni amministrative | Esiti, mancata consegna, retry sulla stessa registrazione e nessuna duplicazione |
 | PEC | Autorizzazione alla casella, contratto del gestore, verifica firme e conservazione degli originali | Duplicati, messaggi estranei, allegati illeggibili e confronto con acquisizione manuale |
 | SdI | Classificazione validata, instradamento, autorizzazioni e provider di prova | File locale, scarti, protocolli, riconsegna e rettifica riferita all'originale |
 | Sistema TS | Soggetto, trasmittente, codice e importo della spesa, opposizione documentale | Esclusioni, esiti parziali, annullamento e correzione tracciata |
