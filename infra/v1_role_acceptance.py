@@ -550,6 +550,13 @@ def run_live_permissions(*, management_only=False):
             restricted('operations.profiles.patient_fiscal_payer_save',dict(scope,name=patient,
                 expected_version=version('Patient',patient), payer_mode='self', request_key=tag+'-payer'),
                 replay=True)
+            current = call('m','operations.profiles.patient_detail',dict(center=center,name=patient))
+            assert current['billing']['demo'] and current['billing']['address']
+            restricted('operations.profiles.patient_billing_complete',dict(center=center,name=patient,
+                expected_customer=current['fiscal_customer'], version=current['billing']['version'],
+                request_key=tag+'-billing-data'),replay=True)
+            filled = call('m','operations.profiles.patient_detail',dict(center=center,name=patient))['billing']
+            assert not filled['address'] and not filled['code']
             restricted('operations.profiles.patient_save',dict(scope,name=patient,first_name=tag,
                 last_name='Verifica',email='',expected_version=version('Patient',patient),
                 request_key=tag+'-edit'),replay=True)

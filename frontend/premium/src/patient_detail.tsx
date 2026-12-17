@@ -12,7 +12,7 @@ import { Disclosure, Button, Chip, Empty, Field, FormError, Modal, Metric, DataT
 
 type Profile = Row & { name: string; modified: string; first_name: string; last_name: string; email: string; mobile: string; phone: string; cc_ts_preference?: string | null; active_assignment: boolean; fiscal_customer?: string | null; fiscal_customer_label?: string | null; fiscal_payer_external?: boolean; billing?: Billing; demo_billing?: boolean }
 type History = { appointments: Row[]; truncated: boolean; settlements: Row[]; organizational_notes: Row[]; private_notes: Row[]; packages: Row[]; assignment_events?: Row[]; total_appointments?: number; page?: number; total_pages?: number }
-type Billing = {code:boolean; address:boolean; demo:boolean; shared:boolean; version:string}
+type Billing = {incomplete?:boolean; code:boolean; address:boolean; demo:boolean; shared:boolean; version:string}
 function BillingDetails({center,profile,feedback,refresh}:{center:string;profile:Profile;feedback:Feedback;refresh:()=>void}) {
   const [open,setOpen]=useState(false)
   const [busy,setBusy]=useState(false)
@@ -20,6 +20,7 @@ function BillingDetails({center,profile,feedback,refresh}:{center:string;profile
   const key=useRef(requestKey())
   const missing=profile.billing
   if (!missing || !profile.fiscal_customer) return null
+  if (missing.incomplete) return <p className="scope-note">L’indirizzo salvato è incompleto. Fai verificare CAP, comune e paese dell’intestatario.</p>
   if (!missing.address && !missing.code) return <p className="scope-note">Codice fiscale e indirizzo per la fattura presenti.</p>
   const address=(field:string)=>profile.fiscal_payer_external ? '' : String(profile['cc_address_'+field] || '')
   return <>

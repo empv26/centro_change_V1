@@ -73,6 +73,8 @@ def draft(sources,posting_date,due_date,request_key,reason):
     if frappe.conf.get('cc_synthetic_dev') == 0:
         from centrochange_core.finance.billing_data import status
         missing = status(frappe.get_doc('Customer', rows[0].customer, for_update=True))
+        if missing and missing['incomplete']:
+            frappe.throw('L’indirizzo salvato è incompleto. Fai verificare CAP, comune e paese dell’intestatario.')
         if missing and (missing['code'] or missing['address']):
             frappe.throw('Chiedi alla Direzione di aprire la scheda in Pazienti e completare Dati per la fattura.')
     accounts=frappe.get_doc('Company',company)

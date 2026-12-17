@@ -170,6 +170,8 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         first=bounded(payer_first_name,'Nome intestatario',140,required=False)
         last=bounded(payer_last_name,'Cognome intestatario',140,required=False)
         tax_id=bounded(payer_tax_id,'Identificativo fiscale',50,required=False)
+        if tax_id and frappe.conf.get('cc_synthetic_dev') == 1:
+            frappe.throw('Nella demo il sistema genera i dati fiscali. Lascia vuoto il codice fiscale.')
         if mode=='existing' and (not selected or first or last or tax_id):
             frappe.throw('Seleziona un intestatario già registrato.')
         if mode=='new' and (selected or not first or not last or (not tax_id and frappe.conf.get('cc_synthetic_dev') != 1)):
@@ -251,13 +253,13 @@ def patient_billing_complete(center, name, expected_customer, version, request_k
         key = sha256(bounded(request_key, 'Chiave richiesta', 160).encode()).hexdigest()
         fingerprint = sha256(serialize([center, patient.name, customer.name, version, code, street,
                                         city, cap, province, shared]).encode()).hexdigest()
-        event = 'PATIENT_BILLING_COMPLETED'
+        event = 'PATIENT_BILLING_DATA_ADDED'
         previous = frappe.db.get_value('CC Audit Event', {'event_type':event, 'actor':frappe.session.user,
             'reference_name':patient.name, 'before_state':['like','%'+key+'%']}, 'before_state', for_update=True)
         if previous:
             if json.loads(previous).get('fingerprint') != fingerprint:
                 frappe.throw('Richiesta già usata con dati diversi.')
-            return {'replay':True}
+            return {'name':patient.name,'replay':True}
         if version != missing['version']:
             frappe.throw('Dati cambiati. Ricarica la scheda prima di continuare.')
         if missing['shared'] and str(shared) != '1':
@@ -266,7 +268,7 @@ def patient_billing_complete(center, name, expected_customer, version, request_k
         append(event,'Patient',patient.name,{'request_key_hash':key,'fingerprint':fingerprint},
                {'center':center,'code_added':missing['code'],'address_added':missing['address'],
                 'shared':missing['shared']},'Completamento dati per la fattura')
-        return {'replay':False}
+        return {'name':patient.name,'replay':False}
     return _atomic_provision(apply)()
 
 

@@ -264,9 +264,11 @@ def payer_after_free(fixture):
     audit = {'event_type':'PATIENT_FISCAL_PAYER_CHANGED','reference_name':patient}
     before = frappe.db.count('CC Audit Event', audit)
     args = dict(center=free.cc_center, name=patient, payer_mode='new', payer_first_name='Prova',
-                payer_last_name='Intestatario', payer_tax_id='SYNTHETIC-DEMO-018',
+                payer_last_name='Intestatario',
                 expected_version=str(original.modified), request_key='payer-ready-18',
                 reason='Richiesta dopo il colloquio gratuito')
+    scoped = {**audit,'actor':users['m'],'reason':args['reason']}
+    scoped_before = frappe.db.count('CC Audit Event',scoped)
     save = profiles.patient_fiscal_payer_save
 
     def reject(error, **changes):
@@ -281,6 +283,7 @@ def payer_after_free(fixture):
         reject(frappe.PermissionError)
         frappe.set_user(users['m'])
         reject(frappe.ValidationError, reason='')
+        reject(frappe.ValidationError, payer_tax_id='SYNTHETIC-DEMO-018')
         reject(frappe.ValidationError, expected_version='stale')
         # Simulate each disqualifier independently without touching the actual fixture.
         for dt, name, field, value in (
@@ -301,11 +304,11 @@ def payer_after_free(fixture):
         new = frappe.db.get_value('Patient',patient,['customer','cc_external_payer'],as_dict=True)
         assert new.customer and new.customer != original.customer and new.cc_external_payer
         assert frappe.db.count('CC Audit Event', audit) == before + 1
-        assert frappe.db.count('CC Audit Event',{**audit,'actor':users['m'],'reason':args['reason']}) == 1
+        assert frappe.db.count('CC Audit Event',scoped) == scoped_before+1
         assert frappe.db.get_value('Sales Invoice',bill.name,'customer') == bill.customer
     finally:
         frappe.db.rollback()
         frappe.set_user('Administrator')
     assert frappe.db.get_value('Patient',patient,'customer') == original.customer
     assert frappe.db.count('CC Audit Event', audit) == before
-    return dict(after_first_free=True, denials=9, audit=1, replay=True, rollback=True)
+    return dict(after_first_free=True, denials=10, audit=1, replay=True, rollback=True)

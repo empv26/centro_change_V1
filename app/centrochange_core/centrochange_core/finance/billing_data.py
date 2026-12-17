@@ -18,11 +18,16 @@ def unique_code(value, customer=None):
 def status(customer):
     if not customer or customer.disabled or customer.customer_type != 'Individual':
         return None
-    address = frappe.db.sql("""select a.name from tabAddress a join `tabDynamic Link` l
-        on l.parent=a.name and l.parenttype='Address' and l.link_doctype='Customer'
-        where l.link_name=%s and a.disabled=0 limit 1""", (customer.name,))
-    return dict(code=not bool(customer.fiscal_code), address=not bool(address),
-                shared=frappe.db.count('Patient', {'customer':customer.name}) > 1,
+    # Read the current links after waiting for the lifecycle lock, including
+    # address-only changes that do not advance Customer.modified.
+    lock = ' for update' if frappe.flags.get('cc_permission_current_read') else ''
+    addresses = frappe.db.sql("""select a.pincode, a.city, a.country_code from tabAddress a
+        join `tabDynamic Link` l on l.parent=a.name and l.parenttype='Address' and l.link_doctype='Customer'
+        where l.link_name=%s and a.disabled=0 order by a.is_primary_address desc limit 1""" + lock,
+        (customer.name,))
+    patients = frappe.db.sql('select name from tabPatient where customer=%s limit 2' + lock, (customer.name,))
+    return dict(code=not bool(customer.fiscal_code), address=not bool(addresses),
+                incomplete=bool(addresses and not all(addresses[0])), shared=len(patients)>1,
                 demo=frappe.conf.get('cc_synthetic_dev') == 1, version=str(customer.modified))
 
 
