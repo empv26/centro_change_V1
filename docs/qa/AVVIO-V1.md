@@ -36,7 +36,7 @@ Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede ape
 | [Primo incontro](https://centro-uat.empv.it/primo-incontro) | Scegliere modalità e direttore, cercare un orario e proseguire fino al modulo. Per una prova senza registrazione fermarsi prima dell’invio. |
 | [Gestionale](https://centro-uat.empv.it/premium) · direzione e segreteria | Filtrare agenda e professionisti per sede, consultare una seduta, aprire Nuovo paziente e controllare i campi dell’intestatario. Chiudere senza salvare. |
 | Professionista | Verificare il proprio calendario, gli assistiti assegnati, lo storico e i compensi personali. Controllare che le note riservate siano visibili solo all’autore. |
-| Direzione · Finanza | Sede 1 → Compensi professionisti → Ada → dicembre 2026 → Apri prospetto. Verificare pagamento parziale e residuo. Nuova condizione consente di cambiare la percentuale con decorrenza futura. |
+| Direzione · Amministrazione | In versione 28fd5f9 aprire Finanza nella sede 1. Nella candidata partire da qualsiasi sede autorizzata. Aprire Compensi professionisti → Ada → dicembre 2026 → Apri prospetto. Verificare pagamento parziale e residuo. Nella candidata Modifica compenso consente di cambiare la percentuale con decorrenza futura. |
 | Direzione · Notifiche | In Gestisci modelli email scegliere una comunicazione e aprire l’anteprima. Controllare il testo e la sostituzione delle variabili senza salvare né inviare. |
 
 In Servizi → Configura servizi → Seduta privata → Modifica servizio si possono rivedere durata, prezzo, sedi e professionisti. La società emittente segue il profilo contabile del centro.

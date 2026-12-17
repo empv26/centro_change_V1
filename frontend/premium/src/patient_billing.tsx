@@ -18,11 +18,18 @@ type Position = {
   receipts: Receipt[]; methods: string[]; payment_labels?: Record<string,string>; related_patients: {name: string; label: string}[]; unallocated_count: number
 }
 type Action = 'payment' | 'invoice' | 'payment_and_invoice'
-const actions: Record<Action, string> = { payment: 'Registra pagamento', invoice: 'Genera fattura', payment_and_invoice: 'Registra pagamento e genera fattura' }
+const actions: Record<Action, string> = { payment: 'Registra pagamento', invoice: 'Crea fattura', payment_and_invoice: 'Registra pagamento e crea fattura' }
+
+function invoiceUrl(row:Session, center:string) {
+  return '/api/method/centrochange_core.finance.documents.pdf?' + new URLSearchParams({
+    center:row.invoice_center || row.center || center, doctype:'Sales Invoice', name:row.invoice!
+  })
+}
 
 export function PatientBilling({patient, center, canWrite, feedback, onChange}: {
   patient: string; center: string; canWrite: boolean; feedback: Feedback; onChange?: () => void
 }) {
+  const form = useRef<HTMLFormElement>(null)
   const [version, setVersion] = useState(0)
   const [data, setData] = useState<Position | null>(null)
   const [family, setFamily] = useState<Position | null>(null)
@@ -83,18 +90,18 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
       if(pending) {
         const result = await finance<{payment:string}>('patient_billing.post_receipt',
           {patient,center:pending.center,receipt:pending.name,reason},true)
-        feedback('Incasso contabilizzato · '+result.payment)
+        feedback('Pagamento registrato · '+result.payment)
       } else if(reverse) {
         const payload={patient,center:reverse.center,receipt:reverse.name,reason}
         await finance('operational_receipts.reverse',{...payload,request_key:key(payload)},true)
-        feedback('Incasso rettificato')
+        feedback('Pagamento corretto')
       } else {
         const payload={patient,center,action,appointments:requirements.sort(),mode_of_payment:payAction?mode:null,
           posting_date:date,reason,allocations:payAction?requirements.filter(k=>Number(selected[k])>0)
              .map(k=>({appointment:k,amount:Number(selected[k])})):null}
         const result=await finance<{invoice:string|null;receipts:string[];payments:string[]}>('patient_billing.process',
           {...payload,request_key:key(payload)},true)
-        setLast(result);feedback(result.invoice ? 'Fattura di test registrata' : 'Pagamento registrato')
+        setLast(result);feedback(result.invoice ? 'Fattura creata' : 'Pagamento registrato')
       }
       setReason('');setVersion(v=>v+1);onChange?.()
     } catch(e) {setError((e as Error).message)} finally {setBusy(false)}
@@ -104,6 +111,20 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
   const selectedRows = sessions.filter(r => r.appointment in selected)
   const canInvoiceSelection = selectedRows.every(r => !r.invoice)
   const canPaySelection = selectedRows.some(r => r.remaining > 0)
+
+  function prepare(row:Session, operation:Action) {
+    setPending(null)
+    setReverse(null)
+    setError('')
+    setReason('')
+    setLast(null)
+    setSelected({[row.appointment]:String(row.remaining)})
+    setAction(operation)
+    requestAnimationFrame(() => {
+      form.current?.focus({preventScroll:true})
+      form.current?.scrollIntoView({block:'center'})
+    })
+  }
 
   function toggleSession(row: Session, checked: boolean) {
     const next = {...selected}
@@ -121,41 +142,75 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
 
   return <section className="panel billing-workspace" aria-label="Posizione pagamenti del paziente">
     <header className="billing-overview">
-      <div><h3>Situazione del paziente</h3>{data.customer && <p>{data.customer_label ? 'Intestatario fiscale · '+data.customer_label : 'Intestatario fiscale associato'}</p>}</div>
+      <div><h3>Pagamenti del paziente</h3>{data.customer && <p>{data.customer_label ? 'Intestatario fiscale · '+data.customer_label : 'Intestatario fiscale associato'}</p>}</div>
       <div className="billing-balance"><span>Da pagare</span><strong>{money(data.due_total)}</strong><small>{dueLabel(data.due_count)}</small></div>
     </header>
     {(!!data.pending_posting_total || data.unallocated_count>0) && <div className="billing-notice" role="status">
       <strong>Da verificare</strong>
-      {!!data.pending_posting_total && <p>{money(data.pending_posting_total)} già ricevuti. Completa la registrazione contabile nello storico pagamenti.</p>}
+      {!!data.pending_posting_total && <p>{money(data.pending_posting_total)} già ricevuti. Completa la registrazione nello storico pagamenti.</p>}
       {data.unallocated_count>0 && <p>{data.unallocated_count} {data.unallocated_count===1?'seduta richiede':'sedute richiedono'} una verifica dei pagamenti già attribuiti.</p>}
     </div>}
     <section className="billing-section">
       <h4>Sedute del paziente</h4>
-      {canWrite && sessions.length>0 && <p className="scope-note">Seleziona le sedute per registrare un pagamento, preparare una fattura o fare entrambe le cose.</p>}
+      {canWrite && sessions.length>0 && <p className="scope-note">Scegli un’azione sotto la seduta. Per più sedute insieme, spunta le caselle.</p>}
       {canWrite && data.related_patients.length>0 && <Field label="Aggiungi sedute dello stesso intestatario"><select value={relative} onChange={e=>setRelative(e.target.value)}>
         <option value="">Solo questo paziente</option>{data.related_patients.map(r=><option key={r.name} value={r.name}>{r.label}</option>)}</select></Field>}
       {family && <p>{data.related_patients.find(r=>r.name===relative)?.label} · {dueLabel(family.due_count)} · {money(family.due_total)}</p>}
-      {sessions.length>0 ? <div className="table-scroll billing-table" role="region" aria-label="Dettaglio delle sedute" tabIndex={0}><table><thead><tr>{canWrite&&<th>Seleziona</th>}<th>Seduta</th><th>Tariffa</th><th>Fatturato</th><th>Ricevuto</th><th>Da pagare</th>{canWrite&&<th>Da incassare</th>}</tr></thead>
-        <tbody>{sessions.map(r=><tr key={r.appointment}>
-          {canWrite&&<td><input aria-label={'Seleziona '+r.appointment} type="checkbox" disabled={busy || !!r.draft || r.allocation_pending || (!!r.invoice && r.remaining<=0)}
-            checked={r.appointment in selected} onChange={e=>toggleSession(r,e.target.checked)}/></td>}
-          <td><strong>{displayDate(r.date)} · {r.service}</strong><small>{r.practitioner_name} · {r.center}</small>
-            {family?.sessions.some(s=>s.appointment===r.appointment) && <small>{data.related_patients.find(p=>p.name===relative)?.label}</small>}
-            {r.invoice && <small>Fattura {r.invoice}</small>}
-            {r.draft && <small>Bozza {r.draft}</small>}</td>
-          <td>{money(r.tariff)}</td><td>{money(r.invoiced)}{r.adjustments!==0&&<small>Rettifiche {money(r.adjustments)}</small>}</td>
-          <td>{money(r.paid)}</td><td>{r.allocation_pending?'Da verificare':money(r.remaining)}</td>
-          {canWrite&&<td>{(r.appointment in selected && payAction && r.remaining>0) ? <input aria-label={'Importo '+r.appointment} type="number" step=".01" min="0" max={r.remaining} value={selected[r.appointment]} onChange={e=>setSelected({...selected,[r.appointment]:e.target.value})}/> : '—'}</td>}
-        </tr>)}</tbody></table></div> : <p className="scope-note">Nessuna seduta da incassare.</p>}
-      {canWrite && requirements.length>0 && !reverse && !pending && <form className="billing-action" onSubmit={e=>{e.preventDefault();void send()}}>
-        <h4>Registra un’operazione</h4>
+      {sessions.length ? <div className="billing-sessions" role="region" aria-label="Dettaglio delle sedute">
+        {sessions.map(r=>{
+          const blocked = !!r.draft || r.allocation_pending
+          const paid = r.remaining <= 0
+          const picked = r.appointment in selected
+          return <article key={r.appointment} className={'bill-session'+(picked?' picked':'')}>
+            <div className="bill-title">
+              {canWrite && <input aria-label={'Seleziona '+r.appointment} type="checkbox"
+                disabled={busy || blocked || (!!r.invoice && paid)} checked={picked}
+                onChange={e=>toggleSession(r,e.target.checked)}/>}
+              <div><strong>{displayDate(r.date)} · {r.service}</strong>
+                <small>{r.practitioner_name} · {r.center}</small>
+                {family?.sessions.some(s=>s.appointment===r.appointment) && <small>{data.related_patients.find(p=>p.name===relative)?.label}</small>}
+              </div>
+              <strong>{money(r.tariff)}</strong>
+            </div>
+            <div className="bill-state">
+              <span className={!r.allocation_pending && paid?'settled':''}>{r.allocation_pending?'Pagamento da verificare':paid?'Saldata':r.paid?'Pagata in parte':'Da pagare'}</span>
+              <span className={r.invoice?'settled':''}>{r.invoice?'Fatturata':r.draft?'Bozza '+r.draft:'Da fatturare'}</span>
+              {r.paid>0 && <small>Ricevuto {money(r.paid)}</small>}
+              {!paid && !r.allocation_pending && <strong>Da pagare {money(r.remaining)}</strong>}
+              {r.invoice && <small>Fatturato {money(r.invoiced)}</small>}
+              {r.adjustments!==0 && <small>Rettifiche {money(r.adjustments)}</small>}
+            </div>
+            <div className="bill-buttons">
+              {r.invoice && <>
+                <a className="button secondary" href={invoiceUrl(r,center)} target="_blank" rel="noreferrer">Visualizza PDF</a>
+                <a className="button ghost" href={invoiceUrl(r,center)} download>Scarica PDF</a>
+              </>}
+              {canWrite && !blocked && !requirements.length && !reverse && !pending && <>
+                {!paid && <Button disabled={busy} onClick={()=>prepare(r,'payment')}>{actions.payment}</Button>}
+                {!r.invoice && <Button disabled={busy} variant={paid?'primary':'secondary'} onClick={()=>prepare(r,'invoice')}>{actions.invoice}</Button>}
+                {!paid && !r.invoice && <Button disabled={busy} variant="secondary" onClick={()=>prepare(r,'payment_and_invoice')}>{actions.payment_and_invoice}</Button>}
+              </>}
+            </div>
+          </article>
+        })}
+      </div> : <p className="scope-note">Nessuna seduta da pagare o fatturare.</p>}
+      {canWrite && requirements.length>0 && !reverse && !pending && <form ref={form} tabIndex={-1} className="billing-action" onSubmit={e=>{e.preventDefault();void send()}}>
+        <h4>{actions[action]}</h4>
+        {selectedRows.map(r=><div key={r.appointment}>
+          <strong>{displayDate(r.date)} · {r.service} · {money(r.tariff)}</strong>
+          {payAction && r.remaining>0 && <Field label={'Importo '+r.appointment}>
+            <input type="number" step=".01" min="0" max={r.remaining} value={selected[r.appointment]} onChange={e=>setSelected({...selected,[r.appointment]:e.target.value})}/>
+          </Field>}
+        </div>)}
+        {action==='invoice' && <p>Crei solo la fattura. I pagamenti già registrati restano validi.</p>}
         <p>{requirements.length} {requirements.length===1?'seduta selezionata':'sedute selezionate'}{payAction&&' · Da incassare '+money(totalPaid)}</p>
         <div className="form-grid"><Field label="Operazione"><select value={action} onChange={e=>setAction(e.target.value as Action)}>{Object.entries(actions).map(([v,label])=><option key={v} value={v} disabled={(v!=='payment'&&!canInvoiceSelection)||(v!=='invoice'&&!canPaySelection)}>{label}</option>)}</select></Field>
           <Field label="Data documento"><DateInput value={date} onChange={setDate} required/></Field>
           {payAction && <Field label="Metodo di pagamento"><select required value={mode} onChange={e=>setMode(e.target.value)}><option value="">Seleziona un metodo</option>{data.methods.map(m=><option key={m} value={m}>{paymentMethodLabel(m, data.payment_labels)}</option>)}</select></Field>}
         </div>
         <Field label="Causale" required><input required value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)}/></Field>
-        <div className="form-actions"><Button type="submit" disabled={busy || !reason.trim() || !allowed}>{actions[action]}</Button></div>
+        <div className="form-actions"><Button type="submit" disabled={busy || !reason.trim() || !allowed}>{actions[action]}</Button>
+          <Button type="button" variant="secondary" disabled={busy} onClick={()=>{setSelected({});setReason('');setError('')}}>Annulla</Button></div>
       </form>}
     </section>
     <section className="billing-section"><h4>Storico pagamenti</h4>
@@ -163,26 +218,26 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
       {data.receipts.map(r=><Disclosure className="billing-receipt" key={r.name} summary={<>
         <span>{displayDate(r.date)} · {paymentMethodLabel(r.mode_of_payment, data.payment_labels)}</span>
         <strong>{r.amount===null ? 'Importo cumulativo in fattura' : money(r.amount)}</strong>
-        {r.posting_pending && <span>Da contabilizzare</span>}{r.reversed ? <span>Stornato</span> : r.reversal_of && <span>Rettifica</span>}</>}>
+        {r.posting_pending && <span>Registrazione da completare</span>}{r.reversed ? <span>Stornato</span> : r.reversal_of && <span>Rettifica</span>}</>}>
         <p>{r.reason} · {r.center}{r.payment && ' · '+r.payment}</p>
         {r.allocations.length>0 && <ul>{r.allocations.map(a=><li key={a.appointment}>{displayDate(a.appointment_date)} · {a.service_label} · {money(a.cents/100)}</li>)}</ul>}
-        {canWrite && <div className="form-actions">{r.posting_pending&&<Button variant="secondary" onClick={()=>{setPending(r);setReverse(null);setReason('')}}>Contabilizza incasso</Button>}
-          {!r.native&&!r.reversed&&!r.reversal_of&&<Button variant="secondary" onClick={()=>{setPending(null);setReverse(r);setReason('')}}>Rettifica incasso</Button>}</div>}
+        {canWrite && <div className="form-actions">{r.posting_pending&&<Button variant="secondary" onClick={()=>{setPending(r);setReverse(null);setReason('')}}>Completa registrazione pagamento</Button>}
+          {!r.native&&!r.reversed&&!r.reversal_of&&<Button variant="secondary" onClick={()=>{setPending(null);setReverse(r);setReason('')}}>Correggi pagamento</Button>}</div>}
       </Disclosure>)}
       {canWrite && (reverse || pending) && <form className="billing-action" onSubmit={e=>{e.preventDefault();void send()}}>
-        <h4>{pending ? 'Contabilizzazione' : 'Rettifica'} del pagamento</h4>
+        <h4>{pending ? 'Registrazione' : 'Rettifica'} del pagamento</h4>
         <p>{displayDate((pending || reverse)!.date)} · {money((pending || reverse)!.amount)}</p>
         <Field label="Causale" required><input required value={reason} maxLength={2000} onChange={e=>setReason(e.target.value)}/></Field>
-        <div className="form-actions"><Button type="submit" disabled={busy || !reason.trim()}>{pending?'Conferma contabilizzazione':'Conferma rettifica'}</Button>
+        <div className="form-actions"><Button type="submit" disabled={busy || !reason.trim()}>{pending?'Conferma registrazione':'Conferma rettifica'}</Button>
           <Button type="button" variant="secondary" onClick={()=>{setReverse(null);setPending(null)}}>Annulla</Button></div>
       </form>}
     </section>
     <section className="billing-section"><h4>Fatture emesse</h4>
       {invoicedSessions.length ? <ul className="billing-invoices">{invoicedSessions.map(r=><li key={r.invoice}>
-        <a href={'/api/method/centrochange_core.finance.documents.pdf?'+new URLSearchParams({center:r.invoice_center || r.center,doctype:'Sales Invoice',name:r.invoice!})} target="_blank" rel="noreferrer">PDF fattura {r.invoice}</a></li>)}</ul> : <p className="scope-note">Nessuna fattura emessa per queste sedute.</p>}
+        <a href={invoiceUrl(r,center)} target="_blank" rel="noreferrer">PDF fattura {r.invoice}</a></li>)}</ul> : <p className="scope-note">Nessuna fattura emessa per queste sedute.</p>}
     </section>
     {error && <FormError error={error}/>}
-    {last && <p role="status" className="billing-confirmation">Registrazione confermata{last.invoice && ' · Fattura '+last.invoice}{last.payments.length>0 && ' · Pagamento '+last.payments.join(', ')}</p>}
+    {last && <p role="status" className="billing-confirmation">Operazione completata{last.invoice && ' · Fattura '+last.invoice}{last.payments.length>0 && ' · Pagamento '+last.payments.join(', ')}</p>}
   </section>
 }
 
@@ -230,7 +285,7 @@ export function PaymentConfiguration({feedback}: {feedback:Feedback; center?:str
   }
   return <section className="panel finance-panel finance-settings"><div className="section-head"><h2>Metodi di pagamento</h2>
     <Button variant="secondary" onClick={()=>openForm('')} disabled={!data}>Configura metodo</Button></div>
-    <p className="scope-note">Gestisci i metodi disponibili durante la registrazione di un pagamento e il conto associato a ciascuno.</p>
+    <p className="scope-note">Scegli come accettare i pagamenti e dove registrare gli incassi.</p>
     <FormError error={open?'':error}/>{!data && !error && <p role="status">Caricamento metodi…</p>}
     {data && (data.methods.some(m=>m.account) ? <ul className="finance-catalog">{data.methods.filter(m=>m.account).map(m=><li key={m.name}>
       <span>{m.label || paymentMethodLabel(m.name)}{m.needs_label && <small className="finance-line">Nome da distinguere</small>}</span><Button variant="ghost" onClick={()=>openForm(m.name)} aria-label={'Modifica '+m.label}>Modifica</Button></li>)}</ul> : <Empty title="Nessun metodo configurato" detail="Configura un metodo per registrare incassi e pagamenti."/>)}

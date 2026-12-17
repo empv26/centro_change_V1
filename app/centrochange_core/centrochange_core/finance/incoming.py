@@ -5,6 +5,7 @@ from html import escape
 import re
 from xml.etree import ElementTree as ET
 import frappe
+from centrochange_core.finance.guards import administration_centers
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows,is_manager,centers,names_condition
@@ -500,24 +501,25 @@ def amend(name,expense_account,posting_date,due_date,request_key,reason):
 
 
 @frappe.whitelist(methods=['GET'])
-def workspace(center,start=0,search=None):
+def workspace(center,start=0,search=None,company_view=0):
     """Scoped purchase review queue. All masters and balances are read from native sources."""
     require_finance(center)
     company=frappe.db.get_value('Branch',center,'cc_company')
-    filters={'center':center,'state':['!=','Duplicate']}
+    scope = ['in', administration_centers(center)] if frappe.utils.cint(company_view) else center
+    filters={'center':scope,'state':['!=','Duplicate']}
     offset=max(0,frappe.utils.cint(start))
     term=str(search or '').strip()[:100]
     matches={key:['like','%'+term+'%'] for key in ('invoice_number','issuer_name','supplier','purchase_invoice')} if term else None
     rows=frappe.get_all('CC Incoming Invoice',filters=filters,or_filters=matches,fields=[
-        'name','entry_channel','invoice_number','invoice_date','due_date','issuer_id','issuer_name','supplier',
+        'name','center','entry_channel','invoice_number','invoice_date','due_date','issuer_id','issuer_name','supplier',
         'currency','total','purchase_invoice','state','problem'],order_by='creation desc,name desc',start=offset,page_length=51)
     native_ids=[r.purchase_invoice for r in rows[:50] if r.purchase_invoice]
-    invoices={r.name:r for r in frappe.get_all('Purchase Invoice',filters={'cc_center':center,'name':['in',native_ids]},
+    invoices={r.name:r for r in frappe.get_all('Purchase Invoice',filters={'cc_center':scope,'name':['in',native_ids]},
         fields=['name','cc_cost_scope','outstanding_amount','grand_total','docstatus','status','due_date'])} if native_ids else {}
     from centrochange_core.finance.bridge import practitioner_supplier_names
     linked_suppliers = practitioner_supplier_names(row.supplier for row in rows[:50])
     comparisons = frappe.get_all('CC Professional Comparison', filters={
-        'center': center, 'purchase_invoice': ['in', list(invoices)]},
+        'center': scope, 'purchase_invoice': ['in', list(invoices)]},
         fields=['purchase_invoice', 'statement']) if invoices else []
     matched = {entry.purchase_invoice for entry in comparisons if entry.statement}
     historical = {entry.purchase_invoice for entry in comparisons if not entry.statement}

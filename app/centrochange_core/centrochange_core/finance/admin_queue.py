@@ -4,7 +4,7 @@ import frappe
 from centrochange_core.security.audit import atomic,append,internal_write,serialize
 from centrochange_core.security.lifecycle import lock
 from centrochange_core.security.guards import current_rows,is_manager,centers,names_condition,enabled
-from centrochange_core.finance.guards import allowed,require_finance,require_receivables
+from centrochange_core.finance.guards import allowed,require_finance,require_receivables,administration_centers
 from centrochange_core.operations.lifecycle import now_utc
 
 
@@ -47,9 +47,11 @@ def _conditions(center):
 
 @frappe.whitelist(methods=['POST'])
 @atomic
-def refresh(center,reason):
+def refresh(center,reason,company_view=0):
     lock();require_finance(center,True);require_receivables(center)
     from centrochange_core.finance.professional_economics import _reevaluate
+    if frappe.utils.cint(company_view):
+        return [refresh(office,reason) for office in administration_centers(center)]
     _reevaluate(center,reason)
     return _refresh(center,reason)
 
@@ -127,9 +129,10 @@ def permission(doc,user=None,ptype=None):return bool(ptype in ('read','select') 
 
 
 @frappe.whitelist(methods=['GET'])
-def list_items(center,include_closed=0):
+def list_items(center,include_closed=0,company_view=0):
     require_finance(center)
-    filters={'center':center,'exception_type':['not in',RETIRED_CONDITIONS]}
+    scope = ['in', administration_centers(center)] if frappe.utils.cint(company_view) else center
+    filters={'center':scope,'exception_type':['not in',RETIRED_CONDITIONS]}
     if not frappe.utils.cint(include_closed):filters['state']=['!=','Closed']
     return current_rows('CC Admin Exception',filters,fields=['name','exception_type','reference_doctype','reference_name','state','priority','assignee','detected_at','due_at','defer_until','resolved_at','condition_details'])
 

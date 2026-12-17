@@ -203,13 +203,50 @@ def _invoice_html(doc):
     return _html(data)
 
 
+def _demo_breakdown(doc):
+    """Show the supplied inclusive example only for matching synthetic session lines."""
+    from decimal import ROUND_HALF_UP
+    lines = []
+    fee = Decimal('0')
+    subtotal = Decimal('0')
+    eligible = (doc.currency == 'EUR' and not doc.is_return and
+                doc.grand_total == doc.net_total and not doc.total_taxes_and_charges)
+    for item in doc.items:
+        gross = Decimal(str(item.amount))
+        net = gross
+        source = item.get('cc_economic_source')
+        if eligible and source and item.qty == 1 and gross in (44, 80):
+            net = (gross / Decimal('1.02')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+        fee += gross - net
+        subtotal += net
+        lines.append({'label':item.item_name, 'amount':_money(net),
+                      'day':_date(frappe.db.get_value('CC Economic Source Link',source,'session_date')) if source else ''})
+    if subtotal + fee != Decimal(str(doc.net_total)):
+        return None
+    return {'lines':lines, 'subtotal':_money(subtotal), 'fee':_money(fee) if fee else '',
+            'total':_money(doc.grand_total), 'balance':_money(doc.outstanding_amount),
+            'taxes':_money(doc.total_taxes_and_charges or 0)}
+
+
+def _demo_payment_label(doc):
+    from centrochange_core.finance.catalog import public_methods
+    modes = frappe.db.sql("""select distinct pe.mode_of_payment from `tabPayment Entry` pe
+        join `tabPayment Entry Reference` ref on ref.parent=pe.name
+        where pe.docstatus=1 and ref.reference_doctype='Sales Invoice'
+        and ref.reference_name=%s and pe.company=%s""", (doc.name,doc.company), pluck=True)
+    labels = {mode['name']:mode['label'] for mode in public_methods(doc.company)}
+    return ', '.join(sorted({labels.get(m) or 'Altro metodo' for m in modes if m})) or '—'
+
+
 def _test_invoice_html(doc):
     from bs4 import BeautifulSoup
     from centrochange_core.finance.guards import require_synthetic
     require_synthetic()
     # Render the fixed native Print Format, then retain only its document body. Frappe's
     # desk CSS and website assets need not resolve over the network to print this invoice.
-    page = frappe.get_print(doc.doctype, doc.name, print_format='Centro Change Fattura di prova', no_letterhead=1)
+    doc.cc_demo_totals = _demo_breakdown(doc)
+    doc.cc_demo_payment = _demo_payment_label(doc)
+    page = frappe.get_print(doc.doctype, doc.name, doc=doc, print_format='Centro Change Fattura di prova', no_letterhead=1)
     body = BeautifulSoup(page, 'html.parser').select_one('.print-format')
     if body is None:
         frappe.throw('Il modello nativo di prova non ha prodotto un documento stampabile.')

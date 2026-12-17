@@ -14,16 +14,17 @@ import { configureDemoLabels } from './demo_labels'
 import { centerName } from './display_names'
 import './style.css'
 
-export type View = 'Agenda' | 'Pazienti' | 'Professionisti' | 'Servizi' | 'Sedi' | 'Disponibilità' | 'Report' | 'Finanza' | 'I miei compensi' | 'Archivi' | 'Gestione accessi' | 'Registro modifiche' | 'Notifiche'
+export type View = 'Agenda' | 'Pazienti' | 'Professionisti' | 'Servizi' | 'Sedi' | 'Disponibilità' | 'Report' | 'Amministrazione' | 'I miei compensi' | 'Archivi' | 'Gestione accessi' | 'Registro modifiche' | 'Notifiche'
 const icons: Record<View, React.ReactNode> = {
   Agenda: <CalendarDays />, Pazienti: <UsersRound />, Professionisti: <UsersRound />, Servizi: <BookOpen />, Sedi:<MapPin />, Disponibilità: <Clock3 />, Report: <ChartNoAxesCombined />,
-  Finanza: <WalletCards />, 'I miei compensi': <WalletCards />, Archivi: <Archive />, 'Gestione accessi': <Settings2 />, 'Registro modifiche': <History />, Notifiche: <Bell />
+  Amministrazione: <WalletCards />, 'I miei compensi': <WalletCards />, Archivi: <Archive />, 'Gestione accessi': <Settings2 />, 'Registro modifiche': <History />, Notifiche: <Bell />
 }
-const allViews: View[] = ['Agenda', 'Pazienti', 'Professionisti', 'Servizi', 'Sedi', 'Disponibilità', 'Report', 'Finanza', 'I miei compensi', 'Archivi', 'Gestione accessi', 'Registro modifiche', 'Notifiche']
+const allViews: View[] = ['Agenda', 'Pazienti', 'Professionisti', 'Servizi', 'Sedi', 'Disponibilità', 'Report', 'Amministrazione', 'I miei compensi', 'Archivi', 'Gestione accessi', 'Registro modifiche', 'Notifiche']
 function fromHash(): View {
   try {
     const raw = decodeURIComponent(location.hash.slice(1))
     if (raw === 'Dashboard') return 'Report'
+    if (raw === 'Finanza') return 'Amministrazione'
     return allViews.includes(raw as View) ? raw as View : 'Agenda'
   }
   catch { return 'Agenda' }
@@ -115,10 +116,10 @@ function App() {
     }
   }, [userMenuOpen])
   const roles = boot?.roles ?? []
-  const available = allViews.filter(v => v === 'Report' ? !!boot || !!financeBoot : v === 'I miei compensi' ? roles.includes('CC Professional') : v === 'Finanza' ? !!financeBoot : v === 'Archivi' ? syntheticArchive ? (roles.includes('CC Manager') || !!financeBoot?.can_write) : (roles.includes('CC Manager') && !!boot) || !!financeBoot : v === 'Sedi' ? roles.includes('CC Manager') : v === 'Notifiche' ? roles.includes('CC Manager') || roles.includes('CC Professional') || roles.includes('CC Secretariat') : ['Gestione accessi', 'Registro modifiche'].includes(v) ? roles.includes('CC Manager') : !!boot)
+  const available = allViews.filter(v => v === 'Report' ? !!boot || !!financeBoot : v === 'I miei compensi' ? roles.includes('CC Professional') : v === 'Amministrazione' ? !!financeBoot : v === 'Archivi' ? syntheticArchive ? (roles.includes('CC Manager') || !!financeBoot?.can_write) : (roles.includes('CC Manager') && !!boot) || !!financeBoot : v === 'Sedi' ? roles.includes('CC Manager') : v === 'Notifiche' ? roles.includes('CC Manager') || roles.includes('CC Professional') || roles.includes('CC Secretariat') : ['Gestione accessi', 'Registro modifiche'].includes(v) ? roles.includes('CC Manager') : !!boot)
   const isPureProfessional = roles.includes('CC Professional') && !roles.includes('CC Manager') && !roles.includes('CC Secretariat') && !financeBoot?.can_write
-  const adminViews = isPureProfessional ? ['Finanza', 'Gestione accessi', 'Registro modifiche'] : ['Finanza', 'Archivi', 'Gestione accessi', 'Registro modifiche']
-  const currentView = available.includes(view) ? view : !boot && financeBoot ? 'Finanza' : available[0]
+  const adminViews = isPureProfessional ? ['Amministrazione', 'Gestione accessi', 'Registro modifiche'] : ['Amministrazione', 'Archivi', 'Gestione accessi', 'Registro modifiche']
+  const currentView = available.includes(view) ? view : !boot && financeBoot ? 'Amministrazione' : available[0]
   useEffect(() => {
     if (loading || !currentView) return
     const canonical = '#' + encodeURIComponent(currentView)
@@ -182,12 +183,12 @@ function App() {
       <div className="brand"><img src={import.meta.env.BASE_URL + 'logo.webp'} alt="Centro Change" width="36" height="35" /><div><strong>centro<span>change</span></strong><small>AREA OPERATIVA</small></div><button ref={menuClose} className="icon-button sidebar-close" aria-label="Chiudi menu" onClick={() => { setMobileOpen(false); requestAnimationFrame(() => menuToggle.current?.focus()) }}><PanelLeftClose /></button></div>
       <div className="sidebar-label">AREA OPERATIVA</div>
       <nav aria-label="Area operativa">{available.filter(v => !adminViews.includes(v)).map(v => <button key={v} className={`nav-item ${currentView === v ? 'active' : ''}`} aria-current={currentView === v ? 'page' : undefined} onClick={() => switchView(v)}>{icons[v]}<span>{v}</span>{currentView === v && <span aria-hidden="true" className="nav-dot" />}</button>)}</nav>
-      {available.some(v => adminViews.includes(v)) && <><div className="sidebar-label section-gap">AMMINISTRAZIONE</div><nav aria-label="Amministrazione">{available.filter(v => adminViews.includes(v)).map(v => <button key={v} className={`nav-item ${currentView === v ? 'active' : ''}`} aria-current={currentView === v ? 'page' : undefined} onClick={() => switchView(v)}>{icons[v]}<span>{v}</span>{currentView === v && <span aria-hidden="true" className="nav-dot" />}</button>)}</nav></>}
+      {available.some(v => adminViews.includes(v)) && <><div className="sidebar-label section-gap">GESTIONE</div><nav aria-label="Amministrazione">{available.filter(v => adminViews.includes(v)).map(v => <button key={v} className={`nav-item ${currentView === v ? 'active' : ''}`} aria-current={currentView === v ? 'page' : undefined} onClick={() => switchView(v)}>{icons[v]}<span>{v}</span>{currentView === v && <span aria-hidden="true" className="nav-dot" />}</button>)}</nav></>}
       <div className="sidebar-foot"><span className="sidebar-avatar">CC</span><div><strong>Centro Change</strong><small>Area riservata</small></div><button className="icon-button" title="Esci" aria-label="Esci" disabled={loggingOut} onClick={() => void logout()}><LogOut /></button></div>
     </aside>
     {mobileOpen && <button className="scrim" aria-label="Chiudi menu" onClick={() => { setMobileOpen(false); requestAnimationFrame(() => menuToggle.current?.focus()) }} />}
     <div className="workspace" inert={mobileViewport && mobileOpen}>
-      <header className="topbar"><button ref={menuToggle} className="icon-button menu-toggle" aria-label="Apri menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}><Menu /></button><div className="breadcrumbs"><span>Area operativa</span><span className="breadcrumb-slash">/</span><strong>{currentView}</strong></div><div className="top-actions">{centers.length === 1 ? <div className="center-selector center-context" aria-label={`Sede operativa: ${centerName(centers[0])}`}><span className="center-badge">{centerName(centers[0])}</span></div> : centers.length > 1 ? <label className="center-selector"><span className="sr-only">{currentView==='Agenda'?'Sede agenda':'Centro'}</span><select value={currentView==='Agenda'?agendaScope:center} onChange={e => currentView === 'Agenda' ? setAgendaScope(e.target.value) : changeCenter(e.target.value)}>{currentView==='Agenda' && <option value="*">Tutte le sedi</option>}{centers.map(c => <option key={c.name} value={c.name}>{centerName(c)}</option>)}</select><ChevronDown /></label> : null}<div className="user-menu" ref={profile} onKeyDown={event => {
+      <header className="topbar"><button ref={menuToggle} className="icon-button menu-toggle" aria-label="Apri menu" aria-expanded={mobileOpen} onClick={() => setMobileOpen(true)}><Menu /></button><div className="breadcrumbs"><span>Area operativa</span><span className="breadcrumb-slash">/</span><strong>{currentView}</strong></div><div className="top-actions">{currentView === 'Amministrazione' ? null : centers.length === 1 ? <div className="center-selector center-context" aria-label={`Sede operativa: ${centerName(centers[0])}`}><span className="center-badge">{centerName(centers[0])}</span></div> : centers.length > 1 ? <label className="center-selector"><span className="sr-only">{currentView==='Agenda'?'Sede agenda':'Centro'}</span><select value={currentView==='Agenda'?agendaScope:center} onChange={e => currentView === 'Agenda' ? setAgendaScope(e.target.value) : changeCenter(e.target.value)}>{currentView==='Agenda' && <option value="*">Tutte le sedi</option>}{centers.map(c => <option key={c.name} value={c.name}>{centerName(c)}</option>)}</select><ChevronDown /></label> : null}<div className="user-menu" ref={profile} onKeyDown={event => {
         if (!userMenuOpen || event.key !== 'Escape') return
         event.preventDefault(); event.stopPropagation(); setUserMenuOpen(false)
         profile.current?.querySelector('button')?.focus()
@@ -205,7 +206,7 @@ function App() {
         {!loading && currentView === 'Report' && boot && <Reports boot={boot} center={center} feedback={feedback} financeBoot={financeBoot} initialPatient={reportPatient} />}
         {!loading && currentView === 'Report' && !boot && financeBoot && <ReportDashboard financeOnly boot={{center, centers: financeBoot.centers, patients: [], practitioners: [], services: [], packages: [], payment_methods: [], roles: []}} financeBoot={financeBoot} center={center} feedback={feedback} />}
         {!loading && currentView === 'I miei compensi' && boot && <CompensationPanel key={center} center={center} readOnlyPersonal feedback={feedback} />}
-        {!loading && currentView === 'Finanza' && financeBoot && <FinanceView key={center} boot={financeBoot} operations={boot} center={center} feedback={feedback} />}
+        {!loading && currentView === 'Amministrazione' && financeBoot && <FinanceView key={center} boot={financeBoot} operations={boot} center={center} feedback={feedback} />}
         {!loading && currentView === 'Archivi' && (boot || financeBoot) && (syntheticArchive ? boot && <MasterArchive boot={boot} financeBoot={financeBoot} center={center} /> : <ScopedArchive boot={boot} financeBoot={financeBoot} center={center} />)}
         {!loading && currentView === 'Gestione accessi' && boot && <Access boot={boot} center={center} feedback={feedback} />}
         {!loading && currentView === 'Registro modifiche' && boot && <AuditLog feedback={feedback} />}

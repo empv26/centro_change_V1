@@ -339,7 +339,7 @@ print(json.dumps({
       await checkPrint(page, viewport, 'purchase');
       await page.getByRole('dialog', { name: /Anteprima/ }).getByRole('button', { name: 'Chiudi' }).first().click();
       await purchaseDrawer.getByRole('button', { name: 'Torna agli archivi' }).click();
-      for (const area of ['Agenda', 'Report', 'Finanza']) {
+      for (const area of ['Agenda', 'Report', 'Amministrazione']) {
         const menu = page.getByRole('button', { name: 'Apri menu' });
         if (await menu.isVisible()) await menu.click();
         await page.locator('.sidebar').getByRole('button', { name: area, exact: true }).click();

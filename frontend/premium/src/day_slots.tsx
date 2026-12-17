@@ -1,5 +1,4 @@
 import { cloneElement, createContext, isValidElement, useContext, type ReactNode } from 'react'
-import { Plus } from 'lucide-react'
 import { type AgendaSlot, time } from './api'
 
 function cellKey(resource: string, date: string, hour: number, minute: number) {
@@ -39,7 +38,7 @@ export function DaySlotCell({resource, value, children}: {resource?: string; val
     const clock = time(slot.appointment_time)
     return <button type="button" className="day-slot-control" key={clock}
       aria-label={`Prenota alle ${clock} · ${location}`} title={`Prenota alle ${clock}`}
-      onClick={() => context.openSlot(slot)}><time>{clock}</time><Plus size={14} strokeWidth={2.25} aria-hidden="true" /></button>
+      onClick={() => context.openSlot(slot)}><time>{clock}</time></button>
   })}</span>
   return cloneElement(children, {className:`${children.props.className || ''} day-available-slot`}, children.props.children, control)
 }

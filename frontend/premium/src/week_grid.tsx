@@ -1,4 +1,3 @@
-import { Plus } from 'lucide-react'
 import { type Appointment, type AgendaSlot, type AgendaResource, type Row, displayDate, time, romeToday } from './api'
 import { demoPatient, demoText, serviceLabel } from './demo_labels'
 
@@ -86,7 +85,7 @@ export function WeekGrid({ days, resources, rows, slots, schedules, onSelect, on
               <div className="week-day-status">{hasAbsence ? <div className="week-absence-block">Assenza registrata</div> : isOff && <div className="week-off-indicator">Non in servizio</div>}</div>
               <div className="week-sessions">
                 {daySlots.map(slot => <div className="week-slot" key={slot.appointment_time} data-time={time(slot.appointment_time)} style={{top:(minutes(slot.appointment_time)-first)*pixelsPerMinute, height:interval*pixelsPerMinute}}>
-                  <button className="week-add" aria-label={`Nuova prenotazione ${resource.title} ${resource.centerLabel} ${displayDate(day)} ${time(slot.appointment_time)}`} title={`Prenota alle ${time(slot.appointment_time)}`} onClick={() => onBook(slot)}><Plus size={15} strokeWidth={2.25} aria-hidden="true" /></button>
+                  <button className="week-add" aria-label={`Nuova prenotazione ${resource.title} ${resource.centerLabel} ${displayDate(day)} ${time(slot.appointment_time)}`} title={`Prenota alle ${time(slot.appointment_time)}`} onClick={() => onBook(slot)}><time>{time(slot.appointment_time)}</time></button>
                 </div>)}
                 {position(events, first, pixelsPerMinute).map(({ row, top, height: eventHeight, lane, lanes }) => {
                   const visual = eventAppearance(row), status = appointmentStatus(row)

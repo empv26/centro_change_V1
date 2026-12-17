@@ -1,0 +1,128 @@
+{
+  "design_id": "HC-0005-DECISION-060-PREMIUM",
+  "status": "APPROVED",
+  "approval_ref": "decision:HC-0005-DECISION-060",
+  "approval_scope": "Identità Premium e componenti esistenti. Riferimenti visivi di sistema per desktop e telefono. L’accettazione delle nuove schermate resta separata.",
+  "interfaces": [
+    {
+      "interface_id": "AGENDA",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/07-agenda-giornaliera.png",
+      "reference_mobile_screenshot": "docs/evidence/prelive/reference-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione con accesso alle sedi della società demo.",
+      "user_goal": "Prenotare in vista giorno o settimana",
+      "entry_point": "Agenda",
+      "primary_action": "Scegli un orario libero",
+      "user_journey": "Aprire Agenda, usare il comando «Scegli un orario libero» e verificare il risultato.",
+      "journey_steps": [
+        "Aprire la sezione Agenda",
+        "Selezionare «Scegli un orario libero»",
+        "La nuova prenotazione contiene data, ora, sede e professionista. Gli appuntamenti esistenti restano apribili."
+      ],
+      "success_outcome": "La nuova prenotazione contiene data, ora, sede e professionista. Gli appuntamenti esistenti restano apribili.",
+      "layout_rationale": "Azione vicina al dato interessato e lettura verticale su telefono. Prenotare in vista giorno o settimana.",
+      "backend_mapping": "operations.workspace.agenda",
+      "technical_fields_policy": "Riferimenti tecnici gestiti dal sistema. Le autorizzazioni sono verificate sul server."
+    },
+    {
+      "interface_id": "SERVIZI",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/04-attivazione-rubrica.png",
+      "reference_mobile_screenshot": "docs/evidence/prelive/reference-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione con accesso alle sedi della società demo.",
+      "user_goal": "Consultare durata e prezzo senza ripetere la rubrica",
+      "entry_point": "Servizi",
+      "primary_action": "Configura servizi",
+      "user_journey": "Aprire Servizi, usare il comando «Configura servizi» e verificare il risultato.",
+      "journey_steps": [
+        "Aprire la sezione Servizi",
+        "Selezionare «Configura servizi»",
+        "I professionisti si scelgono solo in modifica."
+      ],
+      "success_outcome": "I professionisti si scelgono solo in modifica.",
+      "layout_rationale": "Azione vicina al dato interessato e lettura verticale su telefono. Consultare durata e prezzo senza ripetere la rubrica.",
+      "backend_mapping": "operations.service_settings",
+      "technical_fields_policy": "Riferimenti tecnici gestiti dal sistema. Le autorizzazioni sono verificate sul server."
+    },
+    {
+      "interface_id": "AMMINISTRAZIONE",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/05-fatture-ricevute.png",
+      "reference_mobile_screenshot": "docs/evidence/prelive/reference-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione con accesso alle sedi della società demo.",
+      "user_goal": "Consultare costi, documenti e compensi delle sedi autorizzate",
+      "entry_point": "Amministrazione",
+      "primary_action": "Spese",
+      "user_journey": "Aprire Amministrazione, usare il comando «Spese» e verificare il risultato.",
+      "journey_steps": [
+        "Aprire la sezione Amministrazione",
+        "Selezionare «Spese»",
+        "La direzione vede un totale per la società. La provenienza resta consultabile."
+      ],
+      "success_outcome": "La direzione vede un totale per la società. La provenienza resta consultabile.",
+      "layout_rationale": "Azione vicina al dato interessato e lettura verticale su telefono. Consultare costi, documenti e compensi delle sedi autorizzate.",
+      "backend_mapping": "finance.reporting, economics, compensation, incoming, exports",
+      "technical_fields_policy": "Riferimenti tecnici gestiti dal sistema. Le autorizzazioni sono verificate sul server."
+    },
+    {
+      "interface_id": "PAGAMENTI",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/01-spazi-pagamenti.png",
+      "reference_mobile_screenshot": "docs/evidence/prelive/reference-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione con accesso alle sedi della società demo.",
+      "user_goal": "Fatturare una seduta già pagata",
+      "entry_point": "Pagamenti pazienti",
+      "primary_action": "Crea fattura",
+      "user_journey": "Aprire Pagamenti pazienti, usare il comando «Crea fattura» e verificare il risultato.",
+      "journey_steps": [
+        "Aprire la sezione Pagamenti pazienti",
+        "Selezionare «Crea fattura»",
+        "Il pagamento rimane unico e si può aprire la fattura."
+      ],
+      "success_outcome": "Il pagamento rimane unico e si può aprire la fattura.",
+      "layout_rationale": "Azione vicina al dato interessato e lettura verticale su telefono. Fatturare una seduta già pagata.",
+      "backend_mapping": "finance.patient_billing.process",
+      "technical_fields_policy": "Riferimenti tecnici gestiti dal sistema. Le autorizzazioni sono verificate sul server."
+    },
+    {
+      "interface_id": "FATTURA",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/11-modale-fattura.png",
+      "reference_mobile_screenshot": "docs/evidence/prelive/reference-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione con accesso alle sedi della società demo.",
+      "user_goal": "Controllare la fattura di prova",
+      "entry_point": "Fatture emesse",
+      "primary_action": "Scarica PDF",
+      "user_journey": "Aprire Fatture emesse, usare il comando «Scarica PDF» e verificare il risultato.",
+      "journey_steps": [
+        "Aprire la sezione Fatture emesse",
+        "Selezionare «Scarica PDF»",
+        "Importi e intestazione corrispondono al documento. Nessun invio."
+      ],
+      "success_outcome": "Importi e intestazione corrispondono al documento. Nessun invio.",
+      "layout_rationale": "Azione vicina al dato interessato e lettura verticale su telefono. Controllare la fattura di prova.",
+      "backend_mapping": "finance.documents.pdf",
+      "technical_fields_policy": "Riferimenti tecnici gestiti dal sistema. Le autorizzazioni sono verificate sul server."
+    },
+    {
+      "interface_id": "TESTI",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/12-azioni-report.png",
+      "reference_mobile_screenshot": "docs/evidence/prelive/reference-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione con accesso alle sedi della società demo.",
+      "user_goal": "Trovare incassi, fornitori, report e documenti con parole comuni",
+      "entry_point": "Menu principale",
+      "primary_action": "Amministrazione",
+      "user_journey": "Aprire Menu principale, usare il comando «Amministrazione» e verificare il risultato.",
+      "journey_steps": [
+        "Aprire la sezione Menu principale",
+        "Selezionare «Amministrazione»",
+        "Le voci descrivono il compito e le azioni indicano il risultato."
+      ],
+      "success_outcome": "Le voci descrivono il compito e le azioni indicano il risultato.",
+      "layout_rationale": "Azione vicina al dato interessato e lettura verticale su telefono. Trovare incassi, fornitori, report e documenti con parole comuni.",
+      "backend_mapping": "finance.reporting.bootstrap, operations.workspace.bootstrap",
+      "technical_fields_policy": "Riferimenti tecnici gestiti dal sistema. Le autorizzazioni sono verificate sul server."
+    }
+  ]
+}

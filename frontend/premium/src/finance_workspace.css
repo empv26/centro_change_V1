@@ -16,7 +16,7 @@
 .finance-settings:first-child .finance-catalog { max-width: 35rem; }
 .finance-settings form { max-width: 55rem; }
 .finance-workspace [role=tabpanel] > section + section { margin-top: 1rem; }
-@media (min-width: 1200px) { .finance-workspace .finance-tabs { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .finance-workspace .finance-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .finance-workspace .finance-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Patient selection and its ledger are adjacent panels, including in the patient drawer. */
@@ -77,4 +77,25 @@
   .billing-overview { align-items: start; }
   .billing-workspace { padding: 1rem; }
   .billing-action { padding: .8rem; }
+}
+.billing-sessions { display:grid; gap:.75rem; min-width:0 }
+.bill-session { padding:1rem; border:1px solid var(--border,#dce5ef); border-radius:.8rem; overflow-wrap:anywhere }
+.bill-session.picked { border-color:#397eb7; background:#f6fbff }
+.bill-title { display:grid; grid-template-columns:auto 1fr auto; align-items:start; gap:.7rem }
+.bill-title input { width:18px; height:18px; margin:.1rem 0 }
+.bill-title div { grid-column:2 }
+.bill-title small { display:block; margin-top:.3rem; color:#52667b }
+.bill-state, .bill-buttons { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem .65rem; margin-top:.75rem }
+.bill-state { font-size:.875rem; font-variant-numeric:tabular-nums }
+.bill-state small { font-size:.84rem }
+.bill-state span { background:#fff3dd; color:#774a10; padding:.25rem .55rem; border-radius:.4rem }
+.bill-state .settled { background:#e4f6ed; color:#186146 }
+.bill-buttons:empty { display:none }
+.bill-buttons .button, .billing-action .button { white-space:normal; height:auto; min-height:40px; text-align:center }
+.billing-action:focus-visible { outline:2px solid #3475a8 }
+@media(max-width:600px) {
+  .bill-session { padding:.75rem }
+  .bill-buttons .button { flex:1 1 11rem }
+  .bill-title { grid-template-columns:auto minmax(0,1fr) }
+  .bill-title > strong { grid-column:2 }
 }

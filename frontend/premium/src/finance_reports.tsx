@@ -309,7 +309,7 @@ export function FinanceReportsPage({
             <Metric label="Intestatari visualizzati" value={String(customerRows.length)} />
             <Metric label="Sedute nel periodo" value={String(customerMetrics.sessions)} tone="green" />
             <Metric label="Da incassare sulle sedute" value={customerMetrics.remainingKnown ? money(customerMetrics.remaining) : 'Da verificare'} tone="amber" />
-            <Metric label="Incassi operativi nel periodo" value={customerMetrics.known ? money(customerMetrics.received) : 'Non disponibile'} tone="blue" />
+            <Metric label="Incassi nel periodo" value={customerMetrics.known ? money(customerMetrics.received) : 'Non disponibile'} tone="blue" />
             <Metric label="Residuo fatture" value={money(customerMetrics.outstanding)} tone="amber" />
             <Metric label="Scaduto (di cui residuo fatture)" value={money(customerMetrics.overdue)} tone="amber" />
             <Metric label="Esiti da registrare" value={String(customerMetrics.pending)} />
@@ -323,8 +323,8 @@ export function FinanceReportsPage({
               { key: 'patients', label: 'Pazienti collegati', render: v => (v as Array<{name:string; label:string}> ?? []).map(patient => demoPatient(patient.name, patient.label)).join(', ') || '—' },
               { key: 'counts', label: 'Sedute', render: v => String((v as Row | undefined)?.sessions ?? 0) },
               { key: 'state', label: 'Stato' },
-              { key: 'operational', label: 'Incassi operativi nel periodo', render: v => (v as Row | undefined)?.cash_cents == null ? 'Non disponibile' : money(Number((v as Row).cash_cents) / 100) },
-              { key: 'totals', label: 'Residuo contabile', render: v => money((v as Row | undefined)?.outstanding) },
+              { key: 'operational', label: 'Incassi nel periodo', render: v => (v as Row | undefined)?.cash_cents == null ? 'Non disponibile' : money(Number((v as Row).cash_cents) / 100) },
+              { key: 'totals', label: 'Da incassare sulle fatture', render: v => money((v as Row | undefined)?.outstanding) },
               { key: 'totals', label: 'Scaduto', render: v => money((v as Row | undefined)?.overdue) },
               { key: 'next_due_date', label: 'Prossima scadenza', render: displayDate },
             ]}
@@ -383,9 +383,9 @@ export function FinanceReportsPage({
 
           {patientDebts.length > 0 && (
             <div className="detail-section">
-              <h3>Debiti operativi del paziente</h3>
+              <h3>Sedute ancora da pagare</h3>
               <p className="scope-note">
-                Posizioni aperte di seduta per le quali non è ancora registrato il saldo operativo.
+                Qui trovi le sedute per cui manca il pagamento completo.
               </p>
               <DataTable
                 rows={patientDebts}
@@ -404,10 +404,10 @@ export function FinanceReportsPage({
             <div className="customer-fiscal-banner">
               <strong>Intestatario: {demoCustomer(detail.key, detail.customer_label ?? '—')}</strong>
               <p>
-                Il residuo contabile, le fatture e gli incassi appartengono all'intestatario fiscale registrato e non vengono suddivisi artificiosamente tra i singoli pazienti della famiglia.
+                I totali comprendono tutte le persone che hanno lo stesso intestatario.
               </p>
               <div style={{ display: 'flex', gap: 16, marginTop: 10, flexWrap: 'wrap' }}>
-                <span>Residuo contabile: <strong>{money(totals?.outstanding)}</strong></span>
+                <span>Da incassare sulle fatture: <strong>{money(totals?.outstanding)}</strong></span>
                 <span>Fatturato periodo: <strong>{money(totals?.invoiced)}</strong></span>
                 <span>Incassato periodo: <strong>{money(totals?.collected)}</strong></span>
                 <span>Scaduto: <strong>{money(totals?.overdue)}</strong></span>
@@ -426,7 +426,7 @@ export function FinanceReportsPage({
                 { key: 'cc_service_label', label: 'Servizio' },
                 { key: 'category', label: 'Esito' },
                 { key: 'cc_price_snapshot', label: 'Tariffa', render: (v, r) => money(v, String(r.cc_currency_snapshot || 'EUR')) },
-                { key: 'cc_paid', label: 'Pagata operativamente', render: v => v ? 'Sì' : 'No' },
+                { key: 'cc_paid', label: 'Saldata', render: v => v ? 'Sì' : 'No' },
               ]}
             />
           </div>
@@ -449,7 +449,7 @@ export function FinanceReportsPage({
             <div className="finance-report-metrics">
               <Metric label="Sedute del gruppo" value={String(counts?.sessions ?? 0)} />
               <Metric label="Svolte" value={String(counts?.performed ?? 0)} tone="green" />
-              <Metric label="Residuo contabile" value={money(totals?.outstanding)} tone="amber" />
+              <Metric label="Da incassare sulle fatture" value={money(totals?.outstanding)} tone="amber" />
             </div>
             <p className="scope-note">
               Fatturato: {money(totals?.invoiced)} · Incassato: {money(totals?.collected)} · Scaduto: {money(totals?.overdue)} · Fatture aperte: {String(totals?.open_invoices ?? 0)}
@@ -505,7 +505,7 @@ export function FinanceReportsPage({
                 { key: 'overdue', label: 'Scaduta', render: v => (v ? 'Sì' : 'No') },
               ]}
             />
-            <p className="scope-note">I debiti operativi non sono sommati al residuo contabile delle fatture.</p>
+            <p className="scope-note">Una seduta può essere già in fattura. Per evitare di contarla due volte, i due importi restano separati.</p>
           </div>
 
           <div className="detail-section">

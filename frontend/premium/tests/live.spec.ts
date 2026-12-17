@@ -122,7 +122,7 @@ test('UAT priority: professional report has no financial details without Finance
     await expect(page.getByRole('heading', { name: 'Report' })).toBeVisible()
     await page.getByRole('button', { name: 'Report professionisti' }).click()
     await expect(page.getByRole('button', { name: 'Compensi e fatture autorizzati' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Finanza', exact: true })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Amministrazione', exact: true })).toHaveCount(0)
   } finally { await context.close() }
 })
 
@@ -211,14 +211,14 @@ test('principal live sections render without page overflow', async ({ browser },
     await expect(selector).toBeVisible()
     if (await selector.inputValue() !== fixture.center_a) await selector.selectOption(fixture.center_a)
     const views = ['Agenda', 'Pazienti', 'Servizi', 'Disponibilità', 'Report',
-      'Finanza', 'Archivi', 'Gestione accessi', 'Registro modifiche', 'Notifiche']
+      'Amministrazione', 'Archivi', 'Gestione accessi', 'Registro modifiche', 'Notifiche']
     for (const [index, view] of views.entries()) {
       const response = await page.goto('/premium#' + encodeURIComponent(view))
       if (response) expect(response.ok(), `${view} route`).toBeTruthy()
       await expect(page.locator('.breadcrumbs strong')).toHaveText(view)
       await expect(page.locator('main')).toBeVisible()
       await expect(page.locator('main [role="alert"].error')).toHaveCount(0)
-      if (view === 'Finanza') {
+      if (view === 'Amministrazione') {
         await expect(page.locator('.scope-note')).toContainText('date di registrazione')
         await expect(page.locator('.scope-note')).not.toContainText('Posting')
       }
@@ -233,7 +233,7 @@ test('financial drill-down keeps labels and status in Italian', async ({ browser
   const context = await roleContext(browser, 'manager')
   try {
     const page = await context.newPage()
-    await page.goto('/premium#Finanza')
+    await page.goto('/premium#Amministrazione')
     const selector = page.locator('.center-selector select')
     await expect(selector).toBeVisible()
     if (await selector.inputValue() !== fixture.center_a) await selector.selectOption(fixture.center_a)

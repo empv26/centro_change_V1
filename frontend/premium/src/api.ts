@@ -1,7 +1,7 @@
 export type Row = Record<string, unknown>
 export type Center = { name: string; branch: string }
-export type Practitioner = { name: string; practitioner_name: string; first_name?: string; last_name?: string; status?: string }
-export type Patient = { name: string; patient_name: string; first_name?: string; last_name?: string }
+export type Practitioner = { offices?:string[]; name: string; practitioner_name: string; first_name?: string; last_name?: string; status?: string }
+export type Patient = { billing_center?:string; name: string; patient_name: string; first_name?: string; last_name?: string }
 export type Service = { name: string; cc_service_color?: string; allowed_practitioners?: string[]; cc_service_label?: string; cc_service_item?: string; cc_price_snapshot?: number; cc_currency_snapshot?: string; duration?: number; configured_first_meeting_mode?: 'sede' | 'online'; public_first_meeting_mode?: 'sede' | 'online' }
 export type AgendaSlot = { center: string; practitioner: string; appointment_date: string; appointment_time: string; services: string[] }
 export type AgendaResource = { id: string; practitioner: string; center: string; title: string; centerLabel: string }
@@ -10,7 +10,7 @@ export type PaymentBlocker = { center: string; reference_doctype: 'Sales Invoice
 export type ReschedulePaymentBlock = { blocked: boolean; can_override: boolean; debts: PaymentBlocker[] }
 export type Boot = { center: string; centers: Center[]; patients: Patient[]; practitioners: Practitioner[]; services: Service[]; packages: Row[]; payment_methods: string[]; payment_labels?: Record<string, string>; roles: string[]; is_manager?: boolean; demo_labels?: Record<string, string> }
 export type ExpenseCategory = { name: string; label: string; active: boolean; modified: string }
-export type FinanceBoot = { synthetic?: boolean; center: string; centers: Center[]; can_write: boolean; is_manager: boolean; customers: Row[]; suppliers: Row[]; accounts: Row[]; expense_categories?: ExpenseCategory[]; practitioners: Practitioner[]; items: Row[]; assignees: string[]; simulation_only: boolean; fiscal_verified: boolean; demo_labels?: Record<string, string> }
+export type FinanceBoot = { administration_team?: Practitioner[]; synthetic?: boolean; center: string; centers: Center[]; can_write: boolean; is_manager: boolean; customers: Row[]; suppliers: Row[]; accounts: Row[]; expense_categories?: ExpenseCategory[]; practitioners: Practitioner[]; items: Row[]; assignees: string[]; simulation_only: boolean; fiscal_verified: boolean; demo_labels?: Record<string, string> }
 
 const prefix = 'centrochange_core.'
 async function sessionExpired() {

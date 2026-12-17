@@ -6,7 +6,7 @@ const origin = 'http://centrochange.local:8080'
 let stage = 'setup'
 const views = {
   Agenda:'msabc', Pazienti:'msabc', Professionisti:'msabc', Servizi:'msabc', Sedi:'m',
-  Disponibilità:'msabc', Report:'msftabc', Finanza:'msft', 'I miei compensi':'abc',
+  Disponibilità:'msabc', Report:'msftabc', Amministrazione:'msft', 'I miei compensi':'abc',
   Archivi:'msft', 'Gestione accessi':'m', 'Registro modifiche':'m', Notifiche:'msabc',
 }
 
@@ -40,7 +40,7 @@ async function check(browser, fixture, key, width) {
     },form)
     assert(logged)
     stage=key+' '+width+' menu'
-    const home='ft'.includes(key)?'Finanza':'Agenda'
+    const home='ft'.includes(key)?'Amministrazione':'Agenda'
     await page.goto(origin+'/premium?center='+encodeURIComponent(fixture.center)+'#'+home)
     await page.locator('main h1').first().waitFor()
     const menu=await page.locator('.sidebar .nav-item').allTextContents()
@@ -66,9 +66,9 @@ async function check(browser, fixture, key, width) {
       if(!allowed){result.redirects++; continue}
       await checkLayout()
       result.views++
-      if(view!=='Finanza')continue
-      const tabs=page.getByRole('tablist',{name:'Aree finanza'}).getByRole('tab')
-      const total=key==='t'?4:9
+      if(view!=='Amministrazione')continue
+      const tabs=page.getByRole('tablist',{name:'Amministrazione'}).getByRole('tab')
+      const total=key==='t'?4:10
       assert.equal(await tabs.count(),total)
       await tabs.first().focus()
       for(let i=0;i<total;i++){
@@ -86,12 +86,13 @@ async function check(browser, fixture, key, width) {
             await fields.nth(index).blur()
           }
           const links=page.getByRole('link',{name:/· CSV/})
-          assert.equal(await links.count(),6)
-          for(let index=0;index<6;index++){
+          assert.equal(await links.count(),4)
+          for(let index=0;index<4;index++){
             const link=links.nth(index)
             const endpoint=new URL(await link.getAttribute('href'),origin)
             assert.equal(endpoint.origin,origin)
             assert.equal(endpoint.searchParams.get('center'),fixture.center)
+            assert.equal(endpoint.searchParams.get('company_view'),'1')
             assert.equal(endpoint.searchParams.get('start'),'2026-11-01')
             assert.equal(endpoint.searchParams.get('end'),'2026-11-30')
             const pending=page.waitForEvent('download')
@@ -100,7 +101,7 @@ async function check(browser, fixture, key, width) {
             assert.equal(await download.failure(),null)
             const csv=fs.readFileSync(await download.path(),'utf8')
             assert(csv.trim().split('\n').length>1)
-            if(index===0) assert(csv.includes(fixture.bill) && !csv.includes(fixture.otherBill))
+            if(index===0) assert(csv.includes(fixture.bill) && csv.includes(fixture.otherBill))
             await download.delete()
             result.downloads++
           }

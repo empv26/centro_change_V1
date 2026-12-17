@@ -120,7 +120,7 @@ def browser(prefix):
             totals['guest']+=1
         else:
             totals.update(json.loads(line.split(' ',2)[2]))
-    if any(totals[k]!=v for k,v in dict(views=102,redirects=80,guest=26,downloads=48,tabs=62).items()):
+    if any(totals[k]!=v for k,v in dict(views=102,redirects=80,guest=26,downloads=32,tabs=68).items()):
         raise RuntimeError('Incomplete browser matrix')
     print('Chromium',dict(totals),flush=True)
     intake=run('v1_patient_browser.cjs')

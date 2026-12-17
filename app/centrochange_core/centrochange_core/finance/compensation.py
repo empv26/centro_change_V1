@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 import frappe
 
 from centrochange_core.finance.guards import require_finance, require_receivables, require_session_scope, require_payables, receivable_profile
-from centrochange_core.finance.professional_economics import configure_permission, digest, latest_expectations, threshold
+from centrochange_core.finance.professional_economics import configure_permission, digest, grouped_keys, latest_expectations, threshold
 from centrochange_core.security.audit import append, atomic, internal_write
 from centrochange_core.security.guards import current_rows, is_manager, practitioner_for, roles
 from centrochange_core.security.lifecycle import lock
@@ -365,9 +365,29 @@ def management_summary(center, practitioner, start=None, end=None):
 
 
 @frappe.whitelist(methods=['GET'])
-def summary(center, practitioner=None, start=None, end=None, include_carryover=0):
+def summary(center, practitioner=None, start=None, end=None, include_carryover=0, company_view=0):
     practitioner, personal = _scope(center, practitioner)
-    return _position(center, practitioner, start, end, personal, bool(frappe.utils.cint(include_carryover)))
+    carry = bool(frappe.utils.cint(include_carryover))
+    if not frappe.utils.cint(company_view) or personal:
+        return _position(center, practitioner, start, end, personal, carry)
+
+    from centrochange_core.finance.guards import administration_centers
+    offices = administration_centers(center)
+    parts = []
+    for office in offices:
+        _scope(office, practitioner)
+        part = _position(office, practitioner, start, end, False, carry)
+        for key in ('rules', 'invoice_options', 'statements'):
+            for row in part[key]:
+                row['center'] = office
+        parts.append(part)
+    result = dict(parts[0])
+    for key in ('sessions','statements','historical_invoices','invoice_options','rules'):
+        result[key] = [row for part in parts for row in part[key]]
+    for key in ('sessions','statements','historical_invoices'):
+        result[key].sort(key=lambda row:str(row['date']))
+    result['totals'] = {key:sum(part['totals'][key] for part in parts) for key in result['totals']}
+    return result
 
 
 def _payload(lines, action):
@@ -391,12 +411,28 @@ def _payload(lines, action):
 
 @frappe.whitelist(methods=['POST'])
 @atomic
-def decide(center, practitioner, lines, action, reason, request_key):
+def decide(center, practitioner, lines, action, reason, request_key, company_view=0):
     lock()
     _scope(center, practitioner, True)
     if not isinstance(request_key,str) or not 1 <= len(request_key) <= 140 or not reason or not reason.strip():
         frappe.throw('Indica un identificativo e una motivazione.')
     selections = _payload(lines, action)
+    if frappe.utils.cint(company_view):
+        # A single atomic submission. Each native statement keeps its original branch.
+        from centrochange_core.finance.guards import administration_centers
+        offices = administration_centers(center)
+        rows = current_rows('Patient Appointment', {'name':['in',list(selections)],
+            'practitioner':practitioner, 'cc_center':['in',offices]}, fields=['name','cc_center'])
+        if len(rows) != len(selections):
+            _forbidden()
+        groups = defaultdict(list)
+        for row in rows:
+            amount, adjustment = selections[row.name]
+            groups[row.cc_center].append(dict(appointment=row.name,amount=str(amount),adjustment=str(adjustment)))
+        keys = grouped_keys(STATEMENT, request_key, groups)
+        results = [decide(office, practitioner, groups[office], action, reason,
+                          keys[office]) for office in sorted(groups)]
+        return dict(name=results[0]['name'], statements=results, replay=all(r['replay'] for r in results))
     require_session_scope(center, require_receivables(center), selections, practitioner=practitioner)
     fingerprint = digest([center,practitioner,action,reason,selections])
     replay = frappe.db.get_value(STATEMENT, {'request_key':request_key}, ['name','request_hash'], as_dict=True, for_update=True)

@@ -195,6 +195,81 @@
           "scope": "Risultato presentato nel collaudo isolato, schermata Nuovo paziente desktop e mobile."
         }
       ]
+    },
+    {
+      "id": "CC-V1-RIALLINEAMENTO-UX",
+      "title": "Agenda, servizi e amministrazione unica",
+      "outcome": "Il personale prenota con un clic e gestisce incassi, fatture, spese e compensi delle sedi autorizzate senza cambiare sede.",
+      "type": "FEATURE",
+      "status": "ACTIVE",
+      "issue_ref": "github:empv26/centro_change_V1#1",
+      "authorization_ref": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513",
+      "dependencies": [],
+      "acceptance": [
+        {
+          "id": "AC-1",
+          "description": "Agenda senza simboli ripetuti e apertura da spazio libero",
+          "status": "PENDING",
+          "evidence": ""
+        },
+        {
+          "id": "AC-2",
+          "description": "Catalogo senza rubrica ripetuta e associazioni modificabili",
+          "status": "PENDING",
+          "evidence": ""
+        },
+        {
+          "id": "AC-3",
+          "description": "Amministrazione unica per società e permessi, con spese e compensi",
+          "status": "PENDING",
+          "evidence": ""
+        },
+        {
+          "id": "AC-4",
+          "description": "Pagamento e fattura separati o insieme, senza incasso duplicato",
+          "status": "PENDING",
+          "evidence": ""
+        },
+        {
+          "id": "AC-5",
+          "description": "PDF di prova coerente con il facsimile e con il totale nativo",
+          "status": "PENDING",
+          "evidence": ""
+        },
+        {
+          "id": "AC-6",
+          "description": "Testi comprensibili e controlli desktop, mobile, ruoli e regressioni",
+          "status": "PENDING",
+          "evidence": ""
+        }
+      ],
+      "tests": [],
+      "skill_runs": {},
+      "review": {
+        "status": "PENDING"
+      },
+      "result_report": "",
+      "commit_sha": "",
+      "risk_flags": [
+        "sensitive_permissions"
+      ],
+      "approvals": {},
+      "implementer": "/root",
+      "ui_impact": "YES",
+      "ui_rationale": "Cambia il percorso per prenotare, fatturare e consultare costi e compensi.",
+      "ui_identity_change": "NO",
+      "ui_design_contract": "docs/ui/RIALLINEAMENTO-UX.json",
+      "ui_interfaces": [
+        "AGENDA",
+        "SERVIZI",
+        "AMMINISTRAZIONE",
+        "PAGAMENTI",
+        "FATTURA",
+        "TESTI"
+      ],
+      "uat_results": [],
+      "uat_report": "",
+      "owner_ui_acceptance": []
     }
   ]
 }

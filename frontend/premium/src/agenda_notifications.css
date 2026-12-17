@@ -1,38 +1,32 @@
-/* Each bookable start remains a visible, independent touch and keyboard target. */
+/* Keep each valid start focusable. Events occupy the layer above free time. */
 .week-slot .week-add,
 .calendar-day .rbc-day-slot .day-slot-control {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-height: 24px;
-  border: 1px solid #79a8c9;
-  border-radius: 6px;
-  background: #edf6fd;
-  color: #15537f;
-  cursor: pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0;
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  border-radius:3px;
+  background:transparent;
+  font-size:11px; font-weight:600; line-height:1.1;
+  color:#15537f;
+  cursor:pointer;
 }
+.week-add time, .day-slot-control time { opacity:0 }
 .week-slot .week-add:is(:hover, :focus-visible),
 .calendar-day .rbc-day-slot .day-slot-control:is(:hover, :focus-visible) {
-  color: #fff;
-  border-color: #21648f;
-  background: #21648f;
+  background:#e4f2fd;
+  box-shadow:inset 0 0 0 1px #79a8c9;
 }
-.calendar-day { overflow-x: auto }
-.calendar-day .rbc-calendar { min-width: calc(60px + var(--day-resource-count) * 90px) }
-.calendar-day .rbc-timeslot-group { min-height: max(58px, calc(var(--day-cell-capacity) * 54px)) }
-.calendar-day .day-slot-options {
-  position: absolute;
-  inset: 0 2px 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: space-around;
-}
-.calendar-day .rbc-day-slot .day-slot-control {
-  position: relative; inset: auto; height: 24px; padding: 0 4px;
-  font: inherit; font-size: 11px; font-weight: 600; line-height: 1;
-}
+:is(.week-add, .day-slot-control):is(:hover, :focus-visible) time { opacity:1 }
+.calendar-day { overflow-x:auto }
+.calendar-day .rbc-calendar { min-width:calc(60px + var(--day-resource-count) * 90px) }
+.calendar-day .rbc-timeslot-group { min-height:max(58px, calc(var(--day-cell-capacity) * 54px)) }
+.calendar-day .day-slot-options { position:absolute; inset:0; display:flex; flex-direction:column }
+.calendar-day .rbc-day-slot .day-slot-control { position:relative; inset:auto; flex:1; z-index:auto }
 .agenda-slot-status {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   padding: 10px clamp(12px, 2vw, 22px); background: #f5f9fd; color: #344e66;
@@ -54,3 +48,6 @@
   .notice-entry { grid-template-columns: auto minmax(0, 1fr) }
   .notice-actions { grid-column: 2 }
 }
+/* Only appointments receive events above the grid. Empty cells stay clickable. */
+.calendar-day .rbc-day-slot .rbc-events-container { pointer-events:none }
+.calendar-day .rbc-day-slot .rbc-event { pointer-events:auto }

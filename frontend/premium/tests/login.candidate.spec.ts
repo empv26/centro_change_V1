@@ -35,11 +35,11 @@ async function login(page: Page, role: Role) {
   await page.locator('#login_email').fill(fixture.users[role].name)
   await page.locator('#login_password').fill(fixture.users[role].password)
   await page.locator('.form-login button[type=submit]').click()
-  const entry = role === 'f' || role === 't' ? 'Finanza' : 'Agenda'
+  const entry = role === 'f' || role === 't' ? 'Amministrazione' : 'Agenda'
   await expect(page).toHaveURL(new RegExp(`/premium(?:\\?[^#]*)?#${entry}$`))
   await expect(page.locator('main#main')).toBeVisible()
   await expect(page.locator('.loading-state')).toBeHidden()
-  await expect(page.locator('.breadcrumbs strong')).toContainText(/Agenda|Finanza/)
+  await expect(page.locator('.breadcrumbs strong')).toContainText(/Agenda|Amministrazione/)
 }
 async function newCandidateContext(browser: Browser, role: Role, mobile: boolean) {
   const context = await browser.newContext({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 } })
@@ -56,7 +56,7 @@ async function menuAction(page: Page, name: string) {
 test('native login: Guest, invalid credentials, seven roles and direct protected route', async ({ browser }, info) => {
   const guest = await browser.newContext()
   const guestPage = await guest.newPage()
-  await guestPage.goto('/premium#Finanza')
+  await guestPage.goto('/premium#Amministrazione')
   await expect(guestPage).toHaveURL(/\/login\?redirect-to=\/premium/)
   await expect(guestPage.locator('#login_email')).toBeVisible()
   const guestApi = await guest.request.get('/api/method/centrochange_core.operations.workspace.bootstrap')
@@ -82,7 +82,7 @@ test('native login: Guest, invalid credentials, seven roles and direct protected
       const session = await context.request.get('/api/method/frappe.auth.get_logged_user')
       expect(session.ok()).toBe(true)
       expect((await session.json()).message).toBe(fixture.users[role].name)
-      const expected = role === 'f' || role === 't' ? 'Finanza' : 'Agenda'
+      const expected = role === 'f' || role === 't' ? 'Amministrazione' : 'Agenda'
       await expect(page.locator('.breadcrumbs strong')).toHaveText(expected)
       const csrf = await page.locator('meta[name="csrf-token"]').getAttribute('content')
       expect(csrf).toBeTruthy()
@@ -91,12 +91,12 @@ test('native login: Guest, invalid credentials, seven roles and direct protected
       await page.reload()
       await expect(page.locator('.breadcrumbs strong')).toHaveText(expected)
       if (role === 'a') {
-        await page.goto('/premium#Finanza')
+        await page.goto('/premium#Amministrazione')
         await expect(page.locator('.breadcrumbs strong')).toHaveText('Agenda')
       }
       if (role === 'f' || role === 't') {
         await page.goto('/premium#Gestione%20accessi')
-        await expect(page.locator('.breadcrumbs strong')).toHaveText('Finanza')
+        await expect(page.locator('.breadcrumbs strong')).toHaveText('Amministrazione')
       }
       const catalog = await context.request.get('/api/method/centrochange_core.catalog.records', {
         params: { center: fixture.centers[0], kind: 'Item', limit: 1 }

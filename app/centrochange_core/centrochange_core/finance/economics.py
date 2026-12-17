@@ -198,11 +198,15 @@ class Projection:
 
 
 @frappe.whitelist(methods=['GET'])
-def dashboard(center, start, end, practitioner=None, category=None, include_documents=1):
+def dashboard(center, start, end, practitioner=None, category=None, include_documents=1, company_anchor=None):
     if not allowed(write=True):
         frappe.throw('La panoramica economica è riservata alla gestione autorizzata.',frappe.PermissionError)
     start,end=_interval(start,end)
     scopes={r.name:r.branch or r.name for r in operational_centers()}
+    if company_anchor:
+        from centrochange_core.finance.guards import administration_centers
+        offices = administration_centers(company_anchor)
+        scopes = {k:v for k,v in scopes.items() if k in offices}
     if not scopes or center!='*' and center not in scopes:
         frappe.throw('Sede economica non disponibile.',frappe.PermissionError)
     for venue in scopes:
@@ -233,9 +237,9 @@ def dashboard(center, start, end, practitioner=None, category=None, include_docu
         if venue:
             row['archive_center'] = venue
     data['limitations']=[
-        'Margine di competenza = fatturato netto − compensi maturati con rettifiche − altri costi netti. Gli scostamenti tra prospetto e fattura restano visibili nel confronto del professionista.',
-        'Incassi e pagamenti seguono la data del movimento. Crediti e debiti mostrano il saldo attuale dei documenti emessi nel periodo.',
-        'Le sedute non fatturate sono separate dai crediti da fattura. I costi condivisi e i saldi multisede compaiono nella vista complessiva.',
+        'Risultato economico = fatturato netto − compensi dovuti (incluse le correzioni) − altre spese nette. Le fatture dei professionisti non vengono sottratte due volte.',
+        'Gli incassi e i pagamenti sono quelli del periodo scelto. Per le fatture del periodo vedi quanto resta da incassare o pagare oggi.',
+        'Le sedute da fatturare sono separate dalle fatture da incassare. Le spese comuni sono incluse nel totale di tutte le sedi.',
     ]
     if data['totals']['missing']:
         data['limitations'].append('Margine da determinare: mancano condizioni economiche o associazioni di fatture professionali.')

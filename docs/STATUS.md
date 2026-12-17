@@ -1,6 +1,6 @@
 # Centro Change V1 · punto di ripresa
 
-**Prossimo passo — collaudo operativo dell’Owner sulla [UAT](https://centro-uat.empv.it/premium).** Il gestionale e il [primo incontro](https://centro-uat.empv.it/primo-incontro) usano dati sintetici. Gli accessi demo sono rimasti invariati. [Versione installata e verifiche](RUNTIME-BASELINE.md) · [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) · [Attività successive](ROADMAP.md).
+**In corso · [CC-V1-RIALLINEAMENTO-UX](qa/CC-V1-RIALLINEAMENTO-UX.md)** dopo il [primo riscontro](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513). Prima di ripetere il collaudo sulla [UAT](https://centro-uat.empv.it/premium), controllare la versione installata. La candidata introduce la voce Amministrazione. Il gestionale e il [primo incontro](https://centro-uat.empv.it/primo-incontro) usano dati sintetici. Gli accessi demo sono rimasti invariati. [Versione installata e verifiche](RUNTIME-BASELINE.md) · [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) · [Attività successive](ROADMAP.md).
 
 ## Come riprendere
 

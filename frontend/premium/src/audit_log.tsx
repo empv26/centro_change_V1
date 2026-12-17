@@ -15,7 +15,7 @@ const labels: Record<string, string> = {
   ABSENCE_CANCELLED: 'Assenza annullata', SESSION_AUTO_LOCKED: 'Chiusura seduta bloccata automaticamente',
   SESSION_LATE_COMPLETED: 'Chiusura tardiva seduta',
   PATIENT_INTAKE_CREATED: 'Paziente registrato', PRINCIPAL_REPLACED: 'Account professionista sostituito',
-  CENTER_OPERATIONAL_STATE: 'Stato operativo del centro aggiornato',
+  CENTER_OPERATIONAL_STATE: 'Stato della seduta del centro aggiornato',
   PREMIUM_MASTER_CREATED: 'Scheda archivio creata', PREMIUM_MASTER_UPDATED: 'Scheda archivio aggiornata',
   OPERATIONAL_SETTLEMENT: 'Incasso operativo registrato', ECONOMIC_WAIVER: 'Deroga economica registrata',
   PAYMENT_AGREEMENT_RECORDED: 'Accordo di pagamento registrato', PAYMENT_BLOCK_NOTIFIED: 'Blocco pagamento notificato',

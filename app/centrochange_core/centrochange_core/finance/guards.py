@@ -4,7 +4,7 @@ from centrochange_core.security.guards import enabled,is_manager,roles,centers,c
 
 def require_finance_manager():
     if not is_manager():
-        frappe.throw('La configurazione Finance è riservata alla Direzione.',frappe.PermissionError)
+        frappe.throw('Solo la direzione può modificare queste impostazioni.',frappe.PermissionError)
 
 
 def allowed(user=None,write=False):
@@ -18,16 +18,34 @@ def allowed(user=None,write=False):
 
 def require_finance(center,write=False):
     if not allowed(write=write) or not is_manager() and center not in centers():
-        frappe.throw('Non hai accesso alla Finanza di questa sede.',frappe.PermissionError)
+        frappe.throw('Non hai accesso ai dati amministrativi della sede.',frappe.PermissionError)
     if write:
         from centrochange_core.security.guards import require_operational_center
         require_operational_center(center)
 
 
+def administration_centers(center):
+    """Expand a valid branch only to active, permitted branches of the same company."""
+    from centrochange_core.security.guards import operational_centers
+    require_finance(center)
+    available = [row.name for row in operational_centers()]
+    if not isinstance(center, str) or center not in available:
+        frappe.throw('Sede non disponibile.', frappe.PermissionError)
+    company = frappe.db.get_value('Branch', center, 'cc_company')
+    if not company:
+        frappe.throw('Società non configurata.', frappe.PermissionError)
+    names = sorted(current_rows('Branch', {'name': ['in', available], 'cc_company': company}, pluck='name'))
+    if center not in names:
+        frappe.throw('Società non disponibile.', frappe.PermissionError)
+    for name in names:
+        require_finance(name)
+    return names
+
+
 def patient_context(patient,center,write=False):
     require_finance(center,write)
     if not is_manager() and not current_rows('CC Patient Assignment',{'patient':patient,'center':center,'active':1},pluck='name'):
-        frappe.throw('Non hai accesso al contesto contabile del paziente.',frappe.PermissionError)
+        frappe.throw('Non puoi consultare i pagamenti di questo paziente.',frappe.PermissionError)
 
 
 def require_synthetic():

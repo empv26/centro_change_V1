@@ -4,6 +4,7 @@ from datetime import timedelta
 from io import StringIO
 import csv
 import frappe
+from centrochange_core.finance.guards import administration_centers
 from centrochange_core.security.guards import current_rows,is_manager,centers,roles
 from centrochange_core.finance.guards import require_finance,allowed
 from centrochange_core.finance import professional_economics,admin_queue
@@ -87,7 +88,7 @@ def export_csv(center,start,end,customer=None,practitioner=None):
 
 @frappe.whitelist(methods=['GET'])
 def bootstrap(center=None):
-    if not allowed():frappe.throw('Non hai accesso alla Finanza.',frappe.PermissionError)
+    if not allowed():frappe.throw('Non hai accesso ad Amministrazione.',frappe.PermissionError)
     from centrochange_core.security.guards import operational_centers
     available=operational_centers()
     scopes=current_rows('Branch',{'name':['in',[row.name for row in available] or ['']]},fields=['name','branch','cc_company','cc_cost_center','cc_bank_account'])
@@ -119,7 +120,20 @@ def bootstrap(center=None):
         from centrochange_core.finance.patient_reporting import _groups
         visible_patients=[patient for group in _groups(center).values() for patient in group['patients']]
     demo_labels=finance_aliases(center,scopes,customers,suppliers,practitioners,items,visible_patients) if center else {}
-    return {'centers':scopes,'center':center,'can_write':allowed(write=True),'is_manager':is_manager(),
+    # Keep the operational picker scoped. Administration has a separate company-wide list.
+    offices = administration_centers(center) if center and company else []
+    memberships = current_rows('CC Center Membership', {'center':['in', offices], 'active':1},
+                               fields=['user','center']) if offices else []
+    by_user = defaultdict(set)
+    for member in memberships:
+        by_user[member.user].add(member.center)
+    team = current_rows('Healthcare Practitioner', {'user_id':['in',list(by_user)]},
+                        fields=['name','practitioner_name','user_id']) if by_user else []
+    for member in team:
+        member['offices'] = sorted(by_user[member.pop('user_id')])
+    if team and frappe.conf.get('cc_uat_demo') == 1:
+        demo_labels.update(finance_aliases(center,scopes,customers,suppliers,team,items,visible_patients))
+    return {'administration_team':team, 'centers':scopes,'center':center,'can_write':allowed(write=True),'is_manager':is_manager(),
         'customers':customers,'suppliers':suppliers,
         'accounts':masters('Account',['name','root_type','account_type','is_group','disabled','company']),
         'items':items,
@@ -129,7 +143,7 @@ def bootstrap(center=None):
 
 
 @frappe.whitelist(methods=['GET'])
-def records(center, doctype, search='', limit=None, offset=0):
+def records(center, doctype, search='', limit=None, offset=0, company_view=0):
     require_finance(center)
     search = bounded(search, 'Ricerca', 100, required=False) if search else ''
     paginated = limit is not None and str(limit).strip() != ''
@@ -161,6 +175,10 @@ def records(center, doctype, search='', limit=None, offset=0):
             result = [r for r in result if any(q in str(v).casefold() for v in r.values())]
         return result
     if doctype in ('Sales Invoice', 'Purchase Invoice'):
+        scope = center
+        if frappe.utils.cint(company_view):
+            scope = ['in', administration_centers(center)]
+            allowed_types[doctype].append('cc_center')
         def project(rows):
             from centrochange_core.finance.documents import _party_aliases, _party_values
             aliases = _party_aliases()
@@ -177,7 +195,7 @@ def records(center, doctype, search='', limit=None, offset=0):
         if paginated:
             rows = frappe.get_list(
                 doctype,
-                filters={field: center},
+                filters={field: scope},
                 fields=allowed_types[doctype],
                 order_by='modified desc, name desc',
                 start=offset,
@@ -185,7 +203,7 @@ def records(center, doctype, search='', limit=None, offset=0):
                 **options,
             )
             return {'rows': project(rows[:limit]), 'has_more': len(rows) > limit}
-        rows = frappe.get_list(doctype, filters={field: center}, fields=allowed_types[doctype], order_by='modified desc', page_length=501, **options)
+        rows = frappe.get_list(doctype, filters={field: scope}, fields=allowed_types[doctype], order_by='modified desc', page_length=501, **options)
         if len(rows) > 500:
             frappe.throw('Riduci i filtri del report: ci sono oltre 500 record.')
         return project(rows)
