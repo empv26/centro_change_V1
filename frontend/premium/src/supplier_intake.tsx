@@ -1,4 +1,4 @@
-import { BalanceState, PaymentFilter, RegisterSummary, type Period, type Summary } from './invoice_register'
+import { BalanceState, invoiceMoney, PaymentFilter, RegisterSummary, type Period, type Summary } from './invoice_register'
 import { useEffect, useRef, useState } from 'react'
 import { type ExpenseCategory, type FinanceBoot, type Row, displayDate, finance, money, requestKey, romeToday } from './api'
 import { Button, Chip, DateInput, Empty, Field, FormError, Modal, SearchableSelect, type Feedback, useAction } from './ui'
@@ -78,7 +78,7 @@ export function SupplierIntake({center,boot,feedback,onChange,expenses,period}:P
     {!queue && !error && <p role="status">Caricamento fatture…</p>}
     {queue && (queue.rows.length ? <div className="table-scroll register-table"><table><thead><tr><th>Documento</th><th>Fornitore</th><th>Data</th><th>Totale</th><th>Da pagare</th><th>Stato</th></tr></thead><tbody>
       {queue.rows.map(r=><tr key={text(r.name)}><td><button className="link-button" onClick={()=>select(r)}>{text(r.invoice_number) || 'Originale da verificare'}</button></td><td>{demoText(r.issuer_name) || '—'}<small className="finance-party-kind">{r.issuer_kind==='practitioner'?'Professionista del centro':r.issuer_kind==='external'?'Fornitore esterno':'Da identificare'}</small></td>
-        <td>{displayDate(r.invoice_date) || '—'}</td><td>{r.total==null?'—':money((r.native as Row)?.grand_total ?? r.total)}</td><td>{r.native && ['paid','partial','open'].includes(text(r.settlement)) ? money((r.native as Row).outstanding_amount) : '—'}</td>
+        <td>{displayDate(r.invoice_date) || '—'}</td><td>{invoiceMoney((r.native as Row)?.grand_total ?? r.total,(r.native as Row)?.currency ?? r.currency)}</td><td>{r.native && ['paid','partial','open'].includes(text(r.settlement)) ? money((r.native as Row).outstanding_amount) : '—'}</td>
         <td>{r.settlement && r.settlement!=='review' ? <BalanceState incoming state={r.settlement}/> : <Chip>{r.state==='Submitted'?'Da verificare':states[text(r.state)] || text(r.state)}</Chip>}</td></tr>)}</tbody></table></div> : <Empty title="Nessuna fattura ricevuta" detail={query ? "Prova con un altro numero o fornitore." : "Prova a cambiare il periodo o lo stato."} />)}
     {queue && (offset>0 || queue.has_more) && <div className="form-actions"><Button variant="secondary" disabled={!offset} onClick={()=>setOffset(offset-50)}>Precedenti</Button><Button variant="secondary" disabled={!queue.has_more} onClick={()=>setOffset(offset+50)}>Successive</Button></div>}
 
@@ -106,13 +106,13 @@ function SourceDetail({source,writable,onClose,onChoose}:{source:Row;writable:bo
     state==='Drafted' ? ['submit'] : state==='Submitted' ? (Number(native?.outstanding_amount)>0?['pay','cancel']:['cancel']) :
     state==='Cancelled' ? ['amend'] : []
   return <Modal title={text(source.invoice_number) || 'Documento ricevuto'} onClose={onClose}>
-    <p>{demoText(source.issuer_name)} · {states[state] || state} · {money(source.total)}</p>
+    <p>{demoText(source.issuer_name)} · {states[state] || state} · {invoiceMoney(source.total,source.currency)}</p>
     {source.problem ? <p role="status">{text(source.problem)}</p> : null}
     <FormError error={error}/>
-    {detail && <><ul className="finance-catalog">{detail.lines.map((l,i)=><li key={i}><span>{text(l.description)}</span><strong>{text(l.qty)} × {money(l.rate)}</strong></li>)}</ul>
-      {native && <p>{native.cc_cost_scope==='Shared'?'Spesa comune':'Spesa della sede'} · Residuo {money(native.outstanding_amount)}</p>}
+    {detail && <><ul className="finance-catalog">{detail.lines.map((l,i)=><li key={i}><span>{text(l.description)}</span><strong>{text(l.qty)} × {invoiceMoney(l.rate,source.currency)}</strong></li>)}</ul>
+      {native && <p>{native.cc_cost_scope==='Shared'?'Spesa comune':'Spesa della sede'} · Residuo {invoiceMoney(native.outstanding_amount,native.currency)}</p>}
       {detail.originals.map(f=><p key={text(f.file_url)}><a href={text(f.file_url)} download>Scarica originale privato · {text(f.file_name)}</a></p>)}
-      <h3>Pagamenti</h3>{detail.payments.length ? <ul>{detail.payments.map(p=><li key={text(p.name)}>{displayDate(p.posting_date)} · {money(p.allocated_amount)} · {paymentMethodLabel(p.mode_of_payment)} {Number(p.docstatus)===2?'(annullato)':''}</li>)}</ul> : <p>Nessun pagamento registrato.</p>}
+      <h3>Pagamenti</h3>{detail.payments.length ? <ul>{detail.payments.map(p=><li key={text(p.name)}>{displayDate(p.posting_date)} · {invoiceMoney(p.allocated_amount,native?.currency ?? source.currency)} · {paymentMethodLabel(p.mode_of_payment)} {Number(p.docstatus)===2?'(annullato)':''}</li>)}</ul> : <p>Nessun pagamento registrato.</p>}
       {writable && <div className="form-actions">{allowed.map(c=><Button variant="secondary" key={c} onClick={()=>onChoose(c)}>{actions[c]}</Button>)}</div>}</>}
   </Modal>
 }

@@ -514,6 +514,7 @@ def workspace(center,start=0,search=None,company_view=0,from_date=None,to_date=N
     period = bool(from_date or to_date or settlement or download or frappe.utils.cint(undated))
     matches = None
     if period:
+        filters['company'] = company
         filters['invoice_date'] = (['is', 'not set'] if frappe.utils.cint(undated)
                                    else register.interval(from_date, to_date))
     elif term:

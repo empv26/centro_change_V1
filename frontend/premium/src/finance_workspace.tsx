@@ -1,4 +1,4 @@
-import { BalanceState, monthPeriod, PaymentFilter, PeriodPicker, RegisterSummary, type Period, type Summary } from './invoice_register'
+import { BalanceState, invoiceMoney, monthPeriod, PaymentFilter, PeriodPicker, RegisterSummary, type Period, type Summary } from './invoice_register'
 import { paymentMethodLabel } from './display_names'
 import { FinanceExports } from './finance_exports'
 import { useEffect, useState, type KeyboardEvent } from 'react'
@@ -108,7 +108,7 @@ function PatientDesk({center,boot,operations,feedback}: Props) {
   </div>
 }
 
-function InvoiceFiles({center,name,manager}: {center:string;name:string;manager:boolean}) {
+function InvoiceFiles({center,name,manager,currency}: {center:string;name:string;manager:boolean;currency:unknown}) {
   const [checks,setChecks]=useState<string[]>([])
   const [running,setRunning]=useState(false)
   const [issue,setIssue]=useState('')
@@ -148,7 +148,7 @@ function InvoiceFiles({center,name,manager}: {center:string;name:string;manager:
         <p>{history.sessions.map(d=>displayDate(d)).join(' · ')}</p></>}
       <h4>Pagamenti collegati</h4>
       {history.payments?.length ? history.payments.map((entry,i)=><p key={i}>
-        {displayDate(entry.date)} · {paymentMethodLabel(entry.method)} · <strong>{money(entry.amount)}</strong>
+        {displayDate(entry.date)} · {paymentMethodLabel(entry.method)} · <strong>{invoiceMoney(entry.amount,currency)}</strong>
       </p>) : <p>Nessun pagamento collegato visibile.</p>}
     </>}
     {manager&&checks.length>0&&<section aria-live="polite">
@@ -188,7 +188,7 @@ function IssuedInvoices({boot,center,feedback,period,create}: Omit<Props,'operat
       columns={[
         {key:'name',label:'Numero',render:v=><button type="button" className="link-button">{demoText(v)}</button>}, {key:'posting_date',label:'Data',render:displayDate},
         {key:'party_label',label:'Intestatario',render:(_,r)=>demoText(r.party_label||r.customer_name||r.customer)},
-        {key:'grand_total',label:'Totale',render:moneyCell},
+        {key:'grand_total',label:'Totale',render:(v,r)=>invoiceMoney(v,r.currency)},
         {key:'outstanding_amount',label:'Residuo',render:(v,r)=>['paid','partial','open'].includes(String(r.settlement))?moneyCell(v):'—'},
         {key:'settlement',label:'Stato',render:v=><BalanceState state={v}/>},
         {key:'pdf',label:'Documento',render:(_,r)=>Number(r.docstatus)===1 ?
@@ -199,9 +199,9 @@ function IssuedInvoices({boot,center,feedback,period,create}: Omit<Props,'operat
     {selected && <Drawer title={selected.is_return?'Nota di credito':'Fattura emessa'} onClose={()=>setSelected(null)}>
       <section className="detail-section" key={String(selected.name)}><h3>{demoText(selected.name)}</h3>
       <p>{displayDate(selected.posting_date)} · {demoText(selected.party_label||selected.customer_name||selected.customer)}</p>
-      <p>Totale <strong>{moneyCell(selected.grand_total)}</strong> · <BalanceState state={selected.settlement}/></p>
+      <p>Totale <strong>{invoiceMoney(selected.grand_total,selected.currency)}</strong> · <BalanceState state={selected.settlement}/></p>
       {['partial','open'].includes(String(selected.settlement)) && <p>Ancora da incassare <strong>{moneyCell(selected.outstanding_amount)}</strong></p>}
-      {Number(selected.docstatus)===1 && <InvoiceFiles manager={boot.is_manager} center={documentCenter} name={String(selected.name)}/>}
+      {Number(selected.docstatus)===1 && <InvoiceFiles currency={selected.currency} manager={boot.is_manager} center={documentCenter} name={String(selected.name)}/>}
       <FinanceActions row={selected} center={documentCenter} canWrite={boot.can_write} feedback={feedback} onChange={()=>setRevision(revision+1)}/>
     </section></Drawer>}
   </section>

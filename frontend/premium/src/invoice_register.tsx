@@ -51,6 +51,12 @@ export function PeriodPicker({period,change}:{period:Period; change:(value:Perio
   </div>
 }
 
+export function invoiceMoney(value:unknown, currency:unknown) {
+  if (value==null) return '—'
+  if (currency && !/^[A-Z]{3}$/.test(String(currency))) return 'Da verificare'
+  return money(value, String(currency || 'EUR'))
+}
+
 const labels:Record<string,string>={paid:'Saldata',partial:'Parziale',open:'Da incassare',
   draft:'Bozza',cancelled:'Annullata',credit:'Nota di credito',review:'Da verificare'}
 export function BalanceState({state,incoming=false}:{state:unknown;incoming?:boolean}) {

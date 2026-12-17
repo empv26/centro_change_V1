@@ -4,6 +4,14 @@ import { configureDemoLabels, demoPatient, demoText, syntheticCode } from '../sr
 import { auditActorName, economyName, practitionerNameFor, paymentMethodLabel } from '../src/display_names'
 import { availableUnitLabel, sessionCountLabel } from '../src/patient_packages'
 import { parseItalianDate } from '../src/ui'
+import { invoiceMoney } from '../src/invoice_register'
+
+test('registri mensili · la valuta indicata sul documento resta leggibile',()=>{
+  expect(invoiceMoney(44,'USD')).not.toContain('€')
+  expect(invoiceMoney(44,'EUR')).toContain('€')
+  expect(invoiceMoney(44,'?')).toBe('Da verificare')
+  expect(invoiceMoney(null,'EUR')).toBe('—')
+})
 
 async function chooseCombo(scope: Page | Locator, label: string | RegExp, value: string) {
   const field = scope.getByRole('combobox', { name: label })
