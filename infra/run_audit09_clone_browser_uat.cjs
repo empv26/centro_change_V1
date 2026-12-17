@@ -117,8 +117,15 @@ print(json.dumps({
     await preview.waitFor();
     const html = await preview.getAttribute('srcdoc');
     const isSales = kind === 'sales';
-    const selector = isSales ? 'table.table-bordered' : 'table.lines';
-    const headers = isSales ? 5 : 6;
+    const selector = isSales ? '.cc-test-invoice table.lines' : 'table.lines';
+    const headers = isSales ? 3 : 6;
+    if (isSales) {
+      assert.doesNotMatch(html, /SYNTHETIC DEV tax input only/i);
+      assert.ok(['Intestatario', 'Totale documento', 'Residuo'].every(label => html.includes(label)));
+    }
+    const table = preview.contentFrame().locator(selector);
+    await table.waitFor({state: 'visible'});
+    if (isSales) assert.deepStrictEqual(await table.locator('thead th').allTextContents(), ['Data','Prestazione','Importo (EUR)']);
     assert.ok((isSales ? ['documento di test', 'Prestazione', 'Importo'] : ['Righe del documento', 'Importi'])
       .every(label => html.includes(label)));
     const metrics = await preview.evaluate((frame, selector) => {
