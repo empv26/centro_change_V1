@@ -12,11 +12,17 @@ from centrochange_core.operations.integrity import immutable as protected
 def digest(value):return sha256(serialize(value).encode()).hexdigest()
 
 
-def grouped_keys(doctype, request_key, offices):
+def grouped_keys(doctype, request_key, offices=None):
     """Call under the lifecycle lock. A retry must cover the same branches."""
     prefix = digest([doctype, request_key]) + '-'
-    keys = {office: prefix + digest(office) for office in offices}
     previous = current_rows(doctype, {'request_key': ['like', prefix + '%']}, pluck='request_key')
+    if offices is None:
+        if previous:
+            frappe.throw('Questa operazione è già stata richiesta per più sedi.')
+        return
+    if current_rows(doctype, {'request_key': request_key}, pluck='name'):
+        frappe.throw('Questa operazione è già stata richiesta per una sede.')
+    keys = {office: prefix + digest(office) for office in offices}
     if previous and set(previous) != set(keys.values()):
         frappe.throw('Le sedi della richiesta sono cambiate. Aggiorna il prospetto e riprova.')
     return keys
@@ -92,6 +98,7 @@ def configure_rule(center, practitioner, service_item, valid_from, basis, value,
                 valid_from=start, valid_to=end, basis=basis, value=float(value), currency=currency,
                 periodicity=periodicity, unpaid_policy=unpaid_policy,
                 use_threshold=int(use_threshold), suggestion_threshold=int(suggestion_threshold or 0))
+    grouped_keys('CC Compensation Rule', request_key)
     old = frappe.db.get_value('CC Compensation Rule', {'request_key': request_key},
                               ['name','payload_hash'], as_dict=True, for_update=True)
     if old:

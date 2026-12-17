@@ -134,7 +134,7 @@ def list_items(center,include_closed=0,company_view=0):
     scope = ['in', administration_centers(center)] if frappe.utils.cint(company_view) else center
     filters={'center':scope,'exception_type':['not in',RETIRED_CONDITIONS]}
     if not frappe.utils.cint(include_closed):filters['state']=['!=','Closed']
-    return current_rows('CC Admin Exception',filters,fields=['name','exception_type','reference_doctype','reference_name','state','priority','assignee','detected_at','due_at','defer_until','resolved_at','condition_details'])
+    return current_rows('CC Admin Exception',filters,fields=['name','center','exception_type','reference_doctype','reference_name','state','priority','assignee','detected_at','due_at','defer_until','resolved_at','condition_details'])
 
 
 def catch_up():

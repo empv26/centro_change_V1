@@ -10,7 +10,7 @@ export type PaymentBlocker = { center: string; reference_doctype: 'Sales Invoice
 export type ReschedulePaymentBlock = { blocked: boolean; can_override: boolean; debts: PaymentBlocker[] }
 export type Boot = { center: string; centers: Center[]; patients: Patient[]; practitioners: Practitioner[]; services: Service[]; packages: Row[]; payment_methods: string[]; payment_labels?: Record<string, string>; roles: string[]; is_manager?: boolean; demo_labels?: Record<string, string> }
 export type ExpenseCategory = { name: string; label: string; active: boolean; modified: string }
-export type FinanceBoot = { administration_team?: Practitioner[]; synthetic?: boolean; center: string; centers: Center[]; can_write: boolean; is_manager: boolean; customers: Row[]; suppliers: Row[]; accounts: Row[]; expense_categories?: ExpenseCategory[]; practitioners: Practitioner[]; items: Row[]; assignees: string[]; simulation_only: boolean; fiscal_verified: boolean; demo_labels?: Record<string, string> }
+export type FinanceBoot = { office_assignees?:Record<string,string[]>; administration_team?: Practitioner[]; synthetic?: boolean; center: string; centers: Center[]; can_write: boolean; is_manager: boolean; customers: Row[]; suppliers: Row[]; accounts: Row[]; expense_categories?: ExpenseCategory[]; practitioners: Practitioner[]; items: Row[]; assignees: string[]; simulation_only: boolean; fiscal_verified: boolean; demo_labels?: Record<string, string> }
 
 const prefix = 'centrochange_core.'
 async function sessionExpired() {

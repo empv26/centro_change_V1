@@ -5,8 +5,8 @@ import { Button, DateInput, Empty, Field, FormError, Metric, Modal, SearchableSe
 import { demoText } from './demo_labels'
 
 type Session = { appointment:string; date:string; center:string; service:string; paid:boolean; theoretical:number|null; suggested:number; authorized:number; deferred:number|null; remaining:number|null; adjustment:number; allocation_pending?:boolean; historical_billed?:number|null; carryover:boolean }
-type Rule = { center?:string; name:string; service_item?:string; valid_from:string; valid_to?:string; basis:string; value:number; periodicity?:string; unpaid_policy?:string; use_threshold:number; suggestion_threshold:number }
-type Statement = { center?:string; name:string; date:string; total:number; action:string; published:boolean; purchase_invoice?:string; invoice_number?:string; invoice_status?:string; difference:number|null; invoice_total:number; invoice_outstanding:number; difference_accepted:boolean; paid:number; file_available:boolean; payments:{name:string;date:string;amount:number}[]; lines:{appointment:string;date:string;service_item:string;amount:number;adjustment:number}[] }
+type Rule = { center?:string; name:string; service_item?:string; service_label?:string; valid_from:string; valid_to?:string; basis:string; value:number; periodicity?:string; unpaid_policy?:string; use_threshold:number; suggestion_threshold:number }
+type Statement = { center?:string; name:string; date:string; total:number; action:string; published:boolean; purchase_invoice?:string; invoice_number?:string; invoice_status?:string; difference:number|null; invoice_total:number; invoice_outstanding:number; difference_accepted:boolean; paid:number; file_available:boolean; payments:{name:string;date:string;amount:number}[]; lines:{appointment:string;date:string;service_item:string;service_label?:string;amount:number;adjustment:number}[] }
 type HistoricalInvoice = {name:string; number:string; date:string; billed:number; paid:number; outstanding:number; allocation_pending:boolean}
 type Summary = { existing_supplier_only?:boolean; can_map_supplier?:boolean;  historical_invoices?:HistoricalInvoice[]; sessions:Session[]; statements:Statement[]; rules:Rule[]; totals:Record<string,number>; can_write:boolean; supplier?:string; invoice_options:{center?:string;name:string;bill_no:string;net_total:number}[] }
 type Props = {companyView?:boolean; center:string; practitioner?:string; readOnlyPersonal?:boolean; feedback:Feedback; boot?:Boot|FinanceBoot|null}
@@ -19,7 +19,7 @@ function Conditions({companyView,center,practitioner,boot,feedback,done}: Props 
   const [through,setThrough]=useState('')
   const [value,setValue]=useState('')
   const [basis,setBasis]=useState('Fixed Amount')
-  const [unpaid,setUnpaid]=useState('Paid Only')
+  const [unpaid,setUnpaid]=useState('Include Unpaid')
   const [period,setPeriod]=useState('Monthly')
   const [limit,setLimit]=useState('')
   const [reason,setReason]=useState('')
@@ -30,7 +30,7 @@ function Conditions({companyView,center,practitioner,boot,feedback,done}: Props 
   return <Modal title="Nuova percentuale o importo" onClose={done}>
     <form className="form-grid" onSubmit={e=>{e.preventDefault();if(from && through && through<from)return;void run(()=>finance('professional_economics.configure_rule',{
       center,company_view:companyView?1:0,practitioner,service_item:service || null,valid_from:from,valid_to:through || null,value,currency:'EUR',basis,
-      unpaid_policy:unpaid,periodicity:period,suggestion_threshold:limit || null,request_key:key.current,reason},true),'Condizione economica registrata.')}}>
+      unpaid_policy:unpaid,periodicity:period,suggestion_threshold:unpaid==='Include Unpaid' && limit || null,request_key:key.current,reason},true),'Condizione economica registrata.')}}>
       <Field label="Servizio"><select value={service} onChange={e=>setService(e.target.value)}><option value="">Tutti i servizi</option>
         {items.map(i=><option key={i.value} value={i.value}>{i.label}</option>)}</select></Field>
       <Field label="Calcolo"><select value={basis} onChange={e=>setBasis(e.target.value)}><option value="Fixed Amount">Importo per seduta</option><option value="Percentage">Percentuale sul prezzo della seduta</option></select></Field>
@@ -75,7 +75,7 @@ function StatementDetails({entry,options,canWrite,feedback,done}:{entry:Statemen
   return <Modal title="Prospetto compensi" onClose={done}>
     <p>{displayDate(entry.date)} · {money(entry.total)} · {entry.published?'Pubblicato nell’area personale':entry.action==='Authorize'?'Autorizzato':'Rinviato'}</p>
     <div className="table-scroll"><table><thead><tr><th>Seduta</th><th>Servizio</th><th>Compenso</th><th>Rettifica</th></tr></thead>
-      <tbody>{entry.lines.map(l=><tr key={l.appointment}><td>{displayDate(l.date)}</td><td>{demoText(l.service_item)}</td><td>{money(l.amount)}</td><td>{money(l.adjustment)}</td></tr>)}</tbody></table></div>
+      <tbody>{entry.lines.map(l=><tr key={l.appointment}><td>{displayDate(l.date)}</td><td>{demoText(l.service_label || 'Seduta')}</td><td>{money(l.amount)}</td><td>{money(l.adjustment)}</td></tr>)}</tbody></table></div>
     {entry.purchase_invoice&&<section><h3>Fattura ricevuta {demoText(entry.invoice_number || entry.purchase_invoice)}</h3>
       <p>Totale {money(entry.invoice_total)} · Residuo {money(entry.invoice_outstanding)} · Pagato {money(entry.paid)}</p>
       {Number(entry.difference)!==0&&<p>Differenza sul netto {money(entry.difference)} {entry.difference_accepted?'· verificata':''}</p>}
@@ -145,7 +145,7 @@ export function CompensationPanel({companyView,center,practitioner,readOnlyPerso
           <tbody>{data.historical_invoices.map(i=><tr key={i.name}><td>{demoText(i.number || i.name)}{i.allocation_pending&&<small> · Attribuzione alle sedute da verificare</small>}</td>
             <td>{displayDate(i.date)}</td><td>{money(i.billed)}</td><td>{money(i.paid)}</td><td>{money(i.outstanding)}</td></tr>)}</tbody></table></div></section>}
       <h3>Percentuali e compensi</h3>
-      {data.rules.map(r=><p key={r.name}>{companyView && r.center && boot && boot.centers.length>1 ? (boot.centers.find(c=>c.name===r.center)?.branch || r.center)+' · ':''}{r.service_item?demoText(r.service_item):'Tutti i servizi'} · {r.basis==='Percentage'?r.value+'%':money(r.value)} · dal {displayDate(r.valid_from)}{r.valid_to?' al '+displayDate(r.valid_to):''} · {periods[r.periodicity || 'Monthly']} · {r.unpaid_policy==='Include Unpaid'?'Anche sedute non incassate':'Solo sedute incassate'}{r.use_threshold?' · Soglia suggerita '+r.suggestion_threshold:''}</p>)}
+      {data.rules.map(r=><p key={r.name}>{companyView && r.center && boot && boot.centers.length>1 ? (boot.centers.find(c=>c.name===r.center)?.branch || r.center)+' · ':''}{r.service_item?demoText(r.service_label || 'Servizio non disponibile'):'Tutti i servizi'} · {r.basis==='Percentage'?r.value+'%':money(r.value)} · dal {displayDate(r.valid_from)}{r.valid_to?' al '+displayDate(r.valid_to):''} · {periods[r.periodicity || 'Monthly']} · {r.unpaid_policy==='Include Unpaid'?'Anche sedute non incassate':'Solo sedute incassate'}{r.use_threshold?' · Soglia suggerita '+r.suggestion_threshold:''}</p>)}
       {canWrite&&<><Button variant="secondary" onClick={()=>setRuleForm(true)}>Modifica compenso</Button>
         {!data.supplier && data.can_map_supplier!==false &&
           <SupplierMapping key={center+':'+id} center={center} practitioner={id} existingOnly={!!data.existing_supplier_only} feedback={feedback} done={refresh}/>}</>}

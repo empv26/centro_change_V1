@@ -574,3 +574,19 @@
 .booking-assignment p { margin:0 }
 
 .service-dot { display:inline-block; width:.75rem; height:.75rem; border-radius:50%; margin-right:.5rem; box-shadow:inset 0 0 0 1px #0001 }
+
+.calendar-day .rbc-header {
+  min-height: 54px;
+  height: auto;
+  padding: 6px 4px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+@media (max-width: 600px) {
+  .service-catalog table { width: 100%; min-width: 0; table-layout: fixed; }
+  .service-catalog :is(th,td) { padding: 12px 8px; white-space: normal; overflow-wrap: anywhere; }
+  .service-catalog :is(th,td):nth-child(2) { width: 68px; }
+  .service-catalog :is(th,td):last-child { width: 84px; text-align: right; }
+  .service-catalog :is(th,td):first-child { padding-left: 14px; }
+}

@@ -92,11 +92,11 @@
       "user_role": "Direzione con accesso alle sedi della società demo.",
       "user_goal": "Controllare la fattura di prova",
       "entry_point": "Fatture emesse",
-      "primary_action": "Scarica PDF",
-      "user_journey": "Aprire Fatture emesse, usare il comando «Scarica PDF» e verificare il risultato.",
+      "primary_action": "PDF e stampa",
+      "user_journey": "Aprire Fatture emesse, usare il comando «PDF e stampa» e verificare il risultato.",
       "journey_steps": [
         "Aprire la sezione Fatture emesse",
-        "Selezionare «Scarica PDF»",
+        "Selezionare «PDF e stampa»",
         "Importi e intestazione corrispondono al documento. Nessun invio."
       ],
       "success_outcome": "Importi e intestazione corrispondono al documento. Nessun invio.",

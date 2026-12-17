@@ -352,6 +352,14 @@ def _position(center, practitioner, start=None, end=None, personal=False, includ
     supplier = frappe.db.get_value('Healthcare Practitioner',practitioner,'supplier')
     invoice_options = current_rows('Purchase Invoice', {'cc_center':center, 'supplier':supplier,
         'docstatus':0, 'is_return':0}, fields=['name','bill_no','net_total','currency']) if can_write and supplier else []
+    # Display the historical service on a statement, falling back to its catalog name.
+    lines = [line for statement in statements for line in statement['lines']]
+    codes = {row['service_item'] for row in [*rules, *lines] if row.get('service_item')}
+    labels = {item.name: item.item_name for item in current_rows('Item', {'name': ['in', sorted(codes)]},
+              fields=['name','item_name'])} if codes else {}
+    snapshots = {row['appointment']: row['service'] for row in sessions}
+    for row in [*rules, *lines]:
+        row['service_label'] = snapshots.get(row.get('appointment')) or labels.get(row.get('service_item'))
     return dict(sessions=sessions, statements=statements, historical_invoices=history, totals=totals, rules=rules, currency='EUR',
                 existing_supplier_only=frappe.conf.get('cc_synthetic_dev') == 0,
                 can_map_supplier=can_write and (frappe.conf.get('cc_synthetic_dev') == 1 or is_manager()),
@@ -435,6 +443,7 @@ def decide(center, practitioner, lines, action, reason, request_key, company_vie
         return dict(name=results[0]['name'], statements=results, replay=all(r['replay'] for r in results))
     require_session_scope(center, require_receivables(center), selections, practitioner=practitioner)
     fingerprint = digest([center,practitioner,action,reason,selections])
+    grouped_keys(STATEMENT, request_key)
     replay = frappe.db.get_value(STATEMENT, {'request_key':request_key}, ['name','request_hash'], as_dict=True, for_update=True)
     if replay:
         if replay.request_hash != fingerprint:

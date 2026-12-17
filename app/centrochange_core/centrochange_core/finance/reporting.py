@@ -133,7 +133,12 @@ def bootstrap(center=None):
         member['offices'] = sorted(by_user[member.pop('user_id')])
     if team and frappe.conf.get('cc_uat_demo') == 1:
         demo_labels.update(finance_aliases(center,scopes,customers,suppliers,team,items,visible_patients))
-    return {'administration_team':team, 'centers':scopes,'center':center,'can_write':allowed(write=True),'is_manager':is_manager(),
+    by_office = {office: [] for office in offices}
+    for user, assigned in by_user.items():
+        if allowed(user, True):
+            for office in assigned:
+                by_office[office].append(user)
+    return {'office_assignees':by_office, 'administration_team':team, 'centers':scopes,'center':center,'can_write':allowed(write=True),'is_manager':is_manager(),
         'customers':customers,'suppliers':suppliers,
         'accounts':masters('Account',['name','root_type','account_type','is_group','disabled','company']),
         'items':items,

@@ -94,6 +94,7 @@ def run():
         rule = economics.configure_rule(**rule_args)
         assert economics.configure_rule(**rule_args)['replay']
         assert not rule['replay']
+        _forbidden(lambda:economics.configure_rule(**rule_args,company_view=1))
         economics.configure_rule(**{**rule_args,'service_item':other_item,'value':30,'request_key':'comp215-item',
                                     'unpaid_policy':'Include Unpaid','suggestion_threshold':1})
         appointments = [_session(people[0],professional,center,services[44],first+timedelta(days=i*7),'fee-'+str(i))
@@ -114,12 +115,15 @@ def run():
         def select(index,amount):
             return dict(appointment=appointments[index],amount=amount)
         all_lines = [dict(appointment=name,amount=25) for name in appointments]
-        deferred = decide(all_lines,'Defer','comp215-defer')
-        assert deferred['name'] and decide(all_lines,'Defer','comp215-defer')['replay']
+        batch = (center,professional,all_lines,'Defer',reason,'comp215-defer')
+        deferred = compensation.decide(*batch,company_view=1)
+        assert deferred['name'] and compensation.decide(*batch,company_view=1)['replay']
+        _forbidden(lambda:compensation.decide(*batch))
         selected = [select(i,25) for i in range(3)] + [select(3,10)]
         statement = decide(selected,'Authorize','comp215-auth')
         name = statement['name']
         assert decide(selected,'Authorize','comp215-auth')['replay']
+        _forbidden(lambda:compensation.decide(center,professional,selected,'Authorize',reason,'comp215-auth',company_view=1))
         _forbidden(lambda:decide([select(0,1)],'Authorize','comp215-excess'))
         _forbidden(lambda:decide([select(4,5)],'Authorize','comp215-auth'))
         remain = compensation.summary(center,professional,start=str(latest+timedelta(days=1)),

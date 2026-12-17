@@ -196,9 +196,9 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
       </div> : <p className="scope-note">Nessuna seduta da pagare o fatturare.</p>}
       {canWrite && requirements.length>0 && !reverse && !pending && <form ref={form} tabIndex={-1} className="billing-action" onSubmit={e=>{e.preventDefault();void send()}}>
         <h4>{actions[action]}</h4>
-        {selectedRows.map(r=><div key={r.appointment}>
+        {selectedRows.map((r,index)=><div key={r.appointment}>
           <strong>{displayDate(r.date)} · {r.service} · {money(r.tariff)}</strong>
-          {payAction && r.remaining>0 && <Field label={'Importo '+r.appointment}>
+          {payAction && r.remaining>0 && <Field label={selectedRows.length===1?'Importo da incassare (€)':('Importo da incassare (€) · Seduta '+(index+1))}>
             <input type="number" step=".01" min="0" max={r.remaining} value={selected[r.appointment]} onChange={e=>setSelected({...selected,[r.appointment]:e.target.value})}/>
           </Field>}
         </div>)}

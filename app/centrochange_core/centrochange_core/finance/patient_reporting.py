@@ -191,9 +191,9 @@ def payment_patients(center, query='', company_view=0):
     query=query.strip()
     filters={}
     assigned = {}
+    offices = administration_centers(center) if frappe.utils.cint(company_view) else [center]
     if not is_manager():
         from centrochange_core.security.guards import current_rows
-        offices = administration_centers(center) if frappe.utils.cint(company_view) else [center]
         for row in current_rows('CC Patient Assignment',{'center':['in',offices],'active':1}, fields=['patient','center']):
             assigned[row.patient] = min(row.center, assigned.get(row.patient,row.center))
         filters['name']=['in',list(assigned) or ['']]

@@ -1463,6 +1463,8 @@ test('compensi: condizioni e approvazione parziale su una prestazione non incass
   await page.getByRole('button',{name:'Modifica compenso'}).click()
   const rule=page.getByRole('dialog',{name:'Nuova percentuale o importo'})
   await rule.getByRole('combobox',{name:'Servizio',exact:true}).selectOption('ITEM-001')
+  await expect(rule.getByLabel('Sedute da includere')).toHaveValue('Include Unpaid')
+  await expect(rule.getByLabel(/Soglia suggerita/)).toHaveValue('')
   await rule.getByLabel('Importo per seduta (€)').fill('40')
   await rule.getByLabel('Motivazione').fill('Tariffa sintetica')
   await rule.getByRole('button',{name:'Salva compenso'}).click()
@@ -3016,7 +3018,7 @@ test('ISSUE-156: card apre pagamenti, registra un parziale e rettifica nella pos
   const panel=page.getByRole('region',{name:'Posizione pagamenti del paziente'})
   for(const name of ['APP-1','APP-2']){
     await panel.getByLabel('Seleziona '+name).check()
-    await panel.getByLabel('Importo '+name).fill('50')
+    await panel.getByLabel('Importo da incassare (€)').last().fill('50')
   }
   await panel.getByLabel('Metodo di pagamento').selectOption('POS')
   await panel.getByLabel('Causale').fill('Incasso sintetico')
