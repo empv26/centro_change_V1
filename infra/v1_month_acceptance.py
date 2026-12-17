@@ -81,7 +81,7 @@ def _prepare(percentage=50, shifts=None):
         patient = frappe.get_doc(dict(doctype='Patient',first_name=f'PAT SYNTH {i}',sex='Female',
                                       uid=f'V1-SYNTH-{i}',invite_user=0)).insert().name
         access.set_assignment(patient,center,hp,1,REASON)
-        dev_profile.setup(bridge.map_patient(patient,center,REASON)['customer'])
+        dev_profile.setup(bridge._seed_patient(patient,center,REASON)['customer'])
         bridge.map_practitioner(hp,center,REASON)
         # Two synthetic practitioners operate at both centers.
         for office in (f['centers'] if i in (0,1) else [center]):

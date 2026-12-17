@@ -16,7 +16,7 @@ def checks(fixture):
     assert frappe.db.get_value('Cost Center',mapped['cost_center'],'company')==mapped['company']
     assert bridge.map_center(center,'Synthetic center retry')['replay']
     result.append('native Cost Center mapping and retry preserve one accounting dimension')
-    customer=bridge.map_patient(patient,center,'Synthetic customer mapping')['customer']
+    customer=bridge._seed_patient(patient,center,'Synthetic customer mapping')['customer']
     supplier=bridge.map_practitioner(prac1,center,'Synthetic supplier mapping')['supplier']
     assert bridge.map_patient(patient,center,'Synthetic customer retry')['replay']
     assert bridge.map_practitioner(prac1,center,'Synthetic supplier retry')['replay']
@@ -40,7 +40,7 @@ def checks(fixture):
         raise AssertionError('Historical source overwritten')
     replacement=frappe.get_doc({'doctype':'Customer','customer_name':'CC SYNTHETIC CORRECTED CUSTOMER','customer_type':'Individual',
         'customer_group':frappe.db.get_single_value('Selling Settings','customer_group'),'territory':frappe.db.get_single_value('Selling Settings','territory')}).insert()
-    bridge.map_patient(patient,center,'Synthetic audited customer correction',replacement.name)
+    bridge._seed_patient(patient,center,'Synthetic audited customer correction',replacement.name)
     corrected=bridge.capture(appointment,'Synthetic corrected master source')['name']
     assert corrected!=captured and frappe.db.get_value('CC Economic Source Link',captured,'customer')==customer
     assert frappe.db.get_value('CC Economic Source Link',corrected,'customer')==replacement.name

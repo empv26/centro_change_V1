@@ -202,7 +202,7 @@ def create_http(scheduling=False,operations=False,finance=False,fixture_tag=None
 		from centrochange_core.scheduling.booking import book
 		frappe.set_user('Administrator')
 		result['finance']={'cost_center':bridge.map_center(result['centers'][0],tag)['cost_center'],
-			'customer':bridge.map_patient(result['patients'][0],result['centers'][0],tag)['customer'],
+			'customer':bridge._seed_patient(result['patients'][0],result['centers'][0],tag)['customer'],
 			'supplier':bridge.map_practitioner(result['practitioners'][0],result['centers'][0],tag)['supplier']}
 		from centrochange_core.finance.collections import agree
 		agree(result['patients'][0],result['centers'][0],'Month End',tag)

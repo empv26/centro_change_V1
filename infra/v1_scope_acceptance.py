@@ -46,7 +46,7 @@ def _shared():
     second = frappe.get_doc(dict(doctype='Patient',first_name='Test cointestatario',
                                uid='V1-SHARED',sex='Female',invite_user=0)).insert().name
     set_assignment(second,center,doc.practitioner,1,reason)
-    bridge.map_patient(second,center,reason,customer)
+    bridge._seed_patient(second,center,reason,customer)
     selected = []
     with patch('centrochange_core.scheduling.booking.datetime',HistoricalClock):
         for i, patient in enumerate((primary,second)):

@@ -126,7 +126,7 @@ def _seed():
     for label, patient in patients.items():
         if label == 'Altro centro':
             continue
-        customer = bridge.map_patient(patient, center, TAG)['customer']
+        customer = bridge._seed_patient(patient, center, TAG)['customer']
         setup(customer)
         if label == 'Theta':
             from zoneinfo import ZoneInfo

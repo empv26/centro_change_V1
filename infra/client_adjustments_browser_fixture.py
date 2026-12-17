@@ -26,7 +26,7 @@ def finance_fixture():
                               'uid':tag,'sex':'Female'}).insert(ignore_permissions=True)
     set_assignment(patient.name,center,practitioner,1,reason)
     customer = frappe.db.get_value('Patient',family[0],'customer')
-    bridge.map_patient(patient.name,center,reason,customer)
+    bridge._seed_patient(patient.name,center,reason,customer)
     bridge.map_center(center,reason)
     bridge.map_practitioner(practitioner,center,reason)
     professional_economics.configure_rule(center,practitioner,None,str(start),'Fixed Amount',25,'EUR',

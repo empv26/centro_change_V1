@@ -589,6 +589,18 @@ def run_live_permissions(*, management_only=False):
             return management()
         for i,(doc,bill) in enumerate(samples):
             owner='ab'[i]
+            alternate = frappe.db.get_value('Sales Invoice',{'cc_center':doc.cc_center,
+                                            'customer':['!=',bill.customer]},'customer')
+            assert alternate
+            mapping = dict(patient=doc.patient,center=doc.cc_center,reason=reason)
+            for key in ('m','s','f'):
+                original = call(key,'finance.bridge.map_patient',mapping,write=True)
+                assert original == dict(customer=bill.customer,replay=True)
+                changed = dict(mapping,customer=alternate)
+                call(key,'finance.bridge.map_patient',changed,False,True)
+                call(key,'finance.bridge._seed_patient',changed,False,True)
+            frappe.db.rollback()
+            assert frappe.db.get_value('Patient',doc.patient,'customer') == bill.customer
             summary=dict(center=doc.cc_center,start=PERIOD[0],end=PERIOD[1],practitioner=doc.practitioner)
             for key in users:
                 report=call(key,'finance.report_dashboard.professional_export',summary,key=='m',kind='csv')

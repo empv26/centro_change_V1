@@ -205,7 +205,7 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         changed = next_customer != before or bool(doc.get('cc_external_payer')) != (mode != 'self')
         if changed:
             with internal_write('cc_finance_mapping_write'):
-                # Marley marks Customer set_only_once. Like bridge.map_patient, change
+                # Marley marks Customer set_only_once. Change
                 # only the guarded mapping after the locked history check above.
                 doc.db_set({'customer': next_customer, 'cc_external_payer': int(mode != 'self'),
                             'cc_fiscal_mapping_confirmed': 1})
