@@ -29,6 +29,8 @@ Questi temi riguardano l’avvio reale. Le impostazioni di prova si possono già
 
 ## Collaudo operativo Owner
 
+Per la revisione `e50c0ef` della PR #16 seguire la [guida alle fatture per mese](CC-V1-AMMINISTRAZIONE-UX.md). Verificare la [versione UAT](../RUNTIME-BASELINE.md) prima di cercare i nuovi comandi. I documenti di gennaio nelle schermate sono dati del test automatico.
+
 Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede aperte prima dell’aggiornamento. I percorsi seguenti permettono di orientarsi senza creare dati. Per l’accettazione finale considerare tutte le interfacce interessate e indicare quelle ancora da esaminare.
 
 | Percorso | Cosa osservare |

@@ -1,0 +1,24 @@
+CC-V1-AMMINISTRAZIONE-UX · Issue #15 · 2026-12-17 · e50c0efb2267ac2c6ef9bdad98908973ceda8b2d
+Ambiente isolato. Nessun aggiornamento della demo con queste prove.
+
+python3 -B -m unittest discover -s tests -q
+286 test, 282 superati e 4 esclusi.
+
+frontend/premium · npm run typecheck · npm run build
+PASS. Vite segnala un bundle principale superiore a 500 kB. Nessuna nuova dipendenza.
+python3 -B infra/verify_full_single_stack.py --source
+PASS full single-stack source parity
+git diff --check
+PASS
+
+Chromium Playwright isolato con immagine da infra/browser/Dockerfile e rete disattivata.
+node_modules/.bin/playwright test --config=playwright.feedback.config.ts --workers=2 -g 'finanz|fattur|Fattur|Amministrazione|fornitori|documenti unificati|incass|compens|registri mensili'
+46 superati e 2 esclusi. Dati sintetici, 127.0.0.1 porta 5183.
+
+Clone · infra/v1_month_acceptance.py prepare_demo · infra/v1_role_acceptance.py invoice_registers
+4 ruoli, 10 dinieghi, 23 fatture, 2 Excel e 1 PDF. Verifica con limite di tre righe.
+Percorso browser aggiuntivo sulle fatture parziali · direzione 1440 px e segreteria 390 px
+Su ogni dimensione 1 Excel emesse con 8 righe, 1 Excel ricevute con 1 riga, PDF emesse con 8 pagine leggibili.
+infra/v1_month_browser.cjs · Chromium su Frappe isolato · 7 identità e Guest
+102 viste, 80 reindirizzamenti, 68 schede, 32 download CSV, 26 richieste Guest rimandate al login.
+Controllo aggiuntivo su tre mesi con transazione annullata · 25 fatture prima, 23 dopo rollback.

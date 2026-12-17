@@ -589,7 +589,7 @@
       "title": "Amministrazione e fatture del mese",
       "outcome": "La segreteria trova le fatture di un mese, distingue chi deve pagare e apre o scarica i documenti dalla stessa schermata.",
       "type": "FEATURE",
-      "status": "ACTIVE",
+      "status": "READY_FOR_REVIEW",
       "issue_ref": "https://github.com/empv26/centro_change_V1/issues/15",
       "authorization_ref": "https://github.com/empv26/centro_change_V1/issues/15",
       "dependencies": [],
@@ -597,35 +597,80 @@
         {
           "id": "AC-1",
           "description": "Fatture emesse per periodo con ricerca, stato, residui e PDF",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
         },
         {
           "id": "AC-2",
           "description": "Fatture ricevute con data documento, stato del pagamento e verifiche separate",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
         },
         {
           "id": "AC-3",
           "description": "Periodo condiviso e file coerenti con i risultati di tutte le sedi autorizzate",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
         },
         {
           "id": "AC-4",
           "description": "Desktop, telefono, permessi, regressioni ed errori",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
         }
       ],
-      "tests": [],
-      "skill_runs": {},
-      "review": {
-        "status": "PENDING"
+      "tests": [
+        {
+          "name": "Python, build, tipi e manifest",
+          "status": "PASS",
+          "evidence": "docs/evidence/amministrazione-ux/prove.txt"
+        },
+        {
+          "name": "Browser sintetico a 1440 e 390 px",
+          "status": "PASS",
+          "evidence": "docs/evidence/amministrazione-ux/prove.txt"
+        },
+        {
+          "name": "Test mensili Frappe, permessi, regressioni e file",
+          "status": "PASS",
+          "evidence": "docs/evidence/amministrazione-ux/prove.txt"
+        },
+        {
+          "name": "Tre mesi e rollback verificato",
+          "status": "PASS",
+          "evidence": "docs/evidence/amministrazione-ux/prove.txt"
+        }
+      ],
+      "skill_runs": {
+        "vertical-slice-engineer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+        },
+        "qa-validation": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+        },
+        "centrochange-premium-ui": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+        },
+        "ux-prototyping": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+        },
+        "premium-ui-reviewer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+        }
       },
-      "result_report": "",
-      "commit_sha": "",
+      "review": {
+        "status": "PASS",
+        "reviewer": "/root/review_auth",
+        "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
+        "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+      },
+      "result_report": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
+      "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
       "risk_flags": [
         "sensitive_permissions"
       ],
@@ -646,8 +691,132 @@
         "RICEVUTE",
         "PERIODO"
       ],
-      "uat_results": [],
-      "uat_report": "",
+      "uat_results": [
+        {
+          "interface_id": "EMESSE",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium desktop e mobile sul clone Frappe sintetico e su Vite 5183 con risposte simulate",
+          "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
+          "screenshot": "docs/evidence/amministrazione-ux/emesse-desktop.png",
+          "mobile_screenshot": "docs/evidence/amministrazione-ux/emesse-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Cercare le fatture di gennaio e aprire il PDF di una fattura parziale.",
+            "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
+            "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
+            "comparison": "docs/evidence/amministrazione-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "RICEVUTE",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium desktop e mobile sul clone Frappe sintetico e su Vite 5183 con risposte simulate",
+          "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
+          "screenshot": "docs/evidence/amministrazione-ux/ricevute-desktop.png",
+          "mobile_screenshot": "docs/evidence/amministrazione-ux/ricevute-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Controllare quanto manca da pagare e individuare un originale senza data.",
+            "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
+            "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
+            "comparison": "docs/evidence/amministrazione-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "PERIODO",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium desktop e mobile sul clone Frappe sintetico e su Vite 5183 con risposte simulate",
+          "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
+          "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
+          "screenshot": "docs/evidence/amministrazione-ux/periodo-desktop.png",
+          "mobile_screenshot": "docs/evidence/amministrazione-ux/periodo-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Passare dalle fatture ricevute alle spese mantenendo le date.",
+            "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d",
+            "evidence": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
+            "comparison": "docs/evidence/amministrazione-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        }
+      ],
+      "uat_report": "docs/qa/CC-V1-AMMINISTRAZIONE-UX.md",
       "owner_ui_acceptance": []
     }
   ]

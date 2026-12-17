@@ -1,10 +1,12 @@
 # Centro Change V1 · punto di ripresa
 
+**[Fatture del mese · Issue #15](qa/CC-V1-AMMINISTRAZIONE-UX.md)** · La [PR #16](https://github.com/empv26/centro_change_V1/pull/16) contiene le modifiche a partire dalla versione UAT. Collaudo su clone e review superati su `e50c0ef`. Consultare i [controlli CI](https://github.com/empv26/centro_change_V1/pull/16/checks) e la ricevuta della [versione installata](RUNTIME-BASELINE.md) prima di riprendere.
+
 **La [demo UAT](https://centro-uat.empv.it/premium) è pronta per il collaudo Owner.** La versione `5cdaca4` integra il [primo riscontro](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513). Ricaricare le schede già aperte. Gli accessi sono invariati. Il gestionale e il [primo incontro](https://centro-uat.empv.it/primo-incontro) usano dati sintetici. [Versione installata e verifiche](RUNTIME-BASELINE.md) · [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) · [Attività successive](ROADMAP.md).
 
 ## Come riprendere
 
-1. Leggere gli ultimi riscontri dell’Owner sulla Issue #1 e confrontarli con la [configurazione della demo](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7790200177) e la [ricevuta di installazione](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7804080543). La versione applicativa di riferimento è `5cdaca4`. Verificare eventuali modifiche successive su GitHub e, se pertinente, l’immagine effettivamente servita. Un aggiornamento dei soli documenti può avere uno SHA diverso.
+1. Leggere gli ultimi riscontri dell’Owner sulla [Issue #15](https://github.com/empv26/centro_change_V1/issues/15) e sulla Issue #1 e confrontarli con la [configurazione della demo](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7790200177) e la [ricevuta di installazione](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7804080543). La versione applicativa di riferimento è `5cdaca4`. Verificare eventuali modifiche successive su GitHub e, se pertinente, l’immagine effettivamente servita. Un aggiornamento dei soli documenti può avere uno SHA diverso.
 2. Partire dalle osservazioni del collaudo. Per ogni anomalia registrare sulla Issue versione, ruolo, sede demo, dispositivo, percorso, risultato atteso e osservato, eventuale ID della [matrice](qa/FUNCTIONAL-COVERAGE-DETAIL.csv). Omettere credenziali, persone e dati reali. Confrontare con le [decisioni vigenti](DECISIONS.md) e riprodurre in isolamento prima della correzione.
 3. Riutilizzare le prove ancora applicabili. Ripetere i percorsi interessati da modifiche o regressioni e i controlli previsti per la nuova revisione. Conservare i dati della demo. Il [mese sintetico](qa/MESE-V1.md) e la [demo integrata su clone](qa/DEMO-INTEGRATA-V1.md) sono scenari di laboratorio distinti dalla VPS.
 4. Per la configurazione leggere prima [dati ricevuti e 11 richieste raggruppate](qa/AVVIO-V1.md), poi controllare il registro riservato e le decisioni HC-0005 più recenti. Chiedere solo le informazioni ancora mancanti. Gli originali restano fuori Git.
@@ -13,6 +15,7 @@
 
 | Passaggio | Risultato e limite |
 |---|---|
+| [CC-V1-AMMINISTRAZIONE-UX](qa/CC-V1-AMMINISTRAZIONE-UX.md) | Factory `READY_FOR_REVIEW` in isolamento. Quattro criteri e due review tecniche superati. Accettazione Owner, pubblicazione UAT e merge separati. |
 | [CC-V1-RIALLINEAMENTO-UX](qa/CC-V1-RIALLINEAMENTO-UX.md) | Installata `5cdaca4` della [PR #13](https://github.com/empv26/centro_change_V1/pull/13). Sei criteri isolati, due review e [sette workflow CI](https://github.com/empv26/centro_change_V1/pull/13/checks) superati. [Documentazione e Factory](https://github.com/empv26/centro_change_V1/pull/14) in review. Restano aperti accettazione Owner e merge. |
 | [CC-V1-PRELIVE](qa/CC-V1-PRELIVE.md) | Factory EMPV v1.1 `VERIFIED`. Sette criteri superati in isolamento, review su `66d824f`. CAP-038 copre [98 POST per i controlli di sessione](evidence/prelive/post.csv) e 23 metodi HTTP con dati applicativi. |
 | [Accettazione Owner](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462) | Approvati il collaudo isolato e Nuovo paziente desktop/mobile. L’accettazione dell’intero prodotto è ancora aperta. |
