@@ -201,7 +201,7 @@
       "title": "Agenda, servizi e amministrazione unica",
       "outcome": "Il personale prenota con un clic e gestisce incassi, fatture, spese e compensi delle sedi autorizzate senza cambiare sede.",
       "type": "FEATURE",
-      "status": "ACTIVE",
+      "status": "READY_FOR_REVIEW",
       "issue_ref": "github:empv26/centro_change_V1#1",
       "authorization_ref": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513",
       "dependencies": [],
@@ -209,51 +209,111 @@
         {
           "id": "AC-1",
           "description": "Agenda senza simboli ripetuti e apertura da spazio libero",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
         },
         {
           "id": "AC-2",
           "description": "Catalogo senza rubrica ripetuta e associazioni modificabili",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
         },
         {
           "id": "AC-3",
           "description": "Amministrazione unica per società e permessi, con spese e compensi",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
         },
         {
           "id": "AC-4",
           "description": "Pagamento e fattura separati o insieme, senza incasso duplicato",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
         },
         {
           "id": "AC-5",
           "description": "PDF di prova coerente con il facsimile e con il totale nativo",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
         },
         {
           "id": "AC-6",
           "description": "Testi comprensibili e controlli desktop, mobile, ruoli e regressioni",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
         }
       ],
-      "tests": [],
-      "skill_runs": {},
-      "review": {
-        "status": "PENDING"
+      "tests": [
+        {
+          "name": "Sorgente, immagine completa e regressioni Python",
+          "status": "PASS",
+          "evidence": "docs/evidence/riallineamento-ux/prove.txt"
+        },
+        {
+          "name": "Browser con risposte simulate, desktop e mobile",
+          "status": "PASS",
+          "evidence": "docs/evidence/riallineamento-ux/prove.txt"
+        },
+        {
+          "name": "Rilettura delle due sedi, compensi e tentativi non autorizzati",
+          "status": "PASS",
+          "evidence": "docs/evidence/riallineamento-ux/prove.txt"
+        },
+        {
+          "name": "Incasso già presente, emissione e rilettura della fattura",
+          "status": "PASS",
+          "evidence": "docs/evidence/riallineamento-ux/prove.txt"
+        },
+        {
+          "name": "Anteprima A4 e stampa su più pagine",
+          "status": "PASS",
+          "evidence": "docs/evidence/riallineamento-ux/prove.txt"
+        }
+      ],
+      "skill_runs": {
+        "vertical-slice-engineer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+        },
+        "qa-validation": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+        },
+        "centrochange-premium-ui": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+        },
+        "security-review": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+        },
+        "ux-prototyping": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+        },
+        "premium-ui-reviewer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+        }
       },
-      "result_report": "",
-      "commit_sha": "",
+      "review": {
+        "status": "PASS",
+        "reviewer": "/root/review_auth",
+        "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+        "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+      },
+      "result_report": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+      "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
       "risk_flags": [
         "sensitive_permissions"
       ],
-      "approvals": {},
+      "approvals": {
+        "sensitive_permissions": {
+          "status": "APPROVED",
+          "reference": "https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513",
+          "scope": "Sviluppo e prove in isolamento sulla visibilità delle sedi già autorizzate. Nessuna variazione dei ruoli o dei permessi assegnati."
+        }
+      },
       "implementer": "/root",
       "ui_impact": "YES",
       "ui_rationale": "Cambia il percorso per prenotare, fatturare e consultare costi e compensi.",
@@ -267,8 +327,255 @@
         "FATTURA",
         "TESTI"
       ],
-      "uat_results": [],
-      "uat_report": "",
+      "uat_results": [
+        {
+          "interface_id": "AGENDA",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium, clone Frappe isolato e prove complementari con risposte simulate",
+          "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+          "screenshot": "docs/evidence/riallineamento-ux/agenda-desktop.png",
+          "mobile_screenshot": "docs/evidence/riallineamento-ux/agenda-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Individuare il professionista e aprire la prenotazione da uno spazio libero.",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+            "comparison": "docs/evidence/riallineamento-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "SERVIZI",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium, clone Frappe isolato e prove complementari con risposte simulate",
+          "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+          "screenshot": "docs/evidence/riallineamento-ux/servizi-desktop.png",
+          "mobile_screenshot": "docs/evidence/riallineamento-ux/servizi-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Controllare le tariffe e accedere alla configurazione del servizio.",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+            "comparison": "docs/evidence/riallineamento-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "AMMINISTRAZIONE",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium, clone Frappe isolato e prove complementari con risposte simulate",
+          "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+          "screenshot": "docs/evidence/riallineamento-ux/amministrazione-desktop.png",
+          "mobile_screenshot": "docs/evidence/riallineamento-ux/amministrazione-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Verificare il totale e aprire i documenti della prima sede partendo dalla seconda.",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+            "comparison": "docs/evidence/riallineamento-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "PAGAMENTI",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium, clone Frappe isolato e prove complementari con risposte simulate",
+          "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+          "screenshot": "docs/evidence/riallineamento-ux/pagamenti-desktop.png",
+          "mobile_screenshot": "docs/evidence/riallineamento-ux/pagamenti-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Fatturare una seduta già saldata e verificare lo storico dopo il salvataggio.",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+            "comparison": "docs/evidence/riallineamento-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "FATTURA",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium, clone Frappe isolato e prove complementari con risposte simulate",
+          "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+          "screenshot": "docs/evidence/riallineamento-ux/fattura-desktop.png",
+          "mobile_screenshot": "docs/evidence/riallineamento-ux/fattura-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Riaprire la seduta fatturata e controllare il PDF scaricato.",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+            "comparison": "docs/evidence/riallineamento-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "TESTI",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium, clone Frappe isolato e prove complementari con risposte simulate",
+          "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+          "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+          "screenshot": "docs/evidence/riallineamento-ux/testi-desktop.png",
+          "mobile_screenshot": "docs/evidence/riallineamento-ux/testi-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Trovare per nome il servizio e controllare quanto resta da pagare al professionista.",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_ux",
+            "commit_sha": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5",
+            "evidence": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
+            "comparison": "docs/evidence/riallineamento-ux/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        }
+      ],
+      "uat_report": "docs/qa/CC-V1-RIALLINEAMENTO-UX.md",
       "owner_ui_acceptance": []
     }
   ]

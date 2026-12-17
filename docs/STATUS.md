@@ -1,6 +1,6 @@
 # Centro Change V1 · punto di ripresa
 
-**In corso · [CC-V1-RIALLINEAMENTO-UX](qa/CC-V1-RIALLINEAMENTO-UX.md)** dopo il [primo riscontro](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513). Prima di ripetere il collaudo sulla [UAT](https://centro-uat.empv.it/premium), controllare la versione installata. La candidata introduce la voce Amministrazione. Il gestionale e il [primo incontro](https://centro-uat.empv.it/primo-incontro) usano dati sintetici. Gli accessi demo sono rimasti invariati. [Versione installata e verifiche](RUNTIME-BASELINE.md) · [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) · [Attività successive](ROADMAP.md).
+**Collaudo isolato completato · [CC-V1-RIALLINEAMENTO-UX](qa/CC-V1-RIALLINEAMENTO-UX.md)** dopo il [primo riscontro](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7801882513). Prima di ripetere il collaudo sulla [UAT](https://centro-uat.empv.it/premium), controllare la versione installata. La candidata introduce la voce Amministrazione. Il gestionale e il [primo incontro](https://centro-uat.empv.it/primo-incontro) usano dati sintetici. Gli accessi demo sono rimasti invariati. [Versione installata e verifiche](RUNTIME-BASELINE.md) · [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) · [Attività successive](ROADMAP.md).
 
 ## Come riprendere
 
@@ -13,6 +13,7 @@
 
 | Passaggio | Risultato e limite |
 |---|---|
+| [CC-V1-RIALLINEAMENTO-UX](qa/CC-V1-RIALLINEAMENTO-UX.md) | Candidata applicativa `5cdaca4` della [PR #13](https://github.com/empv26/centro_change_V1/pull/13). Sei criteri e due review superati sul clone. Verificare [CI](https://github.com/empv26/centro_change_V1/pull/13/checks), autorizzazione della sola demo e versione installata prima del nuovo collaudo. |
 | [CC-V1-PRELIVE](qa/CC-V1-PRELIVE.md) | Factory EMPV v1.1 `VERIFIED`. Sette criteri superati in isolamento, review su `66d824f`. CAP-038 copre [98 POST per i controlli di sessione](evidence/prelive/post.csv) e 23 metodi HTTP con dati applicativi. |
 | [Accettazione Owner](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462) | Approvati il collaudo isolato e Nuovo paziente desktop/mobile. L’accettazione dell’intero prodotto è ancora aperta. |
 | [Merge della PR #11](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789008083) | [Sette workflow superati](https://github.com/empv26/centro_change_V1/pull/11/checks) su `b037052`, stesso albero del merge `28fd5f9`. Le PR #6–10 sono già comprese. La [PR #5](https://github.com/empv26/centro_change_V1/pull/5) descrive l’installazione precedente. Evitare di reintegrare quelle revisioni. |

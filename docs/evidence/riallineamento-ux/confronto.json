@@ -1,0 +1,44 @@
+[
+  {
+    "interface_id": "AGENDA",
+    "before": "docs/evidence/collaudo-owner-222/07-agenda-giornaliera.png",
+    "mobile_system": "docs/evidence/prelive/reference-mobile.png",
+    "observation": "Le intestazioni si leggono su due righe. Le celle libere ricevono clic e tastiera senza simboli ripetuti.",
+    "source_capture": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5"
+  },
+  {
+    "interface_id": "SERVIZI",
+    "before": "docs/evidence/collaudo-owner-222/04-attivazione-rubrica.png",
+    "mobile_system": "docs/evidence/prelive/reference-mobile.png",
+    "observation": "Il catalogo usa tutta la larghezza. Prezzi e durate restano visibili a 390 px. Associazioni nella modifica.",
+    "source_capture": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5"
+  },
+  {
+    "interface_id": "AMMINISTRAZIONE",
+    "before": "docs/evidence/collaudo-owner-222/05-fatture-ricevute.png",
+    "mobile_system": "docs/evidence/prelive/reference-mobile.png",
+    "observation": "Il selettore operativo lascia spazio al riepilogo di tutte le sedi autorizzate della società.",
+    "source_capture": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5"
+  },
+  {
+    "interface_id": "PAGAMENTI",
+    "before": "docs/evidence/collaudo-owner-222/01-spazi-pagamenti.png",
+    "mobile_system": "docs/evidence/prelive/reference-mobile.png",
+    "observation": "Azione sotto la seduta e conferma con data e causale. Il metodo di pagamento rimane nascosto per la sola fattura.",
+    "source_capture": "d3086d1ceeb8f1f73f680991fa3e137613f9d704"
+  },
+  {
+    "interface_id": "FATTURA",
+    "before": "docs/evidence/collaudo-owner-222/11-modale-fattura.png",
+    "mobile_system": "docs/evidence/prelive/reference-mobile.png",
+    "observation": "Il documento presenta tre colonne. Totale e residuo sono distinti e manca il segnaposto tecnico sulle imposte a zero.",
+    "source_capture": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5"
+  },
+  {
+    "interface_id": "TESTI",
+    "before": "docs/evidence/collaudo-owner-222/12-azioni-report.png",
+    "mobile_system": "docs/evidence/prelive/reference-mobile.png",
+    "observation": "Nomi e importi leggibili nel prospetto. Rimane possibile scorrere localmente le tabelle ampie.",
+    "source_capture": "5cdaca412df2c9faba7bd30d198ee2e039e85cd5"
+  }
+]
