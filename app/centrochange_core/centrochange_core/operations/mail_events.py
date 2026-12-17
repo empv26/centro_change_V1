@@ -15,7 +15,7 @@ from centrochange_core.security.lifecycle import lock
 
 HOURS_KEY = 'cc_simulated_reminder_hours'
 HOURS = ('0', '24', '48', '72')
-DEFAULT_HOURS = '0'
+DEFAULT_HOURS = '24'
 EVENTS = {
     'change': 'Quando viene spostato un appuntamento.',
     'cancel': 'Quando viene cancellato un appuntamento.',
@@ -49,7 +49,7 @@ def describe(kind):
     last = frappe.db.get_value('CC Audit Event', {'event_type':_event(kind)},
                                'event_time', order_by='event_time desc')
     return dict(trigger=EVENTS[kind], last_simulation=str(last) if last else '',
-                reminder_hours=hours() if kind == 'reminder' and enabled() else None)
+                reminder_hours=hours() if kind == 'reminder' else None)
 
 
 @frappe.whitelist(methods=['POST'])

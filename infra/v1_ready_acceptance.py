@@ -64,17 +64,22 @@ def mail_workday(fixture):
     try:
         frappe.in_test = True
         frappe.set_user(users['m'])
+        with patch.dict(frappe.conf, mute_emails=0):
+            assert all(not row['can_simulate'] and not row.get('trigger') for row in mail_templates.catalog())
+            reject(lambda: mail_templates.simulate('reminder', ''))
         assert not mail_templates.simulate('reminder', '')['replay']
         assert mail_templates.simulate('reminder', '')['replay']
         assert len(mail_templates.history('reminder')) == 1
         current = mail_events.hours()
+        assert mail_events.DEFAULT_HOURS == '24'
         assert mail_events.configure_reminder('72', current) == '72'
         assert mail_events.configure_reminder('72', current) == '72'
         reject(lambda: mail_events.configure_reminder('24','48'))
         reject(lambda: mail_events.configure_reminder('12','72'))
+        assert mail_events.configure_reminder('24','72') == '24'
         for key in ('s','a','t','guest'):
             frappe.set_user(users[key])
-            reject(lambda: mail_events.configure_reminder('0','72'))
+            reject(lambda: mail_events.configure_reminder('0','24'))
             if key != 's':
                 reject(lambda: mail_events.invoice(center,invoice.name))
         frappe.set_user(users['s'])
@@ -94,15 +99,15 @@ def mail_workday(fixture):
             assert booking.reschedule(*args)['replay']
         visit = frappe.get_doc('Patient Appointment',slot)
         start = lifecycle.start_utc(visit)
-        assert not mail_events.reminders(start-timedelta(hours=72,seconds=1))
+        assert not mail_events.reminders(start-timedelta(hours=24,seconds=1))
         assert not mail_events.reminders(start)
-        frappe.flags.cc_test_clock = start-timedelta(hours=72)
+        frappe.flags.cc_test_clock = start-timedelta(hours=24)
         automation.catch_up()
         automation.catch_up()
         frappe.set_user(users['s'])
         assert not lifecycle.cancel(slot,why)['replay']
         assert lifecycle.cancel(slot,why)['replay']
-        assert not mail_events.reminders(start-timedelta(hours=48))
+        assert not mail_events.reminders(start-timedelta(hours=12))
         frappe.set_user(users['m'])
         args = (center, 'Prova', 'Accesso', 'ready-login@example.invalid', 'ready-account', why)
         account = profiles.practitioner_create(*args)
@@ -244,3 +249,63 @@ def finance_day(fixture):
         frappe.db.rollback()
     fixture()
     return dict(advance=15, balance=29, cumulative=88, credit=-88, corrected=44, rollback=True)
+
+
+@synthetic_test
+def payer_after_free(fixture):
+    """Use only the disposable monthly fixture. Roll back even the negative controls."""
+    from centrochange_core.operations import profiles
+    samples, users = fixture()
+    free = frappe.db.get_value('Patient Appointment', {'cc_price_snapshot':0},
+                               ['name','patient','cc_center','appointment_type'], as_dict=True)
+    other, bill = next(pair for pair in samples if pair[0].cc_center != free.cc_center)
+    patient = free.patient
+    original = frappe.db.get_value('Patient', patient, ['customer','modified'], as_dict=True)
+    audit = {'event_type':'PATIENT_FISCAL_PAYER_CHANGED','reference_name':patient}
+    before = frappe.db.count('CC Audit Event', audit)
+    args = dict(center=free.cc_center, name=patient, payer_mode='new', payer_first_name='Prova',
+                payer_last_name='Intestatario', payer_tax_id='SYNTHETIC-DEMO-018',
+                expected_version=str(original.modified), request_key='payer-ready-18',
+                reason='Richiesta dopo il colloquio gratuito')
+    save = profiles.patient_fiscal_payer_save
+
+    def reject(error, **changes):
+        try:
+            save(**{**args, **changes})
+        except error:
+            return
+        raise AssertionError('Expected rejection before changing payer')
+
+    try:
+        frappe.set_user(users['s'])
+        reject(frappe.PermissionError)
+        frappe.set_user(users['m'])
+        reject(frappe.ValidationError, reason='')
+        reject(frappe.ValidationError, expected_version='stale')
+        # Simulate each disqualifier independently without touching the actual fixture.
+        for dt, name, field, value in (
+            ('Patient Appointment',free.name,'cc_price_snapshot',39),
+            ('Patient Appointment',free.name,'appointment_type',other.appointment_type),
+            ('Patient Appointment',other.name,'patient',patient),
+            ('Sales Invoice',bill.name,'patient',patient),
+            ('CC Settlement',frappe.db.get_value('CC Settlement',{'appointment':free.name}),'paid',1),
+        ):
+            assert name
+            frappe.db.savepoint('payer_control')
+            frappe.db.set_value(dt, name, field, value, update_modified=False)
+            assert profiles._payer_history_locked(patient)
+            reject(frappe.ValidationError)
+            frappe.db.rollback(save_point='payer_control')
+        assert not save(**args)['replay'] and save(**args)['replay']
+        reject(frappe.ValidationError, reason='Motivo diverso')
+        new = frappe.db.get_value('Patient',patient,['customer','cc_external_payer'],as_dict=True)
+        assert new.customer and new.customer != original.customer and new.cc_external_payer
+        assert frappe.db.count('CC Audit Event', audit) == before + 1
+        assert frappe.db.count('CC Audit Event',{**audit,'actor':users['m'],'reason':args['reason']}) == 1
+        assert frappe.db.get_value('Sales Invoice',bill.name,'customer') == bill.customer
+    finally:
+        frappe.db.rollback()
+        frappe.set_user('Administrator')
+    assert frappe.db.get_value('Patient',patient,'customer') == original.customer
+    assert frappe.db.count('CC Audit Event', audit) == before
+    return dict(after_first_free=True, denials=9, audit=1, replay=True, rollback=True)

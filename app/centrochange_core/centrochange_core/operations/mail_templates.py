@@ -61,10 +61,10 @@ def confirmation(mode, day, time, director):
 @frappe.whitelist(methods=['GET'])
 def catalog():
     require_manager()
-    simulate_allowed = (frappe.conf.get('cc_synthetic_dev') == 1
-        and not frappe.conf.get('cc_email_booking_confirmation_enabled') and not frappe.db.count('Email Account'))
-    from centrochange_core.operations.mail_events import describe
-    return [dict(_read(kind), can_simulate=simulate_allowed, **describe(kind)) for kind in MODELS]
+    from centrochange_core.operations.mail_events import describe, enabled
+    simulate_allowed = enabled()
+    return [dict(_read(kind), can_simulate=simulate_allowed, **(describe(kind) if simulate_allowed else {}))
+            for kind in MODELS]
 
 
 @frappe.whitelist(methods=['POST'])
@@ -128,7 +128,8 @@ def simulate(kind, version):
 
     require_manager()
     require_synthetic()
-    if frappe.conf.get('cc_email_booking_confirmation_enabled') or frappe.db.count('Email Account'):
+    from centrochange_core.operations.mail_events import enabled
+    if not enabled():
         frappe.throw('Simulazione disponibile solo senza account e canali di invio.', frappe.PermissionError)
     lock()
     model = _read(kind, True)

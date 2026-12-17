@@ -119,13 +119,14 @@ function InvoiceFiles({center,name,manager,currency}: {center:string;name:string
     finally { setRunning(false) }
   }
   const [mail,setMail]=useState('')
+  const [mailRunning,setMailRunning]=useState(false)
   async function simulateMail(){
-    setRunning(true);setIssue('');setMail('')
+    setMailRunning(true);setIssue('');setMail('')
     try{
       const data=await ops<{replay:boolean}>('mail_events.invoice',{center,name},true)
       setMail(data.replay?'Email già simulata per questa fattura. Nessun invio.':'Email simulata senza allegati. Nessun invio.')
     }catch(cause){setIssue(failure(cause))}
-    finally{setRunning(false)}
+    finally{setMailRunning(false)}
   }
   const [history,setHistory]=useState<{sessions:string[];payments:Row[];can_simulate_mail?:boolean}|null>(null)
   const [historyError,setHistoryError]=useState('')
@@ -149,8 +150,8 @@ function InvoiceFiles({center,name,manager,currency}: {center:string;name:string
   return <><div className="button-group">
     <a className="button secondary" href={pdf} target="_blank" rel="noreferrer">PDF e stampa</a>
     {files.map(file=><a className="button secondary" download key={file.file_url} href={file.file_url}>Scarica XML · {file.file_name}</a>)}
-    {history?.can_simulate_mail&&<Button variant="secondary" disabled={running||!!mail} onClick={simulateMail}>Simula email sulla fattura</Button>}
-    {manager&&<Button variant="secondary" disabled={running} onClick={check}>{running?'Verifica in corso…':'Verifica dati fiscali'}</Button>}
+    {history?.can_simulate_mail&&<Button variant="secondary" disabled={running||mailRunning||!!mail} onClick={simulateMail}>{mailRunning?'Simulazione in corso…':'Simula email sulla fattura'}</Button>}
+    {manager&&<Button variant="secondary" disabled={running||mailRunning} onClick={check}>{running?'Verifica in corso…':'Verifica dati fiscali'}</Button>}
   </div><FormError error={error}/><FormError error={issue}/>
     {mail&&<p role="status">{mail}</p>}
     <FormError error={historyError}/>

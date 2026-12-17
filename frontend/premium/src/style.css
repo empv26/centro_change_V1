@@ -590,3 +590,8 @@
   .service-catalog :is(th,td):last-child { width: 84px; text-align: right; }
   .service-catalog :is(th,td):first-child { padding-left: 14px; }
 }
+
+.payer-options{margin:0 0 12px;padding:0;min-width:0;border:0}
+.payer-options legend{padding:0 0 4px;font-weight:600}
+.payer-options label{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.payer-options input[type=radio]{flex:none;width:17px;height:17px;margin:0;accent-color:var(--blue-dark)}

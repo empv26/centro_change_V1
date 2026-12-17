@@ -155,7 +155,7 @@ assert result['status']=='PASS' and result['cleanup']=='rollback'
             print(script,fn,check(backend,'v1_'+script+'_acceptance.py',fn+'()'),flush=True)
         print('regressions',check(backend,'v1_role_acceptance.py','run_regressions()'),flush=True)
         ready = (HERE/'v1_role_acceptance.py').read_text() + '\n' + (HERE/'v1_ready_acceptance.py').read_text()
-        for scenario in ('mail_workday','finance_day'):
+        for scenario in ('mail_workday','finance_day','payer_after_free'):
             print(scenario, execute(backend, ready + f'\nprint({scenario}(_fixture))').decode().strip().splitlines()[-1], flush=True)
         web(prefix,clone.CLONE_IMAGE)
         print('parallel logins', execute(backend, ready + '\nprint(parallel_logins(disposable_login_fixture))').decode().strip().splitlines()[-1], flush=True)

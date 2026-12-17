@@ -276,7 +276,18 @@ test('Fiscal payer flow: manager sees linked payer name on Patient detail', asyn
   await page.getByRole('button',{name:'Modifica intestatario fiscale'}).click()
   const modal=page.getByRole('dialog',{name:'Intestatario fiscale'})
   await expect(modal.getByRole('radio',{name:"Un'altra persona già registrata"})).toBeChecked()
+  await expect(modal).toContainText('dopo il solo primo colloquio gratuito')
   await expect(modal.getByRole('button',{name:'Salva intestatario'})).toBeDisabled()
+  await modal.getByRole('radio',{name:'Il paziente stesso'}).check()
+  await modal.getByLabel('Motivo della modifica').fill('Richiesta dopo il colloquio')
+  await page.route('**/api/method/centrochange_core.operations.profiles.patient_fiscal_payer_save', route => {
+    const data=route.request().postDataJSON()
+    expect(data.payer_mode).toBe('self')
+    expect(data.reason).toBe('Richiesta dopo il colloquio')
+    return route.fulfill({json:{message:{replay:false}}})
+  })
+  await modal.getByRole('button',{name:'Salva intestatario'}).click()
+  await expect(modal).toBeHidden()
 })
 
 test('Presentation intake: readable patient identity and automatic internal UID', async ({page}) => {

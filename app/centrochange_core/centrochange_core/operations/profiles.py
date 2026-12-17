@@ -121,6 +121,26 @@ def fiscal_payers(center, search=''):
     return result
 
 
+def _payer_history_locked(patient):
+    """The payer is shared across centers. Only one verified free intake is exempt."""
+    if any(frappe.db.get_value(dt, {'patient':patient}, 'name', for_update=True)
+           for dt in ('CC Economic Source Link', 'Sales Invoice', 'CC Operational Receipt', 'CC Patient Package')):
+        return True
+    visits = frappe.db.get_values('Patient Appointment', {'patient':patient},
+        ['name','appointment_type','cc_price_snapshot','cc_service_item','cc_package','cc_paid','paid_amount'],
+        as_dict=True, for_update=True, limit=2)
+    if not visits:
+        return False
+    visit = visits[0]
+    if (len(visits) != 1 or visit.cc_price_snapshot != 0 or not visit.cc_service_item
+            or visit.cc_package or visit.cc_paid or visit.paid_amount or not visit.appointment_type):
+        return True
+    if not frappe.db.get_value('Appointment Type', visit.appointment_type, 'cc_first_meeting', for_update=True):
+        return True
+    # Closing a free intake creates an unpaid settlement. Any earlier payment still counts.
+    return bool(frappe.db.get_value('CC Settlement', {'appointment':visit.name,'paid':1}, 'name', for_update=True))
+
+
 @frappe.whitelist(methods=['POST'])
 @retry_deadlock_once
 def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_key,reason,
@@ -173,11 +193,8 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         _patient(center,doc)
         if not expected_version or str(doc.modified)!=str(expected_version):
             frappe.throw('La scheda è stata modificata: ricaricala.')
-        # The relationship can affect all centers; refuse changes once a session
-        # or economic source exists anywhere, not merely in the selected center.
-        if any(frappe.db.get_value(dt, {'patient':doc.name}, 'name', for_update=True)
-               for dt in ('Patient Appointment', 'CC Economic Source Link', 'Sales Invoice')):
-            frappe.throw('Intestatario non modificabile con appuntamenti o documenti esistenti. Richiedi una rettifica amministrativa.')
+        if _payer_history_locked(doc.name):
+            frappe.throw('Puoi cambiare intestatario solo prima delle sedute a pagamento e senza documenti economici. È ammesso solo il primo colloquio gratuito.')
         before=doc.get('customer')
         if mode=='existing':
             next_customer=_fiscal_existing_in_center(center,selected)
@@ -189,7 +206,7 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         if changed:
             with internal_write('cc_finance_mapping_write'):
                 # Marley marks Customer set_only_once. Like bridge.map_patient, change
-                # only the guarded mapping after the locked no-history check above.
+                # only the guarded mapping after the locked history check above.
                 doc.db_set({'customer': next_customer, 'cc_external_payer': int(mode != 'self'),
                             'cc_fiscal_mapping_confirmed': 1})
                 doc.reload()

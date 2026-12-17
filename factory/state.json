@@ -874,17 +874,18 @@
         "sensitive_permissions": {
           "status": "APPROVED",
           "reference": "https://github.com/empv26/centro_change_V1/issues/18",
-          "scope": "Accessi simultanei e comunicazioni in simulazione nel collaudo isolato, nessuna variazione ai ruoli o ai permessi assegnati."
+          "scope": "Accessi simultanei, comunicazioni simulate e intestatario dopo il solo colloquio gratuito nel collaudo isolato. Ruoli e permessi assegnati invariati."
         }
       },
       "implementer": "/root",
       "ui_impact": "YES",
-      "ui_rationale": "Impostare il promemoria e provare un messaggio dalla fattura già aperta.",
+      "ui_rationale": "Impostare il promemoria, provare un messaggio dalla fattura e spiegare il cambio di intestatario.",
       "ui_identity_change": "NO",
       "ui_design_contract": "docs/ui/READY.json",
       "ui_interfaces": [
         "PROMEMORIA",
-        "EMAIL_FATTURA"
+        "EMAIL_FATTURA",
+        "INTESTATARIO"
       ],
       "uat_results": [],
       "uat_report": "",
