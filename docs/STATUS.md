@@ -4,7 +4,7 @@
 
 ## Come riprendere
 
-1. Leggere gli ultimi riscontri dell’Owner sulla Issue #1 e confrontarli con la [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789215507). La versione applicativa di riferimento è `28fd5f9`. Verificare eventuali modifiche successive su GitHub e, se pertinente, l’immagine effettivamente servita. Un aggiornamento dei soli documenti può avere uno SHA diverso.
+1. Leggere gli ultimi riscontri dell’Owner sulla Issue #1 e confrontarli con la [configurazione della demo](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7790200177) e la [ricevuta di installazione](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789215507). La versione applicativa di riferimento è `28fd5f9`. Verificare eventuali modifiche successive su GitHub e, se pertinente, l’immagine effettivamente servita. Un aggiornamento dei soli documenti può avere uno SHA diverso.
 2. Partire dalle osservazioni del collaudo. Per ogni anomalia registrare sulla Issue versione, ruolo, sede demo, dispositivo, percorso, risultato atteso e osservato, eventuale ID della [matrice](qa/FUNCTIONAL-COVERAGE-DETAIL.csv). Omettere credenziali, persone e dati reali. Confrontare con le [decisioni vigenti](DECISIONS.md) e riprodurre in isolamento prima della correzione.
 3. Riutilizzare le prove ancora applicabili. Ripetere i percorsi interessati da modifiche o regressioni e i controlli previsti per la nuova revisione. Conservare i dati della demo. Il [mese sintetico](qa/MESE-V1.md) e la [demo integrata su clone](qa/DEMO-INTEGRATA-V1.md) sono scenari di laboratorio distinti dalla VPS.
 4. Per la configurazione leggere prima [dati ricevuti e 11 richieste raggruppate](qa/AVVIO-V1.md), poi controllare il registro riservato e le decisioni HC-0005 più recenti. Chiedere solo le informazioni ancora mancanti. Gli originali restano fuori Git.
@@ -18,9 +18,15 @@
 | [Merge della PR #11](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789008083) | [Sette workflow superati](https://github.com/empv26/centro_change_V1/pull/11/checks) su `b037052`, stesso albero del merge `28fd5f9`. Le PR #6–10 sono già comprese. La [PR #5](https://github.com/empv26/centro_change_V1/pull/5) descrive l’installazione precedente. Evitare di reintegrare quelle revisioni. |
 | [Aggiornamento UAT](RUNTIME-BASELINE.md) | Completato il 17 dicembre 2026 alle 00:27 italiane. Prove mirate su sessioni, permessi, prenotazione, modelli e compensi. Produzione, dati reali, validazione fiscale e attivazioni esterne restano separati. |
 
+## Cosa provare adesso
+
+Seguire la [traccia Owner](qa/AVVIO-V1.md#collaudo-operativo-owner). Nella prima sede è già pubblicato un prospetto di dicembre per il profilo demo Ada. Il pagamento al professionista è parziale e il paziente deve ancora saldare la seduta. Evitare di ricreare il caso.
+
+Le [14 configurazioni di avvio](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7790231750) hanno un esito specifico nella colonna `Esito_demo` del CSV. **11 configurate o esemplificate sulla UAT, una rettifica provata solo sul clone e due verifiche di backup e ripristino sullo stesso host.** La copia fuori host è rinviata a prima della produzione. Nessuna di queste 14 voci impedisce il collaudo operativo.
+
 ## Lettura del registro
 
-La [matrice CSV](qa/FUNCTIONAL-COVERAGE-DETAIL.csv) conserva 110 ID. In `Stato_operativo` risultano **60 completati, 14 da configurare, 16 da confermare, 4 integrazioni esterne, 16 fuori perimetro e 0 da completare**. Un esito tecnico positivo vale per il solo perimetro provato. Importazione e riconciliazione bancaria sono escluse. Restano disponibili bonifico e conti di pagamento.
+La [matrice CSV](qa/FUNCTIONAL-COVERAGE-DETAIL.csv) conserva 110 ID. In `Stato_operativo` risultano **60 completati, 14 da configurare per l’avvio reale, 16 da confermare, 4 integrazioni esterne, 16 fuori perimetro e 0 da completare**. Un esito tecnico positivo vale per il solo perimetro provato. Importazione e riconciliazione bancaria sono escluse. Restano disponibili bonifico e conti di pagamento.
 
 - Per il riscontro V1 leggere `Evidenza_V1`. Per le attività aperte leggere informazione richiesta, responsabile, conseguenza e attività necessaria. Prima di coinvolgere il cliente verificare anche `Dati_disponibili`, `Applicazione_verificata` e `Fonte_configurazione` dove compilati. Un campo vuoto da solo non prova che manchi il dato.
 - `Stato`, `Owner`, `Stato_consolidamento`, prove e lacune precedenti descrivono le revisioni indicate. Le Issue importate appartengono al [repository sorgente](https://github.com/2008hitch-afk/centrochange_core). `MVP-MAP` rinvia alla [mappa delle capability](https://github.com/2008hitch-afk/centrochange_core/blob/05020e1ee5c23c58f2906afa490ff50be109eb93/docs/MVP-IMPLEMENTATION-CAPABILITY-MAP-v0.1.yaml).

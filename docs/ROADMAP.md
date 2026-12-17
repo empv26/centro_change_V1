@@ -12,7 +12,7 @@ La [checklist di avvio](qa/AVVIO-V1.md#informazioni-ancora-necessarie) raccoglie
 
 | Area | Risultato atteso |
 |---|---|
-| Sedi e agenda | Completare i turni incompleti, le eccezioni e le abilitazioni per sede. Applicare listini e durate confermati. Per ciascun direttore verificare il calendario condiviso fra sede principale e online, le pause, le assenze e il blocco degli slot occupati. |
+| Sedi e agenda | In prova i turni provvisori seguono l’apertura. Prima dell’avvio reale rivedere le eccezioni, i turni effettivi e le abilitazioni per sede. Confermare il trattamento fiscale dei servizi e l’emittente della privata. Per ciascun direttore verificare il calendario condiviso fra sede principale e online, le pause, le assenze e il blocco degli slot occupati. |
 | Accessi e pazienti | Convalidare i profili effettivi per ruolo e sede. Confermare i vincoli dell’intestatario dopo il colloquio gratuito. In presenza di appuntamenti resta il blocco vigente. |
 | Contabilità | Convalidare con il commercialista profilo italiano, modello di fattura, trattamento dei servizi, pagamenti, rettifiche, regole dei compensi, costi comuni e importi senza associazione. [Prerequisiti locali](qa/CONTABILITA-LOCALE.md) · [Modello di fattura](https://github.com/2008hitch-afk/centrochange_core/issues/214). |
 | Comunicazioni e privacy | Convalidare testi, promemoria, eventuali solleciti, informativa e regola delle 48 ore. Conservare gli invii disattivati fino al mandato specifico. Per un messaggio già accodato riutilizzare la riga nativa. Se manca, verificare manualmente prima di riprovare. [Controlli e simulazioni](qa/COMUNICAZIONI-FISCO-V1.md). |
@@ -20,7 +20,7 @@ La [checklist di avvio](qa/AVVIO-V1.md#informazioni-ancora-necessarie) raccoglie
 ## 3. Migrazione e consegna
 
 - Concordare fonti, tracciati, identificativi, storico e saldi da trasferire. Adattare la [prova sintetica](../infra/prelive_rehearsal.py) ai tracciati autorizzati. Verificare duplicati, scarti, quadrature e ritorno prima di qualsiasi importazione reale.
-- Verificare la copia cifrata fuori host, i tempi di recupero, la perdita tollerabile, la custodia delle chiavi e le responsabilità operative. Completare le prove pertinenti di carico, sicurezza, accessibilità e regressione sulla versione destinata al rilascio.
+- Prima della produzione, come [concordato con l’Owner](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7790231750), verificare la copia cifrata fuori host, i tempi di recupero, la perdita tollerabile, la custodia delle chiavi e le responsabilità operative. Completare le prove pertinenti di carico, sicurezza, accessibilità e regressione sulla versione destinata al rilascio.
 - Raccogliere separatamente accettazione finale, validazione fiscale e autorizzazione al rilascio. Concordare formazione, assistenza, monitoraggio, finestra e responsabile del ritorno. Il referente del sito ha confermato la fattibilità del cambio di collegamento. Il passaggio effettivo resta da coordinare. [Checklist di migrazione e Go-Live](qa/AVVIO-V1.md#migrazione-e-go-live).
 
 ## Perimetro e dipendenze

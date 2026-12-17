@@ -1,6 +1,6 @@
 # Configurazione e passaggio operativo
 
-La [demo integrata](DEMO-INTEGRATA-V1.md) documenta i parametri già provati sulle due sedi. Usare la [matrice dei requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) per le singole attività. Usare il registro riservato per valori, persone e documenti. Le condizioni dei collaboratori, le aperture e il calendario unico dei direttori già raccolti nella [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756) vanno riutilizzati. I numeri del [mese di prova](MESE-V1.md) hanno il solo scopo di verificare le quadrature.
+La [demo UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7790200177) contiene il caso amministrativo della prima sede. La [demo integrata](DEMO-INTEGRATA-V1.md) documenta le prove su clone. Usare la [matrice dei requisiti](FUNCTIONAL-COVERAGE-DETAIL.csv) per le singole attività. Usare il registro riservato per valori, persone e documenti. Le condizioni dei collaboratori, le aperture e il calendario unico dei direttori già raccolti nella [ricevuta UAT](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7770766756) vanno riutilizzati. I numeri del [mese di prova](MESE-V1.md) hanno il solo scopo di verificare le quadrature.
 
 ## Cosa riutilizzare
 
@@ -11,12 +11,12 @@ La [demo integrata](DEMO-INTEGRATA-V1.md) documenta i parametri già provati sul
 
 ## Informazioni ancora necessarie
 
-Ogni riga raggruppa una sola richiesta per tema, anche quando interessa più requisiti. Raccogliere le risposte nel registro riservato. Non inserire recapiti, codici identificativi, credenziali o dati individuali in Git.
+Questi temi riguardano l’avvio reale. Le impostazioni di prova si possono già usare e modificare. Raccogliere le risposte nel registro riservato. Non inserire recapiti, codici identificativi, credenziali o dati individuali in Git.
 
 | Referente | Decisione o informazione residua | Conseguenza fino alla risposta |
 |---|---|---|
-| Direzione | Completare solo le fasce parziali o flessibili, le variazioni di gennaio, le eccezioni e il perimetro dello sportello aggiuntivo. Verificare le abilitazioni interne per sede | Sette turni hanno intervalli precisi. Per sedici restano dettagli da definire. Gli orari di apertura non sostituiscono i turni |
-| Direzione e commercialista | Confermare durata e trattamento della seconda tariffa, durata, emittente e condizioni della prestazione privata, decorrenze ed eventuali accordi individuali | La durata iniziale di 45 minuti della seconda tariffa resta di prova. La privata non si attiva dal solo consenso |
+| Direzione | Rivedere i turni effettivi prima dell’avvio, le variazioni di gennaio, le eccezioni, lo sportello aggiuntivo e le abilitazioni per sede | Sette turni conservati. I 16 provvisori seguono l’apertura, lunedì–sabato 08:00–21:00. Sono modificabili in Disponibilità |
+| Direzione e commercialista | Validare trattamento fiscale, emittente definitivo della privata, decorrenze ed eventuali accordi individuali | Agevolata e privata durano 45 minuti. La privata è interna per i due direttori con la società come emittente provvisorio |
 | Direzione e commercialista | Stabilire se ammettere il cambio di intestatario dopo il solo colloquio gratuito e con quali vincoli | Il blocco dopo la prima prenotazione resta attivo. Documenti e saldi storici non sono riassegnati |
 | Direzione e commercialista | Validare base delle percentuali, trattamento di contributi e bollo, condizioni dei direttori e decorrenze | Il calcolo di prova usa il prezzo intero. Il margine non è determinabile se mancano regole |
 | Amministrazione e commercialista | Validare dati societari e coordinate già ricevuti, modello, numerazione, classificazioni, profilo fiscale e casi di rettifica | Emissione e adempimenti reali esclusi |
@@ -25,7 +25,7 @@ Ogni riga raggruppa una sola richiesta per tema, anche quando interessa più req
 | Direzione | Specificare le modifiche richieste ai testi, mittente, indirizzo di risposta, recapito e anticipo del promemoria. Decidere se inviare solleciti facoltativi, quando e a chi | Testi provvisori e invii spenti. Resta autonomo il promemoria interno di chiusura |
 | Direzione e referente privacy | Risolvere la formulazione discordante sulle 48 ore. Convalidare informativa pubblica, conservazione, opposizione TS e polizze per eventuali consensi precompilati | Resta la regola gestionale vigente. Nessuna raccolta reale o firma digitale nel collaudo |
 | Responsabile della migrazione | Definire fonti autorizzate, identificativi stabili e profondità dello storico. Pianificare export protetti per pazienti, assegnazioni, appuntamenti, pacchetti e saldi residui applicabili | Nessun trasferimento reale nel mandato attuale |
-| Gestore infrastruttura e direzione | Destinazione cifrata fuori host, custodia delle chiavi, conservazione, perdita dati e tempi di ripristino tollerati. Concordare referenti, formazione e finestra di passaggio | Resta provato il ripristino isolato. Nessun avvio in produzione |
+| Gestore infrastruttura e direzione | Destinazione cifrata fuori host, custodia delle chiavi, conservazione, perdita dati e tempi di ripristino tollerati. Concordare referenti, formazione e finestra di passaggio | Ripristino sullo stesso host verificato. Copia fuori VPS da definire prima della produzione |
 
 ## Collaudo operativo Owner
 
@@ -36,8 +36,10 @@ Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede ape
 | [Primo incontro](https://centro-uat.empv.it/primo-incontro) | Scegliere modalità e direttore, cercare un orario e proseguire fino al modulo. Per una prova senza registrazione fermarsi prima dell’invio. |
 | [Gestionale](https://centro-uat.empv.it/premium) · direzione e segreteria | Filtrare agenda e professionisti per sede, consultare una seduta, aprire Nuovo paziente e controllare i campi dell’intestatario. Chiudere senza salvare. |
 | Professionista | Verificare il proprio calendario, gli assistiti assegnati, lo storico e i compensi personali. Controllare che le note riservate siano visibili solo all’autore. |
-| Direzione · Finanza | In Compensi professionisti confrontare le condizioni nelle due sedi, poi controllare incassi e importi senza associazione. Le condizioni dei direttori sono esempi. |
+| Direzione · Finanza | Sede 1 → Compensi professionisti → Ada → dicembre 2026 → Apri prospetto. Verificare pagamento parziale e residuo. Nuova condizione consente di cambiare la percentuale con decorrenza futura. |
 | Direzione · Notifiche | In Gestisci modelli email scegliere una comunicazione e aprire l’anteprima. Controllare il testo e la sostituzione delle variabili senza salvare né inviare. |
+
+In Servizi → Configura servizi → Seduta privata → Modifica servizio si possono rivedere durata, prezzo, sedi e professionisti. La società emittente segue il profilo contabile del centro.
 
 Riportare sulla [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) le osservazioni secondo lo [schema di ripresa](../STATUS.md#come-riprendere). L’accesso contabile di laboratorio e le scritture del mese sintetico sono documentati nelle [prove isolate](MESE-V1.md).
 
