@@ -1,0 +1,3 @@
+# Install as /etc/cron.d/centrochange-backup (chmod 644, root:root)
+# Requires /etc/centrochange/backup.env (chmod 600) outside Git.
+15 2 * * * root CC_BACKUP_ENV=/etc/centrochange/backup.env /opt/centro_change_V1/infra/scripts/offhost_backup.sh

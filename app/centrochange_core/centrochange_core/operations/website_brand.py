@@ -49,7 +49,7 @@ def context(values):
 
 def client_language():
     # Request-local presentation only, native authentication/printing unchanged.
-    if getattr(getattr(frappe.local,'request',None),'path',None) in ('/login','/printview'):
+    if getattr(getattr(frappe.local,'request',None),'path',None) in ('/login','/printview','/premium','/primo-incontro','/primo_incontro','/premium-primo-incontro'):
         frappe.local.lang='it'
         # Native safe Jinja globals capture lang when created during auth.
         frappe.local.jenv_restricted=None
