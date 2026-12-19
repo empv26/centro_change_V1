@@ -1,0 +1,16 @@
+[
+  {
+    "interface_id": "INTESTATARIO",
+    "before": "docs/evidence/ready/intestatario-desktop.png",
+    "mobile_system": "docs/evidence/ready/intestatario-mobile.png",
+    "observation": "Il comando appare vicino all’intestatario. La demo genera i valori e l’intestatario condiviso richiede conferma esplicita.",
+    "source_capture": "736d7fc797f29fbd2800373bb7d80a1d69654fc5"
+  },
+  {
+    "interface_id": "FATTURE",
+    "before": "docs/evidence/amministrazione-ux/dettaglio-desktop.png",
+    "mobile_system": "docs/evidence/amministrazione-ux/dettaglio-mobile.png",
+    "observation": "Nella demo il nome è in italiano. In profilo operativo l’avviso anticipa la sospensione e permette di ripristinare il modello precedente.",
+    "source_capture": "736d7fc797f29fbd2800373bb7d80a1d69654fc5"
+  }
+]

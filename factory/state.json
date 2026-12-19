@@ -1074,7 +1074,7 @@
       "title": "Consegna della webapp Centro Change V1",
       "outcome": "Verificare il ciclo operativo, allineare la stampa delle fatture e completare le impostazioni quotidiane.",
       "type": "FEATURE",
-      "status": "ACTIVE",
+      "status": "READY_FOR_REVIEW",
       "issue_ref": "https://github.com/empv26/centro_change_V1/issues/21",
       "authorization_ref": "https://github.com/empv26/centro_change_V1/issues/21",
       "dependencies": [],
@@ -1082,35 +1082,104 @@
         {
           "id": "AC-1",
           "description": "Verificare il ciclo completo in due sedi con società fittizia nel profilo operativo",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
         },
         {
           "id": "AC-2",
           "description": "Allineare il PDF di consultazione al facsimile preservando importi, storico e controlli",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
         },
         {
           "id": "AC-3",
           "description": "Completare i dati per fatturare e verificare le impostazioni su desktop e telefono",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
         },
         {
           "id": "AC-4",
           "description": "Verificare la candidata, la conservazione dei dati e degli accessi e la consegna nella demo autorizzata",
-          "status": "PENDING",
-          "evidence": ""
+          "status": "PASS",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
         }
       ],
-      "tests": [],
-      "skill_runs": {},
-      "review": {
-        "status": "PENDING"
+      "tests": [
+        {
+          "name": "Test Python, tipi, build e parità dei sorgenti",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        },
+        {
+          "name": "Salvataggio e persistenza da computer e telefono su clone",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        },
+        {
+          "name": "Ruoli, controlli POST, avvio di sessioni contemporanee e accessi diretti",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        },
+        {
+          "name": "Simulazioni senza invio, regola dell’intestatario e scritture simultanee",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        },
+        {
+          "name": "Società fittizia, incassi, spese, rettifiche, prospetti e stampa mensile",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        },
+        {
+          "name": "Sette workflow CI sulla revisione applicativa",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        },
+        {
+          "name": "Backup cifrato, restore, cambio versione e ritorno sul clone della demo",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        },
+        {
+          "name": "UAT condivisa, 26 accessi, registri e documenti, confronto dati dopo le prove",
+          "status": "PASS",
+          "evidence": "docs/evidence/final/prove.txt"
+        }
+      ],
+      "skill_runs": {
+        "vertical-slice-engineer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
+        },
+        "qa-validation": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
+        },
+        "security-review": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
+        },
+        "centrochange-premium-ui": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
+        },
+        "ux-prototyping": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
+        },
+        "premium-ui-reviewer": {
+          "status": "EXECUTED",
+          "evidence": "docs/qa/CC-V1-FINAL.md"
+        }
       },
-      "result_report": "",
-      "commit_sha": "",
+      "review": {
+        "status": "PASS",
+        "reviewer": "/root/review_auth",
+        "commit_sha": "736d7fc797f29fbd2800373bb7d80a1d69654fc5",
+        "evidence": "docs/qa/CC-V1-FINAL.md"
+      },
+      "result_report": "docs/qa/CC-V1-FINAL.md",
+      "commit_sha": "736d7fc797f29fbd2800373bb7d80a1d69654fc5",
       "risk_flags": [
         "sensitive_permissions"
       ],
@@ -1130,8 +1199,91 @@
         "INTESTATARIO",
         "FATTURE"
       ],
-      "uat_results": [],
-      "uat_report": "",
+      "uat_results": [
+        {
+          "interface_id": "INTESTATARIO",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium su clone Frappe sintetico a 1440 e 390 px, test UI simulati su 5183",
+          "commit_sha": "736d7fc797f29fbd2800373bb7d80a1d69654fc5",
+          "evidence": "docs/qa/CC-V1-FINAL.md",
+          "screenshot": "docs/evidence/final/dati-desktop.png",
+          "mobile_screenshot": "docs/evidence/final/dati-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Dopo il colloquio gratuito, aggiungere un intestatario e completare i dati mancanti. Riaprire la scheda.",
+            "evidence": "docs/qa/CC-V1-FINAL.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_final_ui",
+            "commit_sha": "736d7fc797f29fbd2800373bb7d80a1d69654fc5",
+            "evidence": "docs/qa/CC-V1-FINAL.md",
+            "comparison": "docs/evidence/final/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        },
+        {
+          "interface_id": "FATTURE",
+          "status": "PASS_OFFLINE",
+          "environment": "Chromium su clone Frappe sintetico a 1440 e 390 px, test UI simulati su 5183",
+          "commit_sha": "736d7fc797f29fbd2800373bb7d80a1d69654fc5",
+          "evidence": "docs/qa/CC-V1-FINAL.md",
+          "screenshot": "docs/evidence/final/fatture-desktop.png",
+          "mobile_screenshot": "docs/evidence/final/fatture-mobile.png",
+          "checks": {
+            "interactions": "PASS",
+            "negative_cases": "PASS",
+            "roles_permissions": "PASS",
+            "data_persistence": "PASS",
+            "responsive": "PASS",
+            "visual_accessibility": "PASS"
+          },
+          "user_task_test": {
+            "status": "PASS",
+            "scenario": "Controllare le impostazioni e annullare il cambio del modello prima del salvataggio.",
+            "evidence": "docs/qa/CC-V1-FINAL.md"
+          },
+          "design_review": {
+            "status": "PASS",
+            "reviewer": "/root/review_final_ui",
+            "commit_sha": "736d7fc797f29fbd2800373bb7d80a1d69654fc5",
+            "evidence": "docs/qa/CC-V1-FINAL.md",
+            "comparison": "docs/evidence/final/confronto.json",
+            "checks": {
+              "workflow_fit": "PASS",
+              "approved_visual_fidelity": "PASS",
+              "information_hierarchy": "PASS",
+              "user_friendly_forms": "PASS",
+              "responsive_quality": "PASS",
+              "user_task_completed": "PASS",
+              "plain_language": "PASS",
+              "minimum_user_input": "PASS",
+              "backend_complexity_hidden": "PASS",
+              "error_recovery": "PASS"
+            }
+          }
+        }
+      ],
+      "uat_report": "docs/qa/CC-V1-FINAL.md",
       "owner_ui_acceptance": []
     }
   ]

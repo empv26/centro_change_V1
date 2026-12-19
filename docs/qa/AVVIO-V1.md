@@ -9,7 +9,9 @@ La [demo UAT](../RUNTIME-BASELINE.md) contiene il caso amministrativo della prim
 - **Amministrazione.** Riutilizzare facsimile attivo, dati societari, consensi ricevuti e referente contabile già identificato. Conservare il servizio ordinario e il secondo listino di prova. Il bonifico è disponibile. Importazione e riconciliazione bancaria sono escluse.
 - **Compensi.** La percentuale dei collaboratori è disponibile per tutti. Ogni seduta svolta concorre al maturato anche se il paziente non ha pagato. Le condizioni di prova dei direttori non sono condizioni concordate.
 
-Le [decisioni della Issue #18](https://github.com/empv26/centro_change_V1/issues/18#issuecomment-7810225656) sono già applicate nel [clone di collaudo](CC-V1-READY.md). Il promemoria parte da 24 ore di anticipo, le comunicazioni amministrative si preparano solo su richiesta e i gestori possono cambiare intestatario dopo il solo colloquio gratuito, indicando il motivo. Per verificare quale versione è online consultare la [scheda dell’ambiente](../RUNTIME-BASELINE.md).
+Le [decisioni della Issue #18](https://github.com/empv26/centro_change_V1/issues/18#issuecomment-7810225656) sono incluse nella [versione installata](../RUNTIME-BASELINE.md). Il promemoria parte da 24 ore di anticipo, le comunicazioni amministrative si preparano solo su richiesta e i gestori possono cambiare intestatario dopo il solo colloquio gratuito, indicando il motivo. Per verificare quale versione è online consultare la [scheda dell’ambiente](../RUNTIME-BASELINE.md).
+
+La [versione della Issue #21](CC-V1-FINAL.md) aggiunge il completamento dei dati per la prima fattura. Nella demo i valori sono generati dal sistema. Le 14 configurazioni e le 13 conferme del registro descrivono passaggi di avvio, spesso legati alla stessa decisione. Per ciascuna voce `Esito_demo` indica la prova già disponibile.
 
 ## Informazioni ancora necessarie
 
@@ -32,7 +34,7 @@ Questi temi riguardano l’avvio reale. Le impostazioni di prova si possono già
 
 Per la [versione installata](../RUNTIME-BASELINE.md) seguire la [guida alle fatture per mese](CC-V1-AMMINISTRAZIONE-UX.md). Usare dicembre 2026 per ritrovare gli esempi della demo. I documenti di gennaio nelle schermate sono dati del test automatico.
 
-Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede aperte prima dell’aggiornamento. I percorsi seguenti permettono di orientarsi senza creare dati. Per l’accettazione finale considerare tutte le interfacce interessate e indicare quelle ancora da esaminare.
+Usare solo dati sintetici e gli accessi demo esistenti. Se la pagina era già aperta, ricaricarla. I percorsi seguenti permettono di orientarsi senza creare dati. Per l’accettazione finale considerare tutte le interfacce interessate e indicare quelle ancora da esaminare.
 
 | Percorso | Cosa osservare |
 |---|---|
@@ -45,15 +47,16 @@ Usare solo dati sintetici e gli accessi demo esistenti. Ricaricare le schede ape
 | Direzione · Amministrazione → Compensi professionisti | Aprire Ada → dicembre 2026 → Apri prospetto. Dei 26,40 € dovuti sono stati pagati 10 €. Restano 16,40 €. Modifica compenso permette di cambiare la percentuale con decorrenza futura. |
 | Direzione · Notifiche | In Gestisci modelli email scegliere una comunicazione e aprire l’anteprima. Controllare il testo e la sostituzione delle variabili senza salvare né inviare. |
 
-In Servizi → Configura servizi → Seduta privata → Modifica servizio si possono rivedere durata, prezzo, sedi e professionisti. La società emittente segue il profilo contabile del centro.
+In Servizi → Configura servizi → Seduta privata → Modifica servizio si possono rivedere durata, prezzo, sedi e professionisti. La società emittente è unica per le due sedi. Per la privata si usa provvisoriamente la stessa società.
 
-Riportare sulla [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) le osservazioni secondo lo [schema di ripresa](../STATUS.md#come-riprendere). L’accesso contabile di laboratorio e le scritture del mese sintetico sono documentati nelle [prove isolate](MESE-V1.md).
+Aggiungere alla prova [prima fattura, cambio intestatario e impostazioni](CC-V1-FINAL.md#prova-guidata). Riportare sulla [Issue #21](https://github.com/empv26/centro_change_V1/issues/21) o sulla [Issue #1](https://github.com/empv26/centro_change_V1/issues/1) le osservazioni secondo lo [schema di ripresa](../STATUS.md#come-riprendere). L’accesso contabile di laboratorio e le scritture del mese sintetico sono documentati nelle [prove isolate](MESE-V1.md).
 
 ## Checklist di preparazione
 
 - [x] [Sette criteri isolati e CAP-038](CC-V1-PRELIVE.md), review e [accettazione Owner del perimetro PRELIVE](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7788659462).
 - [x] [CI sulla revisione finale della PR #11](https://github.com/empv26/centro_change_V1/pull/11/checks) e [merge](https://github.com/empv26/centro_change_V1/issues/1#issuecomment-7789008083).
 - [x] [Installazione UAT e controlli mirati](../RUNTIME-BASELINE.md), inclusi ripristino isolato sullo stesso host, ritorno sul clone, accessi, modelli e fattura PDF.
+- [x] [Prima fattura, copia di consultazione, promemoria e aggiornamento della demo](CC-V1-FINAL.md).
 - [ ] Raccogliere il riscontro operativo dell’Owner e verificare le eventuali correzioni.
 
 ### Configurazione definitiva nel relativo mandato

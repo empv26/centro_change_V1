@@ -4,7 +4,7 @@
 
 Revisione applicativa `16ab507057518838bcf4baac0e9e97c28d5a046e` rispetto a `b034663`. I quattro criteri riguardano il collaudo isolato, su dati di esempio. Per sapere cosa si può provare online verificare la [versione UAT](../RUNTIME-BASELINE.md). Il mese di novembre del clone e gli esempi di dicembre della demo sono distinti.
 
-## Cosa provare quando la revisione sarà in UAT
+## Cosa provare nella versione della Issue #21
 
 | Percorso | Risultato atteso | Immagini dal clone |
 |---|---|---|
@@ -25,4 +25,4 @@ Le [misure e i comandi](../evidence/ready/prove.txt) distinguono i test locali d
 
 La review tecnica indipendente di `/root/review_auth` ha respinto la revisione intermedia `95e0491` per il percorso alternativo sintetico di cambio intestatario. Il servizio precedente ora conferma solo il collegamento esistente. L’inizializzazione dei dati di prova è interna e riservata ad Administrator su sito sintetico. La review ha verificato la correzione su `16ab507` e i dinieghi HTTP. Entrambi gli agenti hanno esaminato in sola lettura le prove prodotte dal coordinatore.
 
-Nessuna migrazione di schema, modifica di ruoli o installazione in UAT. Per il ritorno nel laboratorio ricreare il clone con backend e asset della revisione precedente. Conservare storico, modelli, impostazioni, documenti ed eventi. Non trasferire i dati del clone in UAT. Un ritorno alla versione precedente rimuove anche le nuove protezioni del servizio sintetico. Non usare il vecchio servizio per modificare l’intestatario. La validazione fiscale e privacy, la CI sulla versione scelta, l’accettazione Owner, il merge e il rilascio hanno verifiche separate.
+La prova della Issue #18 non ha richiesto migrazioni di schema o modifiche ai ruoli. La [Issue #21](CC-V1-FINAL.md) ha portato le modifiche in UAT. Per il ritorno nel laboratorio ricreare il clone con backend e asset della revisione precedente. Conservare storico, modelli, impostazioni, documenti ed eventi. Non trasferire i dati del clone in UAT. Un ritorno alla versione precedente rimuove anche le nuove protezioni del servizio sintetico. Non usare il vecchio servizio per modificare l’intestatario. La validazione fiscale e privacy, la CI sulla versione scelta, l’accettazione Owner, il merge e il rilascio hanno verifiche separate.
