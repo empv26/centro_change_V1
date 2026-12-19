@@ -544,19 +544,13 @@ tbody td strong { color: var(--cc-ink); font-weight: 600; }
   min-width: 148px;
 }
 .inline-site-select select {
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  appearance: none !important;
   height: var(--cc-control-h);
-  padding: 0 34px 0 12px;
+  padding: 0 12px;
   line-height: 38px;
   border: 1px solid var(--cc-border-strong);
   border-radius: var(--cc-radius-md);
   background-color: var(--cc-surface);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 10px center;
-  background-size: 15px 15px;
+  background-image: none;
   color: var(--cc-ink);
   font-size: var(--cc-text-xs);
   font-weight: 600;
