@@ -80,14 +80,15 @@ const referenceKinds: Record<string, string> = {
 const referenceLabel = (row: Row) => {
   const name = String(row.reference_name || '')
   const kind = String(row.reference_doctype || '')
-  if (['Sales Invoice', 'Purchase Invoice', 'Payment Entry'].includes(kind)) return name || '—'
+  if (['Sales Invoice', 'Purchase Invoice'].includes(kind)) return name || '—'
+  if (kind === 'Payment Entry') return /^ACC-PAY-/i.test(name) ? 'Pagamento registrato' : (name || 'Pagamento')
   if (row.event_type === 'CENTER_MEMBERSHIP') return 'Accesso alla sede'
   if (row.event_type === 'EXPENSE_ACCOUNT_CONFIGURED') {
     const title = parse(row.after_state).label || parse(row.before_state).label
     return typeof title === 'string' && title.trim() ? title : 'Categoria di spesa'
   }
   if (kind === 'CC Booking Confirmation') return 'Conferma del primo incontro'
-  if (!name || /^SYNTHETIC[-_ ]|^CC-HTTP-|^[a-z0-9]{10}$|^[a-f0-9]{24,}$/i.test(name))
+  if (!name || /^SYNTHETIC[-_ ]|^CC-HTTP-|^HLC-APP-|^ACC-PAY-|^[a-z0-9]{10}$|^[a-f0-9]{24,}$/i.test(name))
     return referenceKinds[kind] || 'Scheda collegata'
   return name
 }
@@ -263,6 +264,7 @@ export function AuditLog({ feedback }: { feedback: Feedback }) {
   const [rows, setRows] = useState<Row[]>([])
   const [hasMore, setHasMore] = useState(false)
   const [selected, setSelected] = useState<Row | null>(null)
+  const [scope, setScope] = useState<'staff' | 'all' | 'system'>('staff')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   useEffect(() => {
@@ -332,10 +334,35 @@ export function AuditLog({ feedback }: { feedback: Feedback }) {
     </section>
   }
 
-  return <><Heading eyebrow="GESTIONE" title="Registro modifiche" subtitle="Consulta le modifiche registrate, chi le ha effettuate e il relativo motivo." />
-    <section className="panel audit-table"><div className="panel-toolbar audit-filters"><div className="panel-title"><h2>Eventi</h2><p>Filtra per periodo o riferimento. Gli orari sono quelli registrati dalla sede.</p></div><div className="toolbar-right"><Field label="Dal"><DateInput value={start} onChange={value => { setStart(value); setOffset(0) }} required /></Field><Field label="Al"><DateInput value={end} onChange={value => { setEnd(value); setOffset(0) }} required /></Field></div></div>
-      <form className="audit-search" onSubmit={e => { e.preventDefault(); setQuery(reference); setOffset(0) }}><Field label="Riferimento documento"><input value={reference} onChange={e => setReference(e.target.value)} maxLength={140} placeholder="Codice o parte del codice" /></Field><Button type="submit" variant="secondary">Cerca</Button></form>
-      {error && <p className="inline-error" role="alert">{error}</p>}{!error && (loading ? <p className="panel-loading" role="status">Caricamento eventi…</p> : <DataTable rows={rows} columns={[{ key: 'event_type', label: 'Evento', render: value => eventName(value) }, { key: 'event_time', label: 'Quando', render: eventStamp }, { key: 'actor', label: 'Autore', render: authorLabel }, { key: 'reference_name', label: 'Riferimento', render: (_value, row) => referenceLabel(row) }, { key: 'reason', label: 'Motivo', render: (_value, row) => <span className="audit-reason-cell">{reasonName(row)}</span> }]} onRow={setSelected} />)}
+  const isSystemRow = (row: Row) => String(row.actor) === 'cc-automation-service@example.invalid'
+  const systemCount = rows.filter(isSystemRow).length
+  const staffCount = rows.length - systemCount
+  const visibleRows = scope === 'all' ? rows : scope === 'system' ? rows.filter(isSystemRow) : rows.filter(r => !isSystemRow(r))
+
+  return <><Heading eyebrow="GESTIONE" title="Registro modifiche" subtitle="Cronologia delle modifiche effettuate dal personale del centro." />
+    <section className="panel audit-table">
+      <div className="audit-toolbar-bar">
+        <div className="panel-title">
+          <h2>Attività registrate</h2>
+          <p>{scope === 'staff' ? 'Visualizzate le sole modifiche operative dello staff.' : scope === 'system' ? 'Visualizzati solo gli eventi automatici di sistema.' : 'Visualizzati tutti gli eventi (staff e sistema).'}</p>
+        </div>
+        <div className="audit-segmented" role="group" aria-label="Filtro origine eventi">
+          <button type="button" aria-pressed={scope === 'staff'} onClick={() => setScope('staff')}>Modifiche staff ({staffCount})</button>
+          <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>Tutti gli eventi ({rows.length})</button>
+          <button type="button" aria-pressed={scope === 'system'} onClick={() => setScope('system')}>Sistema ({systemCount})</button>
+        </div>
+      </div>
+      <form className="audit-filter-row" onSubmit={e => { e.preventDefault(); setQuery(reference); setOffset(0) }}>
+        <Field label="Dal"><DateInput value={start} onChange={value => { setStart(value); setOffset(0) }} required /></Field>
+        <Field label="Al"><DateInput value={end} onChange={value => { setEnd(value); setOffset(0) }} required /></Field>
+        <div className="audit-search-field"><Field label="Riferimento documento"><input value={reference} onChange={e => setReference(e.target.value)} maxLength={140} placeholder="Paziente, fattura o codice" /></Field></div>
+        <Button type="submit" variant="secondary">Cerca</Button>
+      </form>
+      {scope === 'staff' && systemCount > 0 && !loading && !error && <div className="audit-system-banner">
+        <span>{systemCount} {systemCount === 1 ? 'evento automatico di sistema nascosto' : 'eventi automatici di sistema nascosti'} (es. chiusure delle 07:00).</span>
+        <Button type="button" variant="ghost" onClick={() => setScope('all')}>Mostra tutti</Button>
+      </div>}
+      {error && <p className="inline-error" role="alert">{error}</p>}{!error && (loading ? <p className="panel-loading" role="status">Caricamento eventi…</p> : <DataTable rows={visibleRows} emptyTitle={scope === 'staff' && systemCount > 0 ? 'Nessuna modifica manuale in questo periodo' : 'Nessun evento registrato'} emptyDetail={scope === 'staff' && systemCount > 0 ? 'Usa "Tutti gli eventi" per consultare le operazioni automatiche di sistema.' : 'Prova ad ampliare le date o rimuovere il filtro di ricerca.'} columns={[{ key: 'event_type', label: 'Evento', render: value => <strong>{eventName(value)}</strong> }, { key: 'event_time', label: 'Quando', render: eventStamp }, { key: 'actor', label: 'Autore', render: authorLabel }, { key: 'reference_name', label: 'Oggetto', render: (_value, row) => referenceLabel(row) }, { key: 'reason', label: 'Motivo', render: (_value, row) => <span className="audit-reason-cell">{reasonName(row)}</span> }]} onRow={setSelected} />)}
       <div className="audit-pager"><Button variant="secondary" disabled={offset === 0} onClick={() => setOffset(value => Math.max(0, value - 100))}>Precedenti</Button><span>Pagina {Math.floor(offset / 100) + 1}</span><Button variant="secondary" disabled={!hasMore} onClick={() => setOffset(value => value + 100)}>Successivi</Button></div>
     </section></>
 }

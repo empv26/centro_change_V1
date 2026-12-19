@@ -1,0 +1,466 @@
+/* Clinical Component Primitives */
+.page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cc-sp-4);
+  margin: 0 0 var(--cc-sp-6);
+}
+.page-heading .eyebrow {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--cc-primary);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+.page-heading p {
+  color: var(--cc-muted);
+  font-size: var(--cc-text-base);
+  margin: 0;
+}
+
+.panel {
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-lg);
+  box-shadow: var(--cc-shadow-xs);
+  margin-bottom: var(--cc-sp-5);
+  overflow: visible;
+}
+.panel-body {
+  padding: var(--cc-sp-6);
+}
+.panel-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cc-sp-4);
+  padding: var(--cc-sp-5) var(--cc-sp-6);
+  border-bottom: 1px solid var(--cc-border);
+}
+.panel-title h2 { margin: 0 0 2px; }
+.panel-title p {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-muted);
+}
+
+/* Clean Clinical KPI MetricCards (NO orphan bottom dash!) */
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--cc-sp-4);
+  margin-bottom: var(--cc-sp-5);
+}
+.metric-card {
+  position: relative;
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border);
+  border-left: 3px solid var(--cc-primary);
+  border-radius: var(--cc-radius-md);
+  padding: 16px 18px;
+  min-height: 0;
+  box-shadow: var(--cc-shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  color: var(--cc-muted);
+}
+.metric-card strong {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--cc-ink);
+}
+.metric-rule { display: none; }
+.metric-card.primary, .metric-card.blue { border-left-color: var(--cc-primary); }
+.metric-card.positive, .metric-card.green { border-left-color: var(--cc-success-accent); }
+.metric-card.positive strong { color: var(--cc-success); }
+.metric-card.warning, .metric-card.amber { border-left-color: var(--cc-warning-accent); }
+.metric-card.warning strong { color: var(--cc-warning); }
+.metric-card.danger, .metric-card.red { border-left-color: var(--cc-danger-accent); }
+.metric-card.danger strong { color: var(--cc-danger); }
+.metric-card.purple { border-left-color: #7c3aed; }
+.metric-card.neutral { border-left-color: var(--cc-border-strong); }
+
+/* Clean Medical Tables */
+.table-scroll { overflow-x: auto; }
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: var(--cc-text-sm);
+}
+thead th {
+  background: var(--cc-surface-subtle);
+  color: var(--cc-muted);
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--cc-border);
+  white-space: nowrap;
+}
+tbody td {
+  padding: 13px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  color: var(--cc-ink-secondary);
+  vertical-align: middle;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr.clickable { cursor: pointer; transition: background-color 0.12s ease; }
+tbody tr.clickable:hover { background: var(--cc-surface-tint); }
+tbody td strong { color: var(--cc-ink); font-weight: 600; }
+
+/* Semantic Chips & Site Pills */
+.chip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--cc-radius-pill);
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.chip-badge.good { background: var(--cc-success-bg); color: var(--cc-success); }
+.chip-badge.warn { background: var(--cc-warning-bg); color: var(--cc-warning); }
+.chip-badge.bad { background: var(--cc-danger-bg); color: var(--cc-danger); }
+.chip-badge.blue { background: var(--cc-primary-soft); color: var(--cc-primary); }
+.chip-badge.neutral { background: var(--cc-surface-hover); color: var(--cc-ink-secondary); }
+.site-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--cc-radius-pill);
+  background: var(--cc-surface-hover);
+  border: 1px solid var(--cc-border);
+  color: var(--cc-ink-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+
+/* Balanced Detail Layout (fixes wide sparse Seduta privata & similar screens) */
+.detail-page-wrap {
+  max-width: 980px;
+}
+.patient-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--cc-primary);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  padding: 4px 0;
+  margin-bottom: var(--cc-sp-3);
+}
+.patient-back:hover { color: var(--cc-primary-hover); text-decoration: underline; }
+.detail-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+  gap: var(--cc-sp-5);
+  align-items: start;
+}
+.detail-card {
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-lg);
+  padding: var(--cc-sp-6);
+  box-shadow: var(--cc-shadow-xs);
+}
+.detail-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cc-sp-4);
+  padding-bottom: var(--cc-sp-5);
+  border-bottom: 1px solid var(--cc-border);
+  margin-bottom: var(--cc-sp-5);
+}
+.detail-card-head h1 {
+  font-size: 22px;
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.detail-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cc-sp-4);
+  margin-bottom: var(--cc-sp-5);
+}
+.detail-kv-box {
+  background: var(--cc-surface-subtle);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  padding: 14px 16px;
+}
+.detail-kv-box span {
+  display: block;
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  color: var(--cc-muted);
+  margin-bottom: 4px;
+}
+.detail-kv-box strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--cc-ink);
+}
+.detail-side-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-sp-4);
+}
+.detail-side-card .button { width: 100%; }
+.agenda-color-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-surface-subtle);
+  border: 1px solid var(--cc-border);
+  border-left: 4px solid var(--cc-primary);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-ink);
+}
+.detail-note-callout {
+  padding: 12px 14px;
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-surface-tint);
+  border: 1px solid var(--cc-primary-border);
+  color: var(--cc-ink-secondary);
+  font-size: var(--cc-text-sm);
+  margin: 0;
+}
+
+/* Sedi — Full-Width 2-Col Cards + Clickable Weekly Schedule Grid */
+.schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+  gap: var(--cc-sp-4);
+  padding: var(--cc-sp-6);
+}
+.schedule-grid.sites-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cc-sp-5);
+}
+.schedule-card {
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-lg);
+  padding: var(--cc-sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-sp-3);
+  box-shadow: var(--cc-shadow-xs);
+}
+.site-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cc-sp-3);
+  padding-bottom: var(--cc-sp-3);
+  border-bottom: 1px solid var(--cc-border);
+}
+.site-card-head h3 {
+  margin: 6px 0 2px;
+  font-size: 17px;
+}
+.site-card-address {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-muted);
+}
+.site-hours-section-label {
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  color: var(--cc-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.site-hours-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.site-hour-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-surface-subtle);
+  color: var(--cc-ink);
+  font-size: var(--cc-text-sm);
+  text-align: left;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.site-hour-btn:hover {
+  border-color: var(--cc-primary);
+  background: var(--cc-primary-soft);
+}
+.site-hour-btn strong {
+  font-weight: 600;
+  color: var(--cc-ink);
+}
+.site-hour-btn span {
+  font-variant-numeric: tabular-nums;
+  color: var(--cc-ink-secondary);
+  font-size: var(--cc-text-xs);
+  font-weight: 500;
+}
+.site-hour-btn svg {
+  width: 13px;
+  height: 13px;
+  color: var(--cc-primary);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.site-hour-btn:hover svg, .site-hour-btn:focus-visible svg {
+  opacity: 1;
+}
+
+/* Audit Log (Registro modifiche) — Clean Medical-Friendly View */
+.audit-toolbar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cc-sp-4);
+  padding: var(--cc-sp-5) var(--cc-sp-6);
+  border-bottom: 1px solid var(--cc-border);
+}
+.audit-segmented {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px;
+  background: var(--cc-surface-hover);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  gap: 2px;
+}
+.audit-segmented button {
+  border: 0;
+  background: transparent;
+  color: var(--cc-ink-secondary);
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: var(--cc-radius-sm);
+  min-height: 34px;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.audit-segmented button[aria-pressed="true"] {
+  background: var(--cc-surface);
+  color: var(--cc-primary);
+  box-shadow: var(--cc-shadow-xs);
+}
+.audit-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cc-sp-3);
+  padding: var(--cc-sp-4) var(--cc-sp-6);
+  background: var(--cc-surface-subtle);
+  border-bottom: 1px solid var(--cc-border);
+}
+.audit-filter-row .field {
+  margin-bottom: 0;
+  flex: 0 1 165px;
+}
+.audit-filter-row .audit-search-field {
+  flex: 1 1 240px;
+}
+.audit-reason-cell {
+  display: block;
+  min-width: 180px;
+  max-width: 340px;
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.45;
+  color: var(--cc-ink-secondary);
+}
+.audit-system-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px var(--cc-sp-6);
+  background: var(--cc-surface-tint);
+  border-bottom: 1px solid var(--cc-border);
+  font-size: var(--cc-text-xs);
+  color: var(--cc-muted);
+}
+
+/* Polished Slide-Over Drawer & Modal */
+.modal-backdrop, .drawer-backdrop {
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+}
+.drawer {
+  width: min(500px, 100%);
+  background: var(--cc-surface);
+  box-shadow: var(--cc-shadow-lg);
+  display: flex;
+  flex-direction: column;
+}
+.drawer-head {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--cc-border);
+}
+.drawer-head .eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--cc-primary);
+  display: block;
+  margin-bottom: 2px;
+}
+.drawer-head h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.drawer-body {
+  padding: 0 0 28px;
+  flex: 1;
+}
+
+@media (max-width: 960px) {
+  .detail-split { grid-template-columns: 1fr; }
+  .schedule-grid.sites-grid { grid-template-columns: 1fr; }
+  .metrics-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .site-hours-grid { grid-template-columns: 1fr; }
+  .detail-kv-grid { grid-template-columns: 1fr; }
+  .page-heading { flex-direction: column; align-items: stretch; }
+}

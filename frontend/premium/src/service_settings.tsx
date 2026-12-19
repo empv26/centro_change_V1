@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { call, money, time } from './api'
 import { Button, Chip, Empty, Field, FormError, Heading, Modal, Time24Input, type Feedback } from './ui'
 import { demoText, serviceLabel } from './demo_labels'
@@ -92,10 +92,24 @@ export function ServiceSettings({sites=false,center,feedback,onSaved,onBack}:{si
   return <>{onBack&&<button type="button" className="patient-back" onClick={onBack}>← Torna ai servizi</button>}
     <Heading eyebrow="AREA OPERATIVA" title={sites?'Sedi':'Configurazione servizi'} subtitle={sites?'Sedi operative attive e configurazione dei centri.':'Tariffe, durata e abilitazione dei servizi per sede.'} action={data&&<Button onClick={action}><Plus size={16} aria-hidden="true"/> {sites?'Nuova sede':'Nuovo servizio'}</Button>}/>
     <FormError error={error}/>{!data&&!error&&<p role="status">Caricamento configurazione…</p>}{error&&<Button variant="secondary" onClick={()=>setRevision(n=>n+1)}>Riprova</Button>}
-    {data&&<><section className="panel"><div className="schedule-grid">{sites?data.centers.map(c=><article className="schedule-card" key={c.name}>
-      <Chip tone={c.active?'good':'neutral'}>{c.active?'Operativa':'Inattiva'}</Chip><h3>{optionName(c)}</h3>{c.address&&<p>{c.address}</p>}
-      {c.hours.map((h,i)=><p key={i}>{weekdays[h.weekday]} · {time(h.start)}–{time(h.end)}</p>)}{!c.hours.length&&<p>Orari da configurare</p>}
-      <Button variant="secondary" onClick={()=>setSite(c)}>Modifica sede</Button></article>):
+    {data&&<><section className="panel"><div className={sites ? 'schedule-grid sites-grid' : 'schedule-grid'}>{sites?data.centers.map(c=><article className="schedule-card" key={c.name}>
+      <div className="site-card-head">
+        <div>
+          <Chip tone={c.active?'good':'neutral'}>{c.active?'Operativa':'Inattiva'}</Chip>
+          <h3>{optionName(c)}</h3>
+          {c.address&&<p className="site-card-address">{c.address}</p>}
+        </div>
+        <Button variant="secondary" onClick={()=>setSite(c)}>Modifica sede</Button>
+      </div>
+      <div className="site-hours-section-label"><span>Orari di apertura</span><span>Clicca un giorno per modificare</span></div>
+      {c.hours.length ? <div className="site-hours-grid">{c.hours.map((h,i)=>(
+        <button type="button" className="site-hour-btn" key={i} onClick={()=>setSite(c)} title={`Modifica orari di ${optionName(c)}`}>
+          <strong>{weekdays[h.weekday]}</strong>
+          <span>{time(h.start)}–{time(h.end)}</span>
+          <Pencil aria-hidden="true"/>
+        </button>
+      ))}</div> : <p className="scope-note">Orari da configurare</p>}
+    </article>):
       data.services.map(s=><article className="schedule-card" key={s.name}><Chip tone={s.active?'good':'neutral'}>{s.active?'Attivo':'Inattivo'}</Chip><h3><span className="service-dot" style={{backgroundColor:s.color}}/>{serviceName(s)}</h3><p>{s.duration} min · {s.price == null ? 'Prezzo da configurare' : money(s.price)}</p><p>{s.first_meeting?'Primo incontro pubblico':s.internal_visible?'Visibile in agenda':'Nascosto dalla prenotazione interna'}</p>{!s.first_meeting&&<Button variant="secondary" onClick={()=>setService(s)}>Modifica servizio</Button>}</article>)}</div>{!(sites?data.centers:data.services).length&&<Empty title={sites?'Nessuna sede configurata':'Nessun servizio configurato'}/>}</section>
       {sites&&<section className="panel"><div className="panel-toolbar"><h2>Sede di riferimento dei professionisti</h2></div><div className="schedule-grid">{data.practitioners.map(p=><article className="schedule-card" key={p.name}><h3>{optionName(p)}</h3><p>{data.centers.find(c=>c.name===p.center)?.label || 'Sede da assegnare'}</p><Button variant="secondary" disabled={!p.centers.length} onClick={()=>{setHome(p);setHomeSite(p.center || '');setHomeError('')}}>Cambia sede di riferimento</Button></article>)}</div></section>}
       {service&&<ServiceForm record={service} data={data} close={()=>setService(null)} done={done}/>}

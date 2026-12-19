@@ -1,0 +1,85 @@
+/* Centro Change V1 — Clinical Luminous Design System Tokens */
+:root {
+  /* Typography */
+  --cc-font: InterVariable, Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --cc-text-xs: 12px;
+  --cc-text-sm: 13px;
+  --cc-text-base: 14px;
+  --cc-text-md: 15px;
+  --cc-text-lg: 16px;
+  --cc-text-xl: 20px;
+  --cc-text-2xl: 26px;
+
+  /* Spacing scale (strict 4px grid) */
+  --cc-sp-1: 4px;
+  --cc-sp-2: 8px;
+  --cc-sp-3: 12px;
+  --cc-sp-4: 16px;
+  --cc-sp-5: 20px;
+  --cc-sp-6: 24px;
+  --cc-sp-8: 32px;
+
+  /* Radii (strict 3-step scale) */
+  --cc-radius-sm: 6px;
+  --cc-radius-md: 10px;
+  --cc-radius-lg: 14px;
+  --cc-radius-pill: 999px;
+
+  /* Clinical Luminous Palette */
+  --cc-bg: #f8fafc;
+  --cc-surface: #ffffff;
+  --cc-surface-subtle: #f8fafc;
+  --cc-surface-hover: #f1f5f9;
+  --cc-surface-tint: #f4f8fc;
+
+  /* Ink & Borders */
+  --cc-ink: #0f172a;
+  --cc-ink-secondary: #334155;
+  --cc-muted: #64748b;
+  --cc-border: #e2e8f0;
+  --cc-border-strong: #cbd5e1;
+
+  /* Medical Blue Brand */
+  --cc-primary: #1d6fb8;
+  --cc-primary-bright: #2b85d3;
+  --cc-primary-hover: #165a96;
+  --cc-primary-soft: #eef6fd;
+  --cc-primary-border: #bfddf7;
+  --cc-focus-ring: 0 0 0 3px rgba(29, 111, 184, 0.20);
+
+  /* Semantic States */
+  --cc-success: #157a4c;
+  --cc-success-accent: #1ea366;
+  --cc-success-bg: #ecfdf5;
+  --cc-success-border: #a7f3d0;
+
+  --cc-warning: #a15c07;
+  --cc-warning-accent: #d97706;
+  --cc-warning-bg: #fffbeb;
+  --cc-warning-border: #fde68a;
+
+  --cc-danger: #be123c;
+  --cc-danger-hover: #9f1239;
+  --cc-danger-accent: #e11d48;
+  --cc-danger-bg: #fff1f2;
+  --cc-danger-border: #fecdd3;
+
+  /* Elevation (restrained, crisp) */
+  --cc-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --cc-shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --cc-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --cc-shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.14);
+
+  /* Control heights */
+  --cc-control-h: 40px;
+
+  /* Backward-compatible variable aliases */
+  --blue: var(--cc-primary-bright);
+  --blue-dark: var(--cc-primary);
+  --blue-soft: var(--cc-primary-soft);
+  --ink: var(--cc-ink);
+  --muted: var(--cc-muted);
+  --line: var(--cc-border);
+  --shadow: var(--cc-shadow-sm);
+  --panel-inset: 24px;
+}

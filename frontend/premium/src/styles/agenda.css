@@ -1,0 +1,324 @@
+/* Clinical Agenda — Uniform Hourly Grid, Compact Site Pills, Zero Ghost Lines */
+.calendar-panel {
+  overflow: hidden;
+}
+.agenda-active-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  color: var(--cc-ink-secondary);
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border-strong);
+  border-radius: var(--cc-radius-sm);
+  padding: 0 12px;
+  min-height: var(--cc-control-h);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.agenda-active-filter input {
+  margin: 0;
+  accent-color: var(--cc-primary);
+}
+
+/* Week Grid — aligned shared origin (68px) between hour axis and day columns */
+.week-scroll {
+  overflow: auto;
+  max-height: min(74vh, 840px);
+}
+.week-grid {
+  --professional-track: 204px;
+  --day-track: 142px;
+  --week-tracks: var(--professional-track) repeat(7, minmax(var(--day-track), 1fr));
+  --week-top-offset: 68px;
+  min-width: calc(var(--professional-track) + 7 * var(--day-track));
+  width: 100%;
+}
+.week-header {
+  display: grid;
+  grid-template-columns: var(--week-tracks);
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--cc-surface-subtle);
+  border-bottom: 1px solid var(--cc-border);
+}
+.week-corner, .week-day {
+  min-height: 68px;
+  padding: 12px 10px;
+  border-right: 1px solid var(--cc-border);
+}
+.week-corner {
+  display: flex;
+  align-items: flex-end;
+  font-size: var(--cc-text-xs);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--cc-muted);
+}
+.week-day {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.week-day strong {
+  text-transform: capitalize;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-ink);
+}
+.week-day > span:not(.today-badge) {
+  font-size: var(--cc-text-xs);
+  color: var(--cc-muted);
+  margin: 0;
+}
+.week-day.week-day-today {
+  background: var(--cc-primary-soft);
+  box-shadow: inset 0 -2px 0 var(--cc-primary);
+}
+.week-day.week-day-today strong {
+  color: var(--cc-primary);
+}
+.today-badge {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: var(--cc-radius-pill);
+  background: var(--cc-primary);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.week-row {
+  display: grid;
+  grid-template-columns: var(--week-tracks);
+  border-bottom: 1px solid var(--cc-border);
+}
+.week-row:last-child { border-bottom: 0; }
+
+.week-professional {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+  border-right: 1px solid var(--cc-border);
+  background: var(--cc-surface);
+  min-height: calc(var(--week-timeline-height) + var(--week-top-offset) + 16px);
+}
+.week-professional .avatar {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-primary-soft);
+  color: var(--cc-primary);
+  font-size: 11px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+.week-prof-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.week-prof-meta strong {
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--cc-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 142px;
+  padding-top: 0;
+}
+.week-hour-axis {
+  position: absolute;
+  top: var(--week-top-offset);
+  left: 14px;
+  right: 12px;
+  height: var(--week-timeline-height);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--cc-muted);
+}
+.week-hour-axis span {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+}
+
+/* Uniform hourly grid across ALL days — NO resting borders on Saturday slots! */
+.week-cell {
+  position: relative;
+  isolation: isolate;
+  border-right: 1px solid #eef2f6;
+  background: var(--cc-surface);
+  min-height: calc(var(--week-timeline-height) + var(--week-top-offset) + 16px);
+  padding: 0;
+}
+.week-cell:last-child, .week-day:last-child { border-right: 0; }
+.week-cell.week-cell-past {
+  background: #fafbfd;
+}
+.week-cell.week-cell-off {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f8fafc,
+    #f8fafc 8px,
+    #f1f5f9 8px,
+    #f1f5f9 16px
+  );
+}
+.week-cell .week-day-status {
+  position: absolute;
+  inset: 8px 8px auto;
+  z-index: 2;
+}
+.week-off-indicator {
+  font-size: 11px;
+  font-weight: 500;
+  color: #94a3b8;
+  text-align: center;
+  padding: 4px 6px;
+}
+.week-absence-block {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cc-warning);
+  background: var(--cc-warning-bg);
+  border: 1px solid var(--cc-warning-border);
+  border-radius: var(--cc-radius-sm);
+  padding: 3px 8px;
+  text-align: center;
+}
+.week-cell .week-sessions {
+  position: absolute;
+  top: var(--week-top-offset);
+  left: 6px;
+  right: 6px;
+  height: var(--week-timeline-height);
+  margin: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    #eef2f6 0,
+    #eef2f6 1px,
+    transparent 1px,
+    transparent var(--week-tick-height, 96px)
+  );
+}
+
+/* Bookable slots: invisible at rest (zero ghost lines!), crisp interactive pill on hover/focus */
+.week-slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border: 0;
+  pointer-events: none;
+}
+.week-slot .week-add {
+  position: absolute;
+  inset: 1px 0;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0 6px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: var(--cc-radius-sm);
+  background: transparent;
+  color: var(--cc-primary);
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+.week-slot .week-add time { opacity: 0; }
+.week-slot .week-add:is(:hover, :focus-visible) {
+  background: var(--cc-primary-soft);
+  border-color: var(--cc-primary-border);
+  box-shadow: none;
+}
+.week-slot .week-add:is(:hover, :focus-visible) time {
+  opacity: 1;
+}
+
+.week-event {
+  position: absolute;
+  z-index: 2;
+  display: block;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid var(--cc-primary);
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-primary-soft);
+  color: #164e7a;
+  padding: 4px 7px;
+  font-size: 11px;
+  line-height: 1.3;
+  overflow: hidden;
+  transition: box-shadow 0.14s ease;
+}
+.week-event:hover, .week-event:focus-visible {
+  z-index: 4;
+  box-shadow: var(--cc-shadow-md);
+}
+.week-event.event-done {
+  background: var(--cc-success-bg);
+  color: var(--cc-success);
+  border-left-color: var(--cc-success-accent);
+}
+.week-event.event-cancelled {
+  background: var(--cc-surface-hover);
+  color: var(--cc-muted);
+  border-left-color: var(--cc-border-strong);
+  text-decoration: line-through;
+}
+
+/* Day View cleanups */
+.calendar-day .rbc-allday-cell { display: none; }
+.calendar-day .rbc-day-slot .rbc-time-slot:not(:has(.day-slot-control)) {
+  background: repeating-linear-gradient(-45deg, #f8fafc, #f8fafc 6px, #f1f5f9 6px, #f1f5f9 12px);
+}
+.calendar-day .rbc-day-slot .day-slot-control {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cc-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.day-slot-control time { opacity: 0; }
+.day-slot-control:is(:hover, :focus-visible) {
+  background: var(--cc-primary-soft);
+  box-shadow: inset 0 0 0 1px var(--cc-primary-border);
+}
+.day-slot-control:is(:hover, :focus-visible) time { opacity: 1; }
+.calendar-day .rbc-day-slot .rbc-events-container { pointer-events: none; }
+.calendar-day .rbc-day-slot .rbc-event { pointer-events: auto; }
+
+@media (max-width: 760px) {
+  .week-grid { --professional-track: 136px; --day-track: 136px; }
+  .week-professional, .week-corner { position: sticky; left: 0; z-index: 4; }
+  .week-corner { z-index: 7; background: var(--cc-surface-subtle); }
+  .week-professional .avatar { display: none; }
+  .week-prof-meta strong { max-width: 112px; }
+}

@@ -1,0 +1,23 @@
+/* Public Booking (/primo-incontro) Mobile & Landmark Refinements */
+@media (max-width: 600px) {
+  .booking-top-caption {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .booking-top-caption .booking-caption-full {
+    display: none;
+  }
+  .booking-stage .booking-primary,
+  .booking-actions .booking-primary,
+  .booking-actions .booking-secondary {
+    width: 100%;
+    justify-content: center;
+  }
+  .booking-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  .booking-summary-title img {
+    display: none;
+  }
+}

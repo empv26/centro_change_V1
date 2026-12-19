@@ -491,6 +491,8 @@ test('GOAL75: registro distingue note e motivi automatici preservando il testo l
   await page.route('**/api/method/centrochange_core.security.audit_view.events*', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: { events, has_more: false } }) }))
   await page.goto('./#Registro%20modifiche')
   const rows = page.locator('tbody tr')
+  await expect(rows).toHaveCount(5)
+  await page.getByRole('button', { name: /Tutti gli eventi/ }).click()
   await expect(rows).toHaveCount(7)
   await expect(rows.nth(0)).toContainText('Registrazione di nota organizzativa')
   await expect(rows.nth(1)).toContainText('Rettifica di nota organizzativa')

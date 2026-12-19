@@ -959,23 +959,37 @@ export function ServiceCatalog({ boot, center, feedback, refreshBoot }: Context 
 
   if (settings && canConfigure) return <ServiceSettings center={center} feedback={feedback} onSaved={refreshBoot} onBack={()=>setSettings(false)} />
   if (selected) {
-    return <article className="panel service-detail-page" role="dialog" aria-label={demoText(selected.cc_service_label || selected.name)}>
-      <header className="patient-page-header">
-        <button className="patient-back" type="button" onClick={() => setSelected(null)} aria-label="Chiudi">← Torna ai servizi</button>
-        <h1>{demoText(selected.cc_service_label || selected.name)}</h1>
-      </header>
-      <div className="detail-summary">
-        <Chip tone="blue">Servizio disponibile</Chip>
-        <p>Centro: {centerNameFor(center, boot.centers)}</p>
-      </div>
-      <div className="detail-section">
-        <h3>Scheda servizio</h3>
-        <dl className="property-list">
-          <div><dt>Durata</dt><dd>{selected.duration == null ? 'Da definire' : `${selected.duration} min`}</dd></div>
-          <div><dt>Prezzo per seduta</dt><dd>{money(selected.cc_price_snapshot, selected.cc_currency_snapshot || 'EUR')}</dd></div>
-        </dl>
-        <p className="scope-note">Il prezzo vale per le nuove prenotazioni. Le sedute già fissate mantengono il prezzo originale.</p>
-        {boot.roles.includes('CC Manager') && <p className="scope-note"><button type="button" className="patient-back" onClick={()=>setSettings(true)}>Configura servizi</button></p>}
+    const color = serviceColor(selected)
+    const label = demoText(selected.cc_service_label || selected.name)
+    const priceLabel = (selected.configured_first_meeting_mode || selected.public_first_meeting_mode)
+      ? 'Gratuito'
+      : money(selected.cc_price_snapshot, selected.cc_currency_snapshot || 'EUR')
+    return <article className="detail-page-wrap service-detail-page" role="dialog" aria-label={label}>
+      <button className="patient-back" type="button" onClick={() => setSelected(null)} aria-label="Chiudi">← Torna ai servizi</button>
+      <div className="detail-split">
+        <div className="detail-card">
+          <div className="detail-card-head">
+            <div>
+              <h1><span className="service-dot" style={{ backgroundColor: color, width: '14px', height: '14px', marginRight: 0 }} />{label}</h1>
+              <div className="button-group">
+                <Chip tone="good">Servizio disponibile</Chip>
+                <span className="site-pill">{centerNameFor(center, boot.centers)}</span>
+              </div>
+            </div>
+          </div>
+          <div className="detail-kv-grid">
+            <div className="detail-kv-box"><span>Durata seduta</span><strong>{selected.duration == null ? 'Da definire' : `${selected.duration} min`}</strong></div>
+            <div className="detail-kv-box"><span>Prezzo per seduta</span><strong>{priceLabel}</strong></div>
+          </div>
+          <p className="detail-note-callout">Il prezzo vale per le nuove prenotazioni. Le sedute già fissate mantengono il prezzo originale.</p>
+        </div>
+        <aside className="detail-card detail-side-card">
+          <div>
+            <h4>Anteprima in agenda</h4>
+            <div className="agenda-color-preview" style={{ borderLeftColor: color }}>{label}</div>
+          </div>
+          {boot.roles.includes('CC Manager') && <Button onClick={() => setSettings(true)}>Configura servizi</Button>}
+        </aside>
       </div>
     </article>
   }
