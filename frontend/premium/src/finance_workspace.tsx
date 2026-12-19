@@ -18,6 +18,17 @@ type Props = { boot: FinanceBoot; operations: Boot | null; center: string; feedb
 const failure = (cause: unknown) => cause instanceof Error ? cause.message : 'Caricamento non riuscito.'
 const sourceTypes: Record<string,string> = {'Sales Invoice':'Fattura emessa','CC Economic Source Link':'Prestazione','Purchase Invoice':'Fattura ricevuta','Payment Entry':'Pagamento','Patient Appointment':'Seduta','CC Operational Receipt':'Incasso seduta','CC Compensation Statement':'Prospetto compensi'}
 const moneyCell = (value: unknown) => value === null || value === undefined ? 'Da determinare' : money(value)
+const kpiTone: Record<string, 'primary' | 'positive' | 'warning' | 'danger' | 'neutral'> = {
+  revenue: 'primary',
+  collected: 'positive',
+  margin: 'positive',
+  operating_due: 'warning',
+  receivables: 'warning',
+  theoretical: 'neutral',
+  overhead: 'danger',
+  supplier_due: 'danger',
+  supplier_paid: 'neutral',
+}
 const kpis: [string, string][] = [
   ['revenue', 'Fatturato netto'], ['collected','Incassi effettivi'], ['operating_due','Sedute da incassare, non fatturate'],
   ['receivables','Fatture da incassare'], ['theoretical','Compensi dovuti'], ['authorized','Compensi autorizzati'],
@@ -68,7 +79,7 @@ function EconomicOverview({boot,detailed,expenses=false,period}:{boot:FinanceBoo
     {expenses && <p>Le spese generali escludono le fatture dei professionisti. I compensi sono già inclusi nel calcolo del risultato economico.</p>}
     <div className="metrics-grid finance-metrics">{kpis.filter(([key])=>detailed || (expenses
       ? (category ? ['overhead'] : ['overhead','supplier_due','supplier_paid']).includes(key)
-      : ['revenue','collected','operating_due','receivables','theoretical','overhead','supplier_due','margin'].includes(key))).map(([key,label])=><Metric key={key} label={label} value={moneyCell(data.totals[key])}/>)}</div>
+      : ['revenue','collected','operating_due','receivables','theoretical','overhead','supplier_due','margin'].includes(key))).map(([key,label])=><Metric key={key} label={label} value={moneyCell(data.totals[key])} tone={kpiTone[key] ?? "primary"}/>)}</div>
     {!expenses && data.totals.margin==null && <p className="scope-note">{category?'Il risultato si calcola su tutte le categorie.':'Risultato da calcolare. Verifica le condizioni dei compensi e le fatture dei professionisti.'}</p>}
     <Disclosure className="finance-definitions" summary="Come leggere gli importi">{data.limitations.map(message=><p key={message}>{message}</p>)}</Disclosure>
     {detailed && <><h3>Confronto sedi</h3><DataTable rows={data.venues} columns={[{key:'label',label:'Sede'},...columns]}/></>}
@@ -102,7 +113,17 @@ function PatientDesk({center,boot,operations,feedback}: Props) {
       <SearchableSelect label="Paziente" value={patient} onChange={v=>{setOffice(options.find(p=>p.name===v)?.billing_center || center);setPatient(v)}} onQueryChange={setQuery}
         options={options.map(p=>({value:p.name,label:demoText(p.patient_name)}))}/>
       <FormError error={error}/>
-      {!patient && <p className="scope-note">Scegli un paziente per consultare le sedute, registrare un pagamento o preparare una fattura.</p>}
+      {!patient && <>
+        <p className="scope-note">Scegli un paziente per consultare le sedute, registrare un pagamento o preparare una fattura.</p>
+        {options.length > 0 && <div className="quick-pick-section">
+          <h3>Selezione rapida ({options.length})</h3>
+          <div className="quick-pick-grid">{options.slice(0, 12).map(p => (
+            <button type="button" key={p.name} className="quick-pick-card" onClick={() => { setOffice(p.billing_center || center); setPatient(p.name) }}>
+              <span>{demoText(p.patient_name)}</span><span aria-hidden="true">→</span>
+            </button>
+          ))}</div>
+        </div>}
+      </>}
     </section>
     {patient && <PatientBilling key={patient} patient={patient} center={office} canWrite={boot.can_write} feedback={feedback}/>}
   </div>
@@ -263,8 +284,8 @@ export function FinanceView(props: Props) {
     if(target===undefined) return
     event.preventDefault();setTab(allowedTabs[target]);event.currentTarget.parentElement?.querySelectorAll('button')[target]?.focus()
   }
-  return <div className="finance-workspace"><Heading title="Amministrazione" subtitle="Pagamenti, fatture e spese di tutte le sedi a cui hai accesso."/><div className="finance-status"><span>{boot.synthetic === false ? 'Invii disattivati' : 'Ambiente di test · Documenti di prova'}</span></div>
-    <nav className={'tab-nav finance-tabs'+(boot.can_write?' finance-full':'')} role="tablist" aria-label="Amministrazione">{allowedTabs.map((t,i)=><button type="button" className={boot.can_write && i>=7?'finance-utility':''} id={'finance-tab-'+i} aria-controls="finance-content" tabIndex={t===tab?0:-1} onKeyDown={e=>switchTab(e,i)} role="tab" aria-selected={tab===t} key={t} onClick={()=>setTab(t)}>{t}</button>)}</nav><div id="finance-content" role="tabpanel" aria-labelledby={'finance-tab-'+allowedTabs.indexOf(tab)}>
+  return <div className="finance-workspace"><Heading eyebrow="GESTIONE" title="Amministrazione" subtitle="Pagamenti, fatture e spese di tutte le sedi a cui hai accesso."/><div className="finance-status"><span>{boot.synthetic === false ? 'Invii disattivati' : 'Ambiente di test · Documenti di prova'}</span></div>
+    <nav className={'tab-nav finance-tabs'+(boot.can_write?' finance-full':'')} role="tablist" aria-label="Amministrazione">{allowedTabs.map((t,i)=><button type="button" className={[boot.can_write && i>=7 ? 'finance-utility' : '', (t === 'Pagamenti pazienti' || t === 'Fornitori') ? 'finance-tab-group-start' : ''].filter(Boolean).join(' ')} id={'finance-tab-'+i} aria-controls="finance-content" tabIndex={t===tab?0:-1} onKeyDown={e=>switchTab(e,i)} role="tab" aria-selected={tab===t} key={t} onClick={()=>setTab(t)}>{t}</button>)}</nav><div id="finance-content" role="tabpanel" aria-labelledby={'finance-tab-'+allowedTabs.indexOf(tab)}>
     {['Riepilogo','Report','Spese','Fatture emesse','Fatture ricevute','Esportazioni'].includes(tab) &&
       <PeriodPicker key={tab} period={period} change={setPeriod}/>}
     {(tab==='Riepilogo'||tab==='Report'||tab==='Spese') && <EconomicOverview period={period} key={tab+expenseRevision} expenses={tab==='Spese'} boot={boot} detailed={tab==='Report'}/>}
@@ -274,7 +295,7 @@ export function FinanceView(props: Props) {
     {tab==='Pagamenti pazienti' && <PatientDesk {...props}/>}
     {tab==='Fatture emesse' && <IssuedInvoices key={periodKey} period={period} create={()=>setTab('Pagamenti pazienti')} {...props}/>}
     {tab==='Fatture ricevute' && <SupplierIntake key={periodKey} period={period} center={center} boot={boot} feedback={feedback}/>}
-    {tab==='Compensi professionisti' && <section className="panel panel-body finance-panel"><h2>Compensi professionisti</h2><SearchableSelect label="Professionista" value={professional} onChange={setProfessional} options={boot.practitioners.map(p=>({value:p.name,label:demoText(p.practitioner_name)}))}/>{professional && <CompensationPanel companyView key={professional} center={boot.practitioners.find(p=>p.name===professional)?.offices?.[0] || center} practitioner={professional} boot={boot} feedback={feedback}/>}</section>}
+    {tab==='Compensi professionisti' && <section className="panel panel-body finance-panel"><h2>Compensi professionisti</h2><SearchableSelect label="Professionista" value={professional} onChange={setProfessional} options={boot.practitioners.map(p=>({value:p.name,label:demoText(p.practitioner_name)}))}/>{!professional && boot.practitioners.length > 0 && <div className="quick-pick-section"><h3>Professionisti attivi ({boot.practitioners.length})</h3><div className="quick-pick-grid">{boot.practitioners.map(p => (<button type="button" key={p.name} className="quick-pick-card" onClick={() => setProfessional(p.name)}><span>{demoText(p.practitioner_name)}</span><span aria-hidden="true">→</span></button>))}</div></div>}{professional && <CompensationPanel companyView key={professional} center={boot.practitioners.find(p=>p.name===professional)?.offices?.[0] || center} practitioner={professional} boot={boot} feedback={feedback}/>}</section>}
     {tab==='Fornitori' && <SupplierDirectory center={center}/>}
     {tab==='Impostazioni' && <div className="finance-sections" aria-label="Impostazioni amministrative">{boot.is_manager && <PaymentConfiguration feedback={feedback}/>}<ExpenseConfiguration center={center} boot={boot} feedback={feedback} onSaved={setUpdated}/><InvoiceSettings center={center} canWrite={boot.is_manager} feedback={feedback}/></div>}
   </div></div>

@@ -122,13 +122,13 @@ export function FirstMeeting() {
     <div className="booking-summary-price"><strong>Da pagare online</strong><strong>0 €</strong></div>
   </div>
 
-  return <main className="booking-public" id="cc-main">
+  return <div className="booking-public">
     <a className="booking-skip" href="#booking-content">Vai alla prenotazione</a>
     <header className="booking-top">
       <div className="booking-brand"><img src={import.meta.env.BASE_URL + 'logo.webp'} alt="" width="36" height="36" /><span>Centro Change</span></div>
-      <span className="booking-top-caption"><ShieldCheck size={17} aria-hidden="true" /> Prenotazione protetta</span>
+      <span className="booking-top-caption"><ShieldCheck size={17} aria-hidden="true" /><span><span className="booking-caption-full">Prenotazione </span>protetta</span></span>
     </header>
-    <div className="booking-layout">
+    <main className="booking-layout" id="cc-main">
       <div ref={content} id="booking-content" className="booking-main" tabIndex={-1}>
         {step < 4 && <nav className="booking-progress" aria-label="Avanzamento prenotazione">
           {steps.map((label, i) => <span key={label} aria-current={step === i ? 'step' : undefined}
@@ -237,7 +237,7 @@ export function FirstMeeting() {
         </section>}
       </div>
       <aside className="booking-summary" aria-label="Riepilogo della prenotazione">{summary}</aside>
-    </div>
+    </main>
     <footer className="booking-footer">Centro Change · Via Molino Baertsch 4, Bergamo</footer>
-  </main>
+  </div>
 }

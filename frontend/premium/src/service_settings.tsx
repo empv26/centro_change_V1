@@ -90,7 +90,7 @@ export function ServiceSettings({sites=false,center,feedback,onSaved,onBack}:{si
   }
   const action=sites?()=>setSite({name:'',label:'',address:'',active:false,hours:[],practitioners:[],services:[],modified:''}):()=>setService({name:'',label:'',duration:45,price:0,color:'#54996f',active:true,internal_visible:true,centers:[center],practitioners:[],first_meeting:false,modified:''})
   return <>{onBack&&<button type="button" className="patient-back" onClick={onBack}>← Torna ai servizi</button>}
-    <Heading eyebrow="OPERATIVITÀ" title={sites?'Sedi':'Configurazione servizi'} action={data&&<Button onClick={action}><Plus size={16}/> {sites?'Nuova sede':'Nuovo servizio'}</Button>}/>
+    <Heading eyebrow="AREA OPERATIVA" title={sites?'Sedi':'Configurazione servizi'} subtitle={sites?'Sedi operative attive e configurazione dei centri.':'Tariffe, durata e abilitazione dei servizi per sede.'} action={data&&<Button onClick={action}><Plus size={16} aria-hidden="true"/> {sites?'Nuova sede':'Nuovo servizio'}</Button>}/>
     <FormError error={error}/>{!data&&!error&&<p role="status">Caricamento configurazione…</p>}{error&&<Button variant="secondary" onClick={()=>setRevision(n=>n+1)}>Riprova</Button>}
     {data&&<><section className="panel"><div className="schedule-grid">{sites?data.centers.map(c=><article className="schedule-card" key={c.name}>
       <Chip tone={c.active?'good':'neutral'}>{c.active?'Operativa':'Inattiva'}</Chip><h3>{optionName(c)}</h3>{c.address&&<p>{c.address}</p>}
