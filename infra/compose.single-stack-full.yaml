@@ -76,7 +76,7 @@ services:
     mem_limit: 320m
     memswap_limit: 320m
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'bench.*worker|rq.worker' >/dev/null"]
+      test: ["CMD-SHELL", "tr '\0' ' ' < /proc/1/cmdline | grep -qE 'worker|bench'"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -91,7 +91,7 @@ services:
     mem_limit: 320m
     memswap_limit: 320m
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'bench.*worker|rq.worker' >/dev/null"]
+      test: ["CMD-SHELL", "tr '\0' ' ' < /proc/1/cmdline | grep -qE 'worker|bench'"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -106,7 +106,7 @@ services:
     mem_limit: 320m
     memswap_limit: 320m
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f 'bench.*schedule|frappe.utils.scheduler' >/dev/null"]
+      test: ["CMD-SHELL", "tr '\0' ' ' < /proc/1/cmdline | grep -qE 'schedule|bench'"]
       interval: 30s
       timeout: 5s
       retries: 3
