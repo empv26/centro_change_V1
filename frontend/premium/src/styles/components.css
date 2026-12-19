@@ -123,6 +123,12 @@ tbody tr:last-child td { border-bottom: 0; }
 tbody tr.clickable { cursor: pointer; transition: background-color 0.12s ease; }
 tbody tr.clickable:hover { background: var(--cc-surface-tint); }
 tbody td strong { color: var(--cc-ink); font-weight: 600; }
+.access-memberships .table-scroll table { white-space: normal; table-layout: fixed; }
+.access-memberships .table-scroll th:first-child { width: 62%; }
+.access-memberships .table-scroll :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .access-memberships .table-scroll :is(th, td) { padding: 11px 8px; }
+}
 
 /* Semantic Chips & Site Pills */
 .chip-badge {

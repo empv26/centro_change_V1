@@ -418,6 +418,7 @@ test('GOAL-75: registro rende leggibile il motivo di sistema e conserva l’orig
   await page.goto('./')
   if ((page.viewportSize()?.width ?? 1440) < 760) await page.getByRole('button', { name: 'Apri menu' }).click()
   await page.getByRole('button', { name: 'Registro modifiche', exact: true }).click()
+  await page.getByRole('button', { name: /^Tutti gli eventi/ }).click()
   await expect(page.locator('tbody')).toContainText('Chiusura automatica alla scadenza')
   await page.locator('tbody tr').first().click()
   const drawer = page.getByRole('dialog')
