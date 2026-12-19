@@ -169,7 +169,14 @@ def _build_sql_where(center, start, end, practitioner=None, kpi='all', currency=
 
     # Rigorous server-side actor and center verification
     require_actor()
-    require_center(center)
+    selected_centers = None
+    if center == '*':
+        from centrochange_core.security.guards import operational_centers
+        selected_centers = [row.name for row in operational_centers()]
+        for site in selected_centers:
+            require_center(site)
+    else:
+        require_center(center)
 
     # Strict fail-closed DocPerm and dynamic match conditions resolution
     match_cond = _get_match_conditions('Patient Appointment')
@@ -186,11 +193,12 @@ def _build_sql_where(center, start, end, practitioner=None, kpi='all', currency=
         practitioner = None
 
     clauses = [
-        "`tabPatient Appointment`.`cc_center` = %(center)s",
+        "`tabPatient Appointment`.`cc_center` IN %(centers)s" if selected_centers is not None else "`tabPatient Appointment`.`cc_center` = %(center)s",
         "`tabPatient Appointment`.`appointment_date` BETWEEN %(start)s AND %(end)s"
     ]
     params = {
         'center': center,
+        'centers': tuple(selected_centers) if selected_centers is not None else (center,),
         'start': str(start),
         'end': str(end),
         'now_ts': now_str
@@ -322,7 +330,14 @@ def _enrich_session_rows(paged, now_rome):
 
 def _filter_scope(center, start, end, practitioner=None):
     require_actor()
-    require_center(center)
+    selected_centers = None
+    if center == '*':
+        from centrochange_core.security.guards import operational_centers
+        selected_centers = [row.name for row in operational_centers()]
+        for site in selected_centers:
+            require_center(site)
+    else:
+        require_center(center)
     start, end = getdate(start), getdate(end)
     if end < start or end - start > timedelta(days=93):
         frappe.throw('Seleziona un intervallo Report di massimo 93 giorni.')
@@ -336,7 +351,7 @@ def _filter_scope(center, start, end, practitioner=None):
         practitioner = my_practitioner
     elif practitioner in ('', 'all', None):
         practitioner = None
-    filters = {'cc_center': center, 'appointment_date': ['between', [start, end]]}
+    filters = {'cc_center': ['in', selected_centers or ['']] if selected_centers is not None else center, 'appointment_date': ['between', [start, end]]}
     if practitioner:
         filters['practitioner'] = practitioner
     return filters, start, end, practitioner

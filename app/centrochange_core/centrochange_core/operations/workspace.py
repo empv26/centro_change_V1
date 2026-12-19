@@ -277,7 +277,7 @@ def appointment_events(appointment):
 
 
 def actor_summary():
-    user = frappe.session.user
+    user = getattr(getattr(frappe, 'session', None), 'user', None) or ''
     full_name = frappe.db.get_value('User', user, 'full_name') or user
     user_roles = set(roles())
     role_label = (
@@ -352,25 +352,85 @@ def bootstrap(center=None):
     from centrochange_core.uat.display import operational_aliases
     from centrochange_core.finance.catalog import public_methods
     modes = public_methods(frappe.db.get_value('Branch', center, 'cc_company'))
-    return {'center':center,'centers':available,'patients':patients,'practitioners':practitioners,'services':services,
-        'packages':packages,'payment_methods':[m['name'] for m in modes], 'payment_labels':{m['name']:m['label'] for m in modes},'roles':roles(),'is_manager':is_manager(),
-        'demo_labels':operational_aliases(center,patients,practitioners,services,packages,available,is_manager())}
+    all_center_names = [row.name for row in available]
+    all_practitioners_map = {}
+    for site_name in all_center_names:
+        site_prac_names = practitioner_names_for_center(site_name)
+        site_filters = {'status': 'Active', 'name': ['in', site_prac_names or ['']]}
+        if 'CC Professional' in roles() and not is_manager():
+            own = practitioner_for()
+            site_filters['name'] = ['in', [own] if own in site_prac_names else ['']]
+        for p_row in current_rows('Healthcare Practitioner', site_filters, fields=['name', 'practitioner_name']):
+            entry = all_practitioners_map.setdefault(p_row.name, {
+                'name': p_row.name, 'practitioner_name': p_row.practitioner_name, 'centers': []
+            })
+            if site_name not in entry['centers']:
+                entry['centers'].append(site_name)
+    all_practitioners = sorted(all_practitioners_map.values(), key=lambda r: (r.get('practitioner_name') or '', r['name']))
+
+    all_services_map = {}
+    for svc in services:
+        all_services_map[svc['name']] = {**svc, 'centers': [center]}
+    for site_name in all_center_names:
+        if site_name == center:
+            continue
+        site_profiles = current_rows('CC Center Service', {'center': site_name, 'enabled': 1}, pluck='appointment_type')
+        site_public = bool(frappe.db.exists('CC Public Booking Route', {'center': site_name, 'enabled': 1}))
+        for profile in site_profiles:
+            if profile in all_services_map:
+                if site_name not in all_services_map[profile]['centers']:
+                    all_services_map[profile]['centers'].append(site_name)
+                continue
+            try:
+                from centrochange_core.service_settings import service_available
+                own = practitioner_for() if 'CC Professional' in roles() and not is_manager() else None
+                if not service_available(profile, site_name, own):
+                    continue
+                svc_entry = {'name': profile, **snapshot(profile, site_name),
+                             'centers': [site_name],
+                             'allowed_practitioners': current_rows('CC Service Practitioner',
+                                 {'parenttype': 'Appointment Type', 'parentfield': 'cc_allowed_practitioners', 'parent': profile}, pluck='practitioner')}
+                for mode in ('sede', 'online'):
+                    try:
+                        if (profile == configured_type(frappe.conf.get('cc_public_first_meeting_types'), mode)
+                                and frappe.db.get_value('Appointment Type', profile, 'cc_first_meeting')):
+                            validate_free_offer(svc_entry, mode)
+                            svc_entry['configured_first_meeting_mode'] = mode
+                            if site_public:
+                                svc_entry['public_first_meeting_mode'] = mode
+                    except PublicOfferError:
+                        pass
+                all_services_map[profile] = svc_entry
+            except Exception:
+                pass
+    all_services = list(all_services_map.values())
+
+    return {'center':center,'centers':available,'patients':patients,'practitioners':practitioners,'all_practitioners':all_practitioners,
+        'services':services,'all_services':all_services,'packages':packages,
+        'payment_methods':[m['name'] for m in modes], 'payment_labels':{m['name']:m['label'] for m in modes},
+        'roles':roles(),'is_manager':is_manager(),'actor':actor_summary(),
+        'demo_labels':operational_aliases(center,patients,all_practitioners or practitioners,all_services or services,packages,available,is_manager())}
 
 
 @frappe.whitelist()
 def schedules(center):
     require_actor()
-    require_center(center)
-    names=frappe.get_list('Practitioner Schedule',filters={'cc_center':center,'disabled':0},pluck='name',page_length=100)
-    result=[]
+    if center == '*':
+        selected = agenda_centers('*')
+        names = frappe.get_list('Practitioner Schedule', filters={'cc_center': ['in', selected or ['']], 'disabled': 0}, pluck='name', page_length=200)
+    else:
+        require_center(center)
+        names = frappe.get_list('Practitioner Schedule', filters={'cc_center': center, 'disabled': 0}, pluck='name', page_length=100)
+    result = []
     for name in names:
-        doc=frappe.get_doc('Practitioner Schedule',name)
+        doc = frappe.get_doc('Practitioner Schedule', name)
         doc.check_permission('read')
-        absences=frappe.get_list('Practitioner Availability',filters={'cc_center':center,'scope_type':'Healthcare Practitioner','scope':doc.cc_practitioner,'type':'Unavailable','docstatus':1},fields=['name','start_date','end_date','start_time','end_time','repeat'],page_length=100)
+        doc_center = getattr(doc, 'cc_center', None) or (None if center == '*' else center)
+        absences = frappe.get_list('Practitioner Availability', filters={'cc_center': doc_center, 'scope_type': 'Healthcare Practitioner', 'scope': doc.cc_practitioner, 'type': 'Unavailable', 'docstatus': 1}, fields=['name', 'start_date', 'end_date', 'start_time', 'end_time', 'repeat'], page_length=100)
         for absence in absences:
-            absence.start_time=str(get_time(absence.start_time))
-            absence.end_time=str(get_time(absence.end_time))
-        result.append({'name':name,'modified':str(doc.modified),'practitioner':doc.cc_practitioner,'absences':absences,'time_slots':[{'day':row.day,'from_time':str(get_time(row.from_time)),'to_time':str(get_time(row.to_time))} for row in doc.time_slots]})
+            absence.start_time = str(get_time(absence.start_time))
+            absence.end_time = str(get_time(absence.end_time))
+        result.append({'name': name, 'center': doc_center, 'modified': str(doc.modified), 'practitioner': doc.cc_practitioner, 'absences': absences, 'time_slots': [{'day': row.day, 'from_time': str(get_time(row.from_time)), 'to_time': str(get_time(row.to_time))} for row in doc.time_slots]})
     return result
 
 
@@ -546,8 +606,9 @@ def management_context(center):
                                  fields=['name', 'full_name', 'enabled'])
     return {'users': [{**dict(row), 'roles': sorted(role_names.get(row.name, []))}
                       for row in visible_users],
-        'memberships': current_rows('CC Center Membership', {'center': center},
-                                    fields=['name', 'user', 'active', 'modified']),
+        'memberships': current_rows('CC Center Membership',
+                                    {'center': ['in', agenda_centers('*') or ['']]} if center == '*' else {'center': center},
+                                    fields=['name', 'user', 'center', 'active', 'modified']),
         'practitioners': current_rows('Healthcare Practitioner',
                                      fields=['name', 'practitioner_name', 'user_id', 'status', 'modified'])}
 
@@ -555,20 +616,41 @@ def management_context(center):
 @frappe.whitelist(methods=['GET'])
 def patient_search(center, query=''):
     """Permission-aware bounded operational identity search; never clinical content."""
-    require_actor(); require_center(center)
+    require_actor()
     from centrochange_core.security.guards import operational_centers
-    if center not in [row.name for row in operational_centers()]:
-        frappe.throw('La sede selezionata non è disponibile.', frappe.PermissionError)
-    query=str(query or '').strip()
-    if len(query)>140:frappe.throw('Il testo di ricerca è troppo lungo.')
-    active_names=set(center_patient_names(center))
-    filters={} if is_manager() else {'name':['in',list(active_names) or ['']]}
-    text='%'+query.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%'
+    available_names = [row.name for row in operational_centers()]
+    if center == '*':
+        selected_centers = available_names
+        for site in selected_centers:
+            require_center(site)
+    else:
+        require_center(center)
+        if center not in available_names:
+            frappe.throw('La sede selezionata non è disponibile.', frappe.PermissionError)
+        selected_centers = [center]
+    query = str(query or '').strip()
+    if len(query) > 140:
+        frappe.throw('Il testo di ricerca è troppo lungo.')
+    patient_centers = {}
+    for site in selected_centers:
+        for pname in center_patient_names(site):
+            patient_centers.setdefault(pname, [])
+            if site not in patient_centers[pname]:
+                patient_centers[pname].append(site)
+    active_names = set(patient_centers)
+    filters = {} if is_manager() else {'name': ['in', sorted(active_names) or ['']]}
+    text = '%' + query.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_') + '%'
     # Non-manager roles use document-scoped Patient permissions, not generic list rights.
     # The narrow internal query is confined to exact current authorized patient/center pairs.
-    lookup=frappe.get_list if is_manager() else frappe.get_all
-    rows=lookup('Patient',filters=filters,
-        or_filters={k:['like',text] for k in ['patient_name','first_name','last_name','name','uid']},
-        fields=['name','patient_name','first_name','last_name','uid'],order_by='patient_name,name',page_length=51)
-    return {'patients':[{**row,'active_assignment':row.name in active_names} for row in rows[:50]],
-        'truncated':len(rows)>50}
+    lookup = frappe.get_list if is_manager() else frappe.get_all
+    rows = lookup('Patient', filters=filters,
+        or_filters={k: ['like', text] for k in ['patient_name', 'first_name', 'last_name', 'name', 'uid']},
+        fields=['name', 'patient_name', 'first_name', 'last_name', 'uid'], order_by='patient_name,name', page_length=51)
+    default_center = selected_centers[0] if selected_centers else ''
+    return {'patients': [{
+                **row,
+                'active_assignment': row.name in active_names,
+                'centers': patient_centers.get(row.name, []),
+                'primary_center': (patient_centers.get(row.name) or [default_center])[0],
+            } for row in rows[:50]],
+        'truncated': len(rows) > 50}

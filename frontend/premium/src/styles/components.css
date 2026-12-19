@@ -494,3 +494,98 @@ tbody td strong { color: var(--cc-ink); font-weight: 600; }
   flex: 1;
   margin-bottom: 0;
 }
+
+
+/* Unified Multi-Center Inline Filters & Site Badges */
+.site-pill-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.site-pill-muted {
+  background: transparent;
+  border-color: transparent;
+  color: var(--cc-muted);
+}
+.site-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--cc-surface-hover);
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  padding: 3px;
+  height: var(--cc-control-h);
+}
+.site-filter-pills button {
+  border: 0;
+  background: transparent;
+  color: var(--cc-muted);
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.site-filter-pills button:hover { color: var(--cc-ink); }
+.site-filter-pills button[aria-pressed="true"] {
+  background: var(--cc-surface);
+  color: var(--cc-primary);
+  box-shadow: var(--cc-shadow-xs);
+}
+.inline-site-select {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--cc-control-h);
+  min-width: 148px;
+}
+.inline-site-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  height: var(--cc-control-h);
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: var(--cc-text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+.inline-site-select select:hover { border-color: var(--cc-border-strong); }
+.inline-site-select svg {
+  position: absolute;
+  right: 10px;
+  width: 15px;
+  height: 15px;
+  color: var(--cc-muted);
+  pointer-events: none;
+}
+.schedule-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.schedule-card-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.schedule-card-person h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+@media (max-width: 600px) {
+  .site-filter-pills {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}

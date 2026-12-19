@@ -1,11 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Printer, Search } from 'lucide-react'
+import { ArrowRight, ChevronDown, Printer, Search } from 'lucide-react'
 import { displayDate, money, recentPaymentStart, requestKey, romeToday, type Boot, type FinanceBoot, type Row } from './api'
 import { archiveDetail, createArchive, creatableKinds, documentDetail, documentPreview, editableKinds, financeKinds, listArchive, saveArchive, type ArchiveKind, type ArchiveRecord, type FinanceDocument, type PrintPreview } from './scoped_api'
 import { Disclosure, Button, DataTable, DateInput, Empty, Field, FormError, Heading, Modal, SearchableSelect } from './ui'
 import { financeFieldValue } from './finance_locale'
 import { demoText, serviceLabel, syntheticCode, syntheticLetter } from './demo_labels'
-import { centerNameFor, paymentMethodLabel } from './display_names'
+import { centerName, centerNameFor, paymentMethodLabel, sortCenters } from './display_names'
 
 type FieldSpec = { key: string; label: string; edit?: boolean; required?: boolean; kind?: 'text' | 'number' | 'email' | 'select'; values?: { value: string; label: string }[] }
 type ScopedArchiveKind = Exclude<ArchiveKind, 'Patient' | 'Healthcare Practitioner'>
@@ -55,7 +55,8 @@ const archiveCatalogName = (kind: ArchiveKind, row: Row) => {
 }
 
 /** Live candidate: reads only approved projections; writes only manager-scoped existing records. */
-export function ScopedArchive({ boot, financeBoot, center }: { boot: Boot | null; financeBoot: FinanceBoot | null; center: string }) {
+export function ScopedArchive({ boot, financeBoot, center, onCenterChange }: { boot: Boot | null; financeBoot: FinanceBoot | null; center: string; onCenterChange?: (next: string) => void }) {
+  const archiveCenters = boot?.centers?.length ? boot.centers : financeBoot?.centers ?? []
   const manager = !!boot?.roles.includes('CC Manager') || !!financeBoot?.is_manager
   const visible = specs.filter(spec => spec.group === 'Catalogo' ? manager && !!boot : !!financeBoot)
   const [kind, setKind] = useState<ScopedArchiveKind>(() => {
@@ -307,7 +308,7 @@ export function ScopedArchive({ boot, financeBoot, center }: { boot: Boot | null
     {!selected && !draft && !confirm && <><Heading eyebrow="GESTIONE" title="Archivi" subtitle="Consulta catalogo, tariffe e documenti della sede." />
     <div className="archive-layout"><nav className="archive-menu" aria-label="Tipi di archivio">{groups.map(group => <div key={group}><h2>{group}</h2>{visible.filter(s => s.group === group).map(s => <button key={s.kind} aria-label={s.label} className={spec.kind === s.kind ? 'active' : ''} aria-current={spec.kind === s.kind ? 'page' : undefined} onClick={() => change(s.kind)}>{s.label}</button>)}</div>)}</nav>
       <section className="panel archive-panel"><div className="panel-toolbar"><div className="panel-title"><h2>{spec.label}</h2><p>{rows.length} {rows.length === 1 ? 'scheda' : 'schede'} · {centerNameFor(center, boot?.centers?.length ? boot.centers : financeBoot?.centers ?? [])}{hasMore ? ' · altri risultati disponibili nella ricerca dedicata' : ''}</p></div><div className="form-actions">{manager && creatableKinds.includes(kind) && <Button data-archive-create onClick={beginCreate}>Nuova scheda</Button>}<Button variant="secondary" onClick={() => void refresh(spec.kind, debouncedSearch)} disabled={loading}>Ricarica</Button></div></div>
-        <div className="archive-filters"><label className="search-inline"><Search size={17} /><input type="search" aria-label={`Cerca in ${spec.label.toLocaleLowerCase('it-IT')}`} placeholder={`Cerca in ${spec.label.toLocaleLowerCase('it-IT')}…`} value={search} onChange={e => setSearch(e.target.value)} /></label>{kind === 'Payment Entry' && <div className="archive-dates"><Field label="Dal"><DateInput value={paymentStart} onChange={setPaymentStart} calendarLabel="data iniziale pagamenti" /></Field><Field label="Al"><DateInput value={paymentEnd} onChange={setPaymentEnd} calendarLabel="data finale pagamenti" /></Field><Button variant="secondary" disabled={loading} onClick={() => void refresh(spec.kind, debouncedSearch)}>Aggiorna</Button></div>}</div>
+        <div className="archive-filters">{archiveCenters.length > 1 && onCenterChange && <label className="inline-site-select"><span className="sr-only">Sede archivio</span><select aria-label="Sede archivio" value={center} onChange={e => onCenterChange(e.target.value)}>{sortCenters(archiveCenters).map(c => <option key={c.name} value={c.name}>{centerName(c)}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></label>}<label className="search-inline"><Search size={17} /><input type="search" aria-label={`Cerca in ${spec.label.toLocaleLowerCase('it-IT')}`} placeholder={`Cerca in ${spec.label.toLocaleLowerCase('it-IT')}…`} value={search} onChange={e => setSearch(e.target.value)} /></label>{kind === 'Payment Entry' && <div className="archive-dates"><Field label="Dal"><DateInput value={paymentStart} onChange={setPaymentStart} calendarLabel="data iniziale pagamenti" /></Field><Field label="Al"><DateInput value={paymentEnd} onChange={setPaymentEnd} calendarLabel="data finale pagamenti" /></Field><Button variant="secondary" disabled={loading} onClick={() => void refresh(spec.kind, debouncedSearch)}>Aggiorna</Button></div>}</div>
         {(loading || pendingQuery) && <p className="panel-loading" role="status">Caricamento…</p>}{error && <p className="alert error" role="alert">{error}</p>}
         {!error && !loading && !pendingQuery && (filtered.length ? <DataTable rows={filtered} columns={columns} onRow={row => void open(row as ArchiveRecord)} /> : <Empty title={search.trim() ? "Nessuna scheda trovata" : "Nessuna scheda presente"} detail={search.trim() ? "Prova un nome o un numero di documento diverso." : kind === "Payment Entry" ? "Nessun pagamento nel periodo selezionato." : "Questo archivio è ancora vuoto per la sede selezionata."} />)}
         {!pendingQuery && hasMore && <div className="archive-more"><Button variant="secondary" onClick={() => void more()} disabled={loading}>Carica altri</Button></div>}

@@ -134,7 +134,7 @@ async function round(browser, width, iteration) {
     stage = 'authentication'; await login(page, cfg.manager.name, cfg.manager.password)
     stage = 'access-ui'; await page.goto(base + '/premium#Gestione%20accessi', { waitUntil: 'networkidle' })
     await page.getByRole('heading', { name: 'Gestione accessi', exact: true }).waitFor()
-    const center = page.locator('.center-selector select'); if (await center.count()) await center.selectOption(cfg.a)
+    const center = page.getByRole('combobox', { name: 'Sede appartenenze' }); if (await center.count()) await center.selectOption(cfg.a)
     await page.getByRole('heading', { name: 'Gestione accessi', exact: true }).waitFor()
     let proPage
     for (const active of ['1', '0', '1']) {

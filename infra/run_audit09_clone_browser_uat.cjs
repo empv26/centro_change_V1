@@ -208,7 +208,7 @@ print(json.dumps({
 
   async function openArchives(page) {
     await page.goto(`http://centrochange.local:${PORT}/premium#Archivi`, { waitUntil: 'networkidle' });
-    const centerPicker = page.locator('.center-selector select');
+    const centerPicker = page.getByRole('combobox', { name: 'Sede archivio' });
     await centerPicker.waitFor({ state: 'visible', timeout: 15000 });
     await centerPicker.selectOption(env.center);
     await page.waitForSelector('.archive-layout', { timeout: 15000 });

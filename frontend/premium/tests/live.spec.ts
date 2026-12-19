@@ -68,8 +68,9 @@ test('UAT priority: live weekly grid, Professionals, report and manifest-owned d
   try {
     const page = await context.newPage()
     await page.goto('/premium#Agenda')
-    await expect(page.locator('.center-selector select')).toBeVisible()
-    await page.locator('.center-selector select').selectOption(fixture.center_a)
+    await expect(page.locator('.topbar .center-selector')).toHaveCount(0)
+    await expect(page.getByRole('combobox', { name: 'Sede agenda' })).toBeVisible()
+    await page.getByRole('combobox', { name: 'Sede agenda' }).selectOption(fixture.center_a)
     await expect(page.locator('.segmented button.selected')).toHaveText('Settimana')
     await expect(page.locator('.week-day')).toHaveCount(7)
     const alignment = await page.locator('.week-grid').evaluate(grid => {
@@ -151,7 +152,7 @@ test('all eleven live archives render a list or a genuine empty state', async ({
   try {
     const page = await context.newPage()
     await page.goto('/premium#Archivi')
-    const selector = page.locator('.center-selector select')
+    const selector = page.getByRole('combobox', { name: 'Sede archivio' })
     await expect(selector).toBeVisible()
     if (await selector.inputValue() !== fixture.center_a) await selector.selectOption(fixture.center_a)
     await expect(page.getByRole('navigation', { name: 'Tipi di archivio' })).toBeVisible()
@@ -176,7 +177,7 @@ test('eleven live detail cards open with authorized records', async ({ browser }
   try {
     const page = await context.newPage()
     await page.goto('/premium#Archivi')
-    const selector = page.locator('.center-selector select')
+    const selector = page.getByRole('combobox', { name: 'Sede archivio' })
     await expect(selector).toBeVisible()
     if (await selector.inputValue() !== fixture.center_a) await selector.selectOption(fixture.center_a)
     await expect(page.getByRole('navigation', { name: 'Tipi di archivio' })).toBeVisible()
@@ -207,7 +208,7 @@ test('principal live sections render without page overflow', async ({ browser },
   try {
     const page = await context.newPage()
     await page.goto('/premium#Agenda')
-    const selector = page.locator('.center-selector select')
+    const selector = page.getByRole('combobox', { name: 'Sede archivio' })
     await expect(selector).toBeVisible()
     if (await selector.inputValue() !== fixture.center_a) await selector.selectOption(fixture.center_a)
     const views = ['Agenda', 'Pazienti', 'Servizi', 'Disponibilità', 'Report',

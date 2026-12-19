@@ -60,11 +60,18 @@ def _practitioner(center, doc):
 @frappe.whitelist(methods=['GET'])
 def patients(center, limit=50, offset=0, search=''):
     limit, offset = page(limit, offset)
-    require_center(center)
+    if center == '*':
+        from centrochange_core.security.guards import operational_centers
+        selected_centers = [row.name for row in operational_centers()]
+        for site in selected_centers:
+            require_center(site)
+    else:
+        require_center(center)
+        selected_centers = [center]
     search = bounded(search, 'Ricerca', 100, required=False)
     filters = {}
     if not is_manager():
-        allowed = sorted(patient for patient, assigned_center in patient_contexts() if assigned_center == center)
+        allowed = sorted({patient for patient, assigned_center in patient_contexts() if assigned_center in selected_centers})
         filters['name'] = ['in', allowed or ['']]
     options = {}
     if search:
@@ -76,11 +83,30 @@ def patients(center, limit=50, offset=0, search=''):
                   fields=['name', 'patient_name', 'first_name', 'last_name', 'email', 'modified'],
                   order_by='patient_name,name', start=offset, page_length=limit + 1, **options)
     row_names = [row.name if hasattr(row, 'name') else row['name'] for row in rows[:limit]]
-    active = set(frappe.get_all('CC Patient Assignment',
-        filters={'center': center, 'active': 1, 'patient': ['in', row_names or ['']]},
-        pluck='patient'))
+    patient_centers = {}
+    if center == '*':
+        assign_rows = frappe.get_all('CC Patient Assignment',
+            filters={'center': ['in', selected_centers or ['']], 'active': 1, 'patient': ['in', row_names or ['']]},
+            fields=['patient', 'center'])
+        for a in assign_rows:
+            p_id = a.get('patient') if isinstance(a, dict) else getattr(a, 'patient', None)
+            c_id = a.get('center') if isinstance(a, dict) else getattr(a, 'center', None)
+            if p_id and c_id:
+                patient_centers.setdefault(p_id, [])
+                if c_id not in patient_centers[p_id]:
+                    patient_centers[p_id].append(c_id)
+        active = set(patient_centers)
+    else:
+        active = set(frappe.get_all('CC Patient Assignment',
+            filters={'center': center, 'active': 1, 'patient': ['in', row_names or ['']]},
+            pluck='patient'))
+        for p_id in active:
+            patient_centers[p_id] = [center]
+    default_center = selected_centers[0] if selected_centers else ''
     return {'rows': [{**(row if isinstance(row, dict) else vars(row)),
-                      'active_assignment': (row.name if hasattr(row, 'name') else row['name']) in active}
+                      'active_assignment': (row.name if hasattr(row, 'name') else row['name']) in active,
+                      'centers': patient_centers.get(row.name if hasattr(row, 'name') else row['name'], []),
+                      'primary_center': (patient_centers.get(row.name if hasattr(row, 'name') else row['name']) or [default_center])[0]}
                      for row in rows[:limit]],
             'has_more': len(rows) > limit}
 
@@ -339,19 +365,34 @@ def patient_creation_options(center):
 @frappe.whitelist(methods=['GET'])
 def practitioners(center, limit=50, offset=0, search=''):
     limit, offset = page(limit, offset)
-    require_center(center)
-    require_operational_center(center)
-    search = bounded(search, 'Ricerca', 100, required=False)
     from centrochange_core.security.guards import practitioner_names_for_center
-    names = practitioner_names_for_center(center)
-    # Director practitioner links exist for booking and calendar filtering,
-    # but director accounts belong to the administrative interface only.
-    routes = frappe.get_all('CC Public Booking Route',
-        filters={'center': center, 'route': ['in', ['Marco', 'Francesca']]}, pluck='practitioner')
-    director_names = {name for name in routes if name in names and
-        (user := frappe.db.get_value('Healthcare Practitioner', name, 'user_id')) and
-        (user == 'Administrator' or 'CC Manager' in roles(user))}
-    names = [name for name in names if name not in director_names]
+    if center == '*':
+        from centrochange_core.security.guards import operational_centers
+        selected_centers = [row.name for row in operational_centers()]
+        for site in selected_centers:
+            require_center(site)
+            require_operational_center(site)
+    else:
+        require_center(center)
+        require_operational_center(center)
+        selected_centers = [center]
+    search = bounded(search, 'Ricerca', 100, required=False)
+    prac_centers = {}
+    for site in selected_centers:
+        site_names = practitioner_names_for_center(site)
+        # Director practitioner links exist for booking and calendar filtering,
+        # but director accounts belong to the administrative interface only.
+        routes = frappe.get_all('CC Public Booking Route',
+            filters={'center': site, 'route': ['in', ['Marco', 'Francesca']]}, pluck='practitioner')
+        director_names = {name for name in routes if name in site_names and
+            (user := frappe.db.get_value('Healthcare Practitioner', name, 'user_id')) and
+            (user == 'Administrator' or 'CC Manager' in roles(user))}
+        for name in site_names:
+            if name not in director_names:
+                prac_centers.setdefault(name, [])
+                if site not in prac_centers[name]:
+                    prac_centers[name].append(site)
+    names = list(prac_centers)
     filters = {'name': ['in', names or ['']]}
     if not is_manager():
         own = practitioner_for()
@@ -382,7 +423,20 @@ def practitioners(center, limit=50, offset=0, search=''):
     rows = frappe.get_list('Healthcare Practitioner', filters=filters, **options,
                            fields=['name', 'practitioner_name', 'first_name', 'last_name', 'user_id', 'status', 'modified'],
                            order_by='practitioner_name,name', start=offset, page_length=limit + 1)
-    return {'rows': rows[:limit], 'has_more': len(rows) > limit}
+    default_center = selected_centers[0] if selected_centers else ''
+    enriched = []
+    for row in rows[:limit]:
+        r_name = row['name'] if isinstance(row, dict) else getattr(row, 'name', None)
+        c_list = prac_centers.get(r_name, [default_center] if default_center else [])
+        primary = c_list[0] if c_list else default_center
+        if isinstance(row, dict):
+            row['centers'] = c_list
+            row['primary_center'] = primary
+        else:
+            setattr(row, 'centers', c_list)
+            setattr(row, 'primary_center', primary)
+        enriched.append(row)
+    return {'rows': enriched, 'has_more': len(rows) > limit}
 
 
 @frappe.whitelist(methods=['POST'])

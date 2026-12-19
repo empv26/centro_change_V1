@@ -11,7 +11,14 @@ MAX_ROWS = 20000
 @frappe.whitelist(methods=['GET'])
 def professional(center, start, end, practitioner=None, payment_state='Tutti'):
     require_finance_manager()
-    require_finance(center)
+    if center == '*':
+        from centrochange_core.security.guards import operational_centers
+        selected_centers = [row.name for row in operational_centers()]
+        for site in selected_centers:
+            require_finance(site)
+    else:
+        require_finance(center)
+        selected_centers = [center]
     allowed = {'Tutti', 'Saldata', 'Parziale', 'Da incassare', 'Non dovuto', 'Da definire', 'In programma'}
     if payment_state not in allowed:
         frappe.throw('Stato pagamento non valido.')
@@ -23,7 +30,8 @@ def professional(center, start, end, practitioner=None, payment_state='Tutti'):
         period.extend(reporting.sessions(center, start, end, practitioner=practitioner, page=page, page_length=1000)['appointments'])
     # All receipts, including those for older sessions, are needed to compute
     # cash by receipt date and current balances by appointment date separately.
-    receipts = current_rows('CC Operational Receipt', {'center': center}, fields=['patient', 'receipt_date', 'allocations'])
+    receipt_filters = {'center': ['in', selected_centers or ['']]} if center == '*' else {'center': center}
+    receipts = current_rows('CC Operational Receipt', receipt_filters, fields=['patient', 'center', 'receipt_date', 'allocations'])
     if len(receipts) > MAX_ROWS:
         frappe.throw('Il registro richiede una ricerca più limitata.')
     by_name = {row['name']: dict(row) for row in period}
@@ -42,7 +50,8 @@ def professional(center, start, end, practitioner=None, payment_state='Tutti'):
                 if row is None:
                     row = frappe.db.get_value('Patient Appointment', name,
                         ['name', 'patient', 'cc_center', 'practitioner', 'cc_price_snapshot', 'cc_currency_snapshot', 'cc_economic_state', 'cc_paid'], as_dict=True)
-                if not row or row.get('patient') != receipt.patient or row.get('cc_center') != center:
+                expected_center = receipt.get('center') if isinstance(receipt, dict) else getattr(receipt, 'center', None)
+                if not row or row.get('patient') != receipt.patient or row.get('cc_center') != (expected_center if center == '*' else center):
                     raise ValueError()
                 if practitioner and row.get('practitioner') != practitioner:
                     continue

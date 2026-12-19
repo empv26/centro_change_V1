@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { ArrowDownRight, ArrowUpRight, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { displayDate, money, romeToday, type Row } from './api'
+import { displayDate, money, romeToday, type Center, type Row } from './api'
+import { centerName, shortSiteFor, sortCenters } from './display_names'
 import { demoText } from './demo_labels'
 
 export type Feedback = (message: string, fail?: boolean) => void
@@ -314,3 +315,34 @@ export function DataTable({ rows, columns, onRow, emptyTitle = 'Nessun elemento'
 }
 export const dateColumn = (key: string, label: string) => ({ key, label, render: (v: unknown) => displayDate(v) })
 export const moneyColumn = (key: string, label: string) => ({ key, label, render: (v: unknown) => money(v) })
+
+
+export function SiteBadges({ centers, allCenters, fallback }: { centers?: string[]; allCenters: Center[]; fallback?: string }) {
+  const raw = (centers && centers.length ? centers : fallback ? [fallback] : []).filter(Boolean)
+  if (!raw.length) return <span className="site-pill site-pill-muted">—</span>
+  const ordered = sortCenters(allCenters)
+  const sorted = [...new Set(raw)].sort((a, b) => {
+    const ia = ordered.findIndex(c => c.name === a)
+    const ib = ordered.findIndex(c => c.name === b)
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib)
+  })
+  return <span className="site-pill-group">{sorted.map(id => {
+    const full = allCenters.find(c => c.name === id) ? centerName(allCenters.find(c => c.name === id)!) : id
+    return <span key={id} className="site-pill" title={full}>{shortSiteFor(id, allCenters)}</span>
+  })}</span>
+}
+
+export function SiteFilterPills({ value, onChange, centers, label = 'Filtra per sede' }: {
+  value: string; onChange: (next: string) => void; centers: Center[]; label?: string
+}) {
+  if (centers.length <= 1) return null
+  const ordered = sortCenters(centers)
+  return <div className="site-filter-pills" role="group" aria-label={label}>
+    <button type="button" aria-pressed={value === '*'} onClick={() => onChange('*')}>Tutte</button>
+    {ordered.map(c => (
+      <button type="button" key={c.name} aria-pressed={value === c.name} title={centerName(c)} onClick={() => onChange(c.name)}>
+        {shortSiteFor(c.name, ordered)}
+      </button>
+    ))}
+  </div>
+}

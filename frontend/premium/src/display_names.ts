@@ -18,6 +18,18 @@ export function centerNameFor(identifier: string, centers: Center[]): string {
   return center ? centerName(center) : 'Sede non disponibile'
 }
 
+export function shortSiteLabel(label: string): string {
+  return label.replace(/^Centro Change\s*[—–-]\s*/i, '').trim() || label
+}
+
+export function shortSiteFor(identifier: string, centers: Center[]): string {
+  return shortSiteLabel(centerNameFor(identifier, centers))
+}
+
+export function sortCenters(centers: Center[]): Center[] {
+  return [...centers].sort((a, b) => centerName(a).localeCompare(centerName(b), 'it-IT', { numeric: true }))
+}
+
 export function practitionerName(practitioner: Practitioner): string {
   const alias = demoText(practitioner.name)
   if (alias !== practitioner.name) return alias
