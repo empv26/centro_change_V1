@@ -88,3 +88,12 @@ Aggiungere alla prova [prima fattura, cambio intestatario e impostazioni](CC-V1-
 | Commercialista | Contratto del tracciato e versione di destinazione | Import di esempio, scarti e somme di controllo per registri e partite |
 
 Tutte le attivazioni richiedono un passaggio separato. Nessun acquisto, invio o collegamento esterno è previsto dal collaudo sintetico.
+
+
+### Checklist tecnica di cutover produzione (#25)
+
+- [ ] Ambiente produzione separato senza `centrochange-demo.conf` e senza `sub_filter` demo in Nginx.
+- [ ] `site_config.json` di produzione verificato: `cc_synthetic_dev`, `cc_presentation_intake` e `mute_emails` disattivati secondo mandato.
+- [ ] Header HTTPS verificati (`curl -sI`): cookie con flag `Secure`, singolo `Referrer-Policy`, `Permissions-Policy`, `Content-Security-Policy` senza violazioni console.
+- [ ] `scheduler` con `mem_limit: 320m`, `healthcheck` Docker `healthy` su tutti i container e swap host `2 GB` attivo.
+- [ ] Backup giornaliero cifrato off-host attivo (`/etc/cron.d/centrochange-backup`) e almeno un restore isolato verificato con esito `PASS`.

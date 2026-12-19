@@ -19,6 +19,12 @@ services:
       GUNICORN_THREADS: "4"
       GUNICORN_WORKERS: "2"
       GUNICORN_TIMEOUT: "120"
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/method/ping", timeout=3)'"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       db: {condition: service_healthy}
       redis-cache: {condition: service_healthy}
@@ -36,11 +42,17 @@ services:
       BACKEND: backend:8000
       SOCKETIO: websocket:9000
       FRAPPE_SITE_NAME_HEADER: centrochange.local
-      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_ADDRESS: ${CC_TRUSTED_PROXY_CIDR:-172.16.0.0/12}
       UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
       UPSTREAM_REAL_IP_RECURSIVE: "off"
     ports:
       - "127.0.0.1:${HTTP_PORT:?Set local DEV HTTP_PORT}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/api/method/ping >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     depends_on:
       backend: {condition: service_started}
       websocket: {condition: service_started}
@@ -50,6 +62,11 @@ services:
     command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
     mem_limit: 160m
     memswap_limit: 160m
+    healthcheck:
+      test: ["CMD-SHELL", "node -e 'const s=require("net").connect(9000,"127.0.0.1",()=>{s.end();process.exit(0)});s.on("error",()=>process.exit(1))'"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
     depends_on:
       redis-queue: {condition: service_healthy}
 
@@ -58,6 +75,11 @@ services:
     command: ["bench", "worker", "--queue", "short,default"]
     mem_limit: 320m
     memswap_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'bench.*worker|rq.worker' >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       db: {condition: service_healthy}
       redis-cache: {condition: service_healthy}
@@ -68,6 +90,11 @@ services:
     command: ["bench", "worker", "--queue", "long,default,short"]
     mem_limit: 320m
     memswap_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'bench.*worker|rq.worker' >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       db: {condition: service_healthy}
       redis-cache: {condition: service_healthy}
@@ -76,8 +103,13 @@ services:
   scheduler:
     <<: *application
     command: ["bench", "schedule"]
-    mem_limit: 160m
-    memswap_limit: 160m
+    mem_limit: 320m
+    memswap_limit: 320m
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'bench.*schedule|frappe.utils.scheduler' >/dev/null"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
     depends_on:
       db: {condition: service_healthy}
       redis-cache: {condition: service_healthy}

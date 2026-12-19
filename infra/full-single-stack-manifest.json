@@ -199,7 +199,7 @@
     "centrochange_core/operations/reporting.py": "e47216e8594eb4bdf28f0fe3b1511c2b383cc29e792d510148949881a00ee766",
     "centrochange_core/operations/search_acceptance.py": "8d050fec56a8f7918ea60744733bb49c685f6f13ef703691782f67e9b08cddc2",
     "centrochange_core/operations/surfaces_acceptance.py": "e312319a869c732a6d967c64b09db307817e8e3cdbce8eb270d145b439c0e03e",
-    "centrochange_core/operations/website_brand.py": "39fc4eed28e7d2a50215c4d517d35a13d8dad6969b09139341e4eec59fbceb38",
+    "centrochange_core/operations/website_brand.py": "9e5a6b47361bf226c4cce23219dc4acc4c95f768a7f7c44762234e441b5df303",
     "centrochange_core/operations/workspace.py": "9598b228c304b75ec1f0111a0c5a4669f4d745f1618d8036cfaac807dc1ad836",
     "centrochange_core/patches.txt": "b924e49d3d53ed7bf9fc59c95bfb7355e988208bbdf7dc46341cac1c887fca24",
     "centrochange_core/patches/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
