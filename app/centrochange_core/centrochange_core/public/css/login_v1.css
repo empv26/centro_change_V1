@@ -66,8 +66,61 @@ body[data-path="login"] .toggle-password {
   stroke: currentColor;
 }
 body[data-path="login"] .toggle-password:focus-visible {
-  outline: 3px solid var(--tblr-primary, #12665f);
+  outline: 3px solid var(--tblr-primary, #2075b9);
   outline-offset: 4px;
   border-radius: .25rem;
 }
 body[data-path="login"] footer { display: none; }
+
+/* Centro Change unified brand alignment */
+body[data-path="login"] {
+  --tblr-primary: #2075b9;
+  --tblr-primary-rgb: 32, 117, 185;
+  background: #f7f9fc;
+  color: #1e2d40;
+}
+body[data-path="login"] .page-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(24, 48, 78, 0.07);
+}
+body[data-path="login"] .form-control {
+  min-height: 40px;
+  border-color: #cbd5e1;
+  border-radius: 8px;
+}
+body[data-path="login"] .form-control:focus {
+  border-color: #3899eb;
+  box-shadow: 0 0 0 3px rgba(56, 153, 235, 0.22);
+}
+body[data-path="login"] .btn-primary,
+body[data-path="login"] .btn-login {
+  min-height: 40px;
+  border-radius: 8px;
+  background-color: #2075b9;
+  border-color: #2075b9;
+  font-weight: 600;
+}
+body[data-path="login"] .btn-primary:hover,
+body[data-path="login"] .btn-login:hover {
+  background-color: #195f99;
+  border-color: #195f99;
+}
+body[data-path="login"] .btn-login-option,
+body[data-path="login"] .social-logins .btn {
+  min-height: 40px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+body[data-path="login"] .forgot-password-message {
+  margin-top: 6px;
+}
+body[data-path="login"] .forgot-password-message a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 2px;
+  color: #2075b9;
+}

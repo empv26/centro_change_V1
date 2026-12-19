@@ -138,7 +138,8 @@ def bootstrap(center=None):
         if allowed(user, True):
             for office in assigned:
                 by_office[office].append(user)
-    return {'office_assignees':by_office, 'administration_team':team, 'centers':scopes,'center':center,'can_write':allowed(write=True),'is_manager':is_manager(),
+    from centrochange_core.operations.workspace import actor_summary
+    return {'office_assignees':by_office, 'administration_team':team, 'centers':scopes,'center':center,'can_write':allowed(write=True),'is_manager':is_manager(),'actor':actor_summary(),
         'customers':customers,'suppliers':suppliers,
         'accounts':masters('Account',['name','root_type','account_type','is_group','disabled','company']),
         'items':items,

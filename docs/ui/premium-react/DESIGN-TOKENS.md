@@ -1,6 +1,6 @@
 # Design tokens — #148
 
-Source of brand hues: official Centro Change CSS, verified 2026-10-21. CSS implementation: `frontend/premium/src/style.css`.
+Source of brand hues: official Centro Change CSS, verified 2026-10-21. CSS implementation: `frontend/premium/src/tokens.css` (importato da `style.css` e condiviso da `finance_workspace.css` e `login_v1.css`).
 
 | Token | Value | Use |
 |---|---|---|
