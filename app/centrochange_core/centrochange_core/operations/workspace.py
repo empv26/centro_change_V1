@@ -276,8 +276,6 @@ def appointment_events(appointment):
     return result
 
 
-@frappe.whitelist()
-
 def actor_summary():
     user = frappe.session.user
     full_name = frappe.db.get_value('User', user, 'full_name') or user
@@ -292,12 +290,13 @@ def actor_summary():
     return {'user': user, 'full_name': full_name, 'role_label': role_label}
 
 
+@frappe.whitelist()
 def bootstrap(center=None):
     from centrochange_core.security.guards import practitioner_for,current_rows,operational_centers
     require_actor()
     available=operational_centers()
     if not available:
-        return {'centers':[],'patients':[],'practitioners':[],'services':[],'payment_methods':[],'roles':roles(),'is_manager':is_manager(),'actor':actor_summary(),'actor':actor_summary(),'demo_labels':{}}
+        return {'centers':[],'patients':[],'practitioners':[],'services':[],'payment_methods':[],'roles':roles(),'is_manager':is_manager(),'actor':actor_summary(),'demo_labels':{}}
     center=center or available[0].name
     require_center(center)
     if center not in [row.name for row in available]:
