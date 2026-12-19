@@ -2,7 +2,7 @@ import { PatientBilling } from './patient_billing'
 import { useEffect, useRef, useState } from 'react'
 import { type Boot, type FinanceBoot, type Patient, type Row, displayDate, money, ops, finance, requestKey, romeToday, time } from './api'
 import { demoPatient, demoText, serviceLabel } from './demo_labels'
-import { auditActorName, closureName, practitionerNameFor } from './display_names'
+import { auditActorName, centerNameFor, closureName, practitionerNameFor, shortSiteFor } from './display_names'
 import { AppointmentTimeline } from './appointment_timeline'
 import { NoteHistory } from './note_history'
 import { PatientAssignments } from './patient_assignments'
@@ -230,7 +230,7 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
   }
   const correct = (row: Row, privateNote: boolean) => { setCorrects(String(row.name)); setNote(String(row.content ?? '')); setNotePrivate(privateNote) }
 
-  const header = <header className="patient-page-header"><button type="button" className="patient-back" onClick={onClose}>← Torna ai pazienti</button><h1>{appointment ? 'Dettaglio seduta' : profile ? patientLabel : 'Scheda paziente'}</h1></header>
+  const header = <header className="patient-page-header"><button type="button" className="patient-back" onClick={onClose}>← Torna ai pazienti</button><h1>{appointment ? 'Dettaglio seduta' : profile ? patientLabel : 'Scheda paziente'}{!appointment && boot.centers.length > 1 && <span className="site-pill" title={centerNameFor(center, boot.centers)}>{shortSiteFor(center, boot.centers)}</span>}</h1></header>
   if (!profile) return <article className="patient-detail-page">
     {header}
     {loading && <p role="status">Caricamento scheda paziente…</p>}

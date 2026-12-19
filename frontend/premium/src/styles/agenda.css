@@ -28,8 +28,8 @@
   max-height: min(74vh, 840px);
 }
 .week-grid {
-  --professional-track: 204px;
-  --day-track: 142px;
+  --professional-track: 162px;
+  --day-track: 124px;
   --week-tracks: var(--professional-track) repeat(7, minmax(var(--day-track), 1fr));
   --week-top-offset: 68px;
   min-width: calc(var(--professional-track) + 7 * var(--day-track));

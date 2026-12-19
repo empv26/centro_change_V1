@@ -789,7 +789,7 @@ export function Patients({ boot, center, feedback, refreshBoot, financeBoot, onO
     let live = true
     setRows([]); setLoading(true); setError(''); setTruncated(false)
     ops<{ patients: Patient[]; truncated: boolean }>('workspace.patient_search', { center: queryCenter, query: search })
-      .then(result => { if (live) { const merged = [...new Map([...result.patients, ...aliases].map(row => [row.name, row])).values()]; setRows(merged.slice(0, 50)); setTruncated(result.truncated || merged.length > 50); setLoading(false) } })
+      .then(result => { if (live) { const rawMerged = [...new Map([...result.patients, ...aliases].map(row => [row.name, row])).values()]; const merged = queryCenter !== '*' && !term ? rawMerged.filter(row => row.active_assignment !== false) : rawMerged; setRows(merged.slice(0, 50)); setTruncated(result.truncated || merged.length > 50); setLoading(false) } })
       .catch(cause => { if (live) { setRows([]); setError(getError(cause)); setLoading(false) } })
     return () => { live = false }
   }, [center, siteFilter, search, boot])

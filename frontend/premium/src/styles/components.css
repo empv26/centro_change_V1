@@ -544,13 +544,19 @@ tbody td strong { color: var(--cc-ink); font-weight: 600; }
   min-width: 148px;
 }
 .inline-site-select select {
-  appearance: none;
-  -webkit-appearance: none;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
   height: var(--cc-control-h);
-  padding: 0 32px 0 12px;
-  border: 1px solid var(--cc-border);
+  padding: 0 34px 0 12px;
+  line-height: 38px;
+  border: 1px solid var(--cc-border-strong);
   border-radius: var(--cc-radius-md);
-  background: var(--cc-surface);
+  background-color: var(--cc-surface);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px 15px;
   color: var(--cc-ink);
   font-size: var(--cc-text-xs);
   font-weight: 600;
@@ -588,4 +594,128 @@ tbody td strong { color: var(--cc-ink); font-weight: 600; }
     max-width: 100%;
     overflow-x: auto;
   }
+}
+
+
+/* Hide redundant icon inside .inline-site-select (single SVG chevron via CSS background) */
+.inline-site-select svg { display: none !important; }
+.inline-site-select select { width: 100%; }
+
+/* Spacious 2-col Disponibilità cards + single-line time ranges */
+.schedule-grid.availability-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.site-hour-btn span {
+  white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .schedule-grid.availability-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* PatientDetail header pill & email tile wrapping */
+.patient-page-header h1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.patient-tab-summary .property-list,
+.professional-detail-page .property-list {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+.patient-tab-summary .property-list dd,
+.professional-detail-page .property-list dd {
+  overflow-wrap: break-word;
+  word-break: normal;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-ink);
+  font-weight: 500;
+}
+
+/* Clean Medical Notifications List */
+.notice-list {
+  margin: 0;
+  padding: 0 var(--cc-sp-6);
+  list-style: none;
+}
+.notice-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid #f1f5f9;
+}
+.notice-entry:first-child { border-top: 0; }
+.notice-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: var(--cc-primary);
+  background: var(--cc-primary-soft);
+  border: 1px solid var(--cc-primary-border);
+  border-radius: var(--cc-radius-md);
+  flex: none;
+}
+.notice-content {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.notice-title,
+.notice-actions,
+.notice-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.notice-title h3 {
+  margin: 0;
+  font-size: var(--cc-text-md);
+  font-weight: 600;
+  color: var(--cc-ink);
+}
+.notice-recipient {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-ink-secondary);
+}
+.notice-message {
+  margin: 0;
+  font-size: var(--cc-text-sm);
+  color: var(--cc-muted);
+}
+.notice-time {
+  font-size: var(--cc-text-xs);
+  color: var(--cc-muted);
+}
+.notice-pages {
+  padding: 14px var(--cc-sp-6);
+  border-top: 1px solid var(--cc-border);
+  justify-content: space-between;
+}
+.notification-outcome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-surface-subtle);
+  margin-top: 10px;
+}
+@media (max-width: 760px) {
+  .notice-list { padding: 0 16px; }
+  .notice-entry { grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+  .notice-actions { grid-column: 2; }
+  .audit-segmented { scrollbar-width: none; }
+  .audit-segmented::-webkit-scrollbar { display: none; }
+  .audit-segmented button { padding: 0 9px; font-size: 11px; }
 }
