@@ -127,6 +127,10 @@ button:disabled { cursor: not-allowed; opacity: 0.52; }
   color: var(--cc-ink-secondary);
 }
 .field input,
+.field select {
+  height: var(--cc-control-h);
+}
+.field input,
 .field select,
 .field textarea {
   width: 100%;
@@ -172,3 +176,5 @@ button:disabled { cursor: not-allowed; opacity: 0.52; }
   min-width: 0;
   width: 220px;
 }
+
+@media (max-width: 760px) { .button { white-space: normal; } }

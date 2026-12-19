@@ -359,6 +359,8 @@ tbody td strong { color: var(--cc-ink); font-weight: 600; }
 }
 .audit-segmented {
   display: inline-flex;
+  max-width: 100%;
+  overflow-x: auto;
   align-items: center;
   padding: 3px;
   background: var(--cc-surface-hover);
@@ -463,4 +465,26 @@ tbody td strong { color: var(--cc-ink); font-weight: 600; }
   .site-hours-grid { grid-template-columns: 1fr; }
   .detail-kv-grid { grid-template-columns: 1fr; }
   .page-heading { flex-direction: column; align-items: stretch; }
+}
+
+.audit-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cc-sp-3);
+  padding: var(--cc-sp-4) var(--cc-sp-6);
+  background: var(--cc-surface-subtle);
+  border-bottom: 1px solid var(--cc-border);
+}
+.audit-subbar .audit-search-inline {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--cc-sp-2);
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.audit-subbar .audit-search-inline .field {
+  flex: 1;
+  margin-bottom: 0;
 }

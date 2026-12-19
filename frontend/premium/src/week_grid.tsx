@@ -10,7 +10,7 @@ export function eventAppearance(row: Appointment) {
   }
 }
 type Positioned = { row: Appointment; top: number; height: number; lane: number; lanes: number }
-const normalScale = 0.65
+const normalScale = 0.8
 const minutes = (value: string) => {
   const [hours, mins] = String(value).split(':').map(Number)
   return Number.isFinite(hours) && Number.isFinite(mins) ? hours * 60 + mins : 0

@@ -341,23 +341,27 @@ export function AuditLog({ feedback }: { feedback: Feedback }) {
 
   return <><Heading eyebrow="GESTIONE" title="Registro modifiche" subtitle="Cronologia delle modifiche effettuate dal personale del centro." />
     <section className="panel audit-table">
-      <div className="audit-toolbar-bar">
+      <div className="panel-toolbar audit-filters">
         <div className="panel-title">
           <h2>Attività registrate</h2>
           <p>{scope === 'staff' ? 'Visualizzate le sole modifiche operative dello staff.' : scope === 'system' ? 'Visualizzati solo gli eventi automatici di sistema.' : 'Visualizzati tutti gli eventi (staff e sistema).'}</p>
         </div>
+        <div className="toolbar-right">
+          <Field label="Dal"><DateInput value={start} onChange={value => { setStart(value); setOffset(0) }} required /></Field>
+          <Field label="Al"><DateInput value={end} onChange={value => { setEnd(value); setOffset(0) }} required /></Field>
+        </div>
+      </div>
+      <div className="audit-subbar">
         <div className="audit-segmented" role="group" aria-label="Filtro origine eventi">
           <button type="button" aria-pressed={scope === 'staff'} onClick={() => setScope('staff')}>Modifiche staff ({staffCount})</button>
           <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>Tutti gli eventi ({rows.length})</button>
           <button type="button" aria-pressed={scope === 'system'} onClick={() => setScope('system')}>Sistema ({systemCount})</button>
         </div>
+        <form className="audit-search-inline" onSubmit={e => { e.preventDefault(); setQuery(reference); setOffset(0) }}>
+          <Field label="Riferimento documento"><input value={reference} onChange={e => setReference(e.target.value)} maxLength={140} placeholder="Paziente, fattura o codice" /></Field>
+          <Button type="submit" variant="secondary">Cerca</Button>
+        </form>
       </div>
-      <form className="audit-filter-row" onSubmit={e => { e.preventDefault(); setQuery(reference); setOffset(0) }}>
-        <Field label="Dal"><DateInput value={start} onChange={value => { setStart(value); setOffset(0) }} required /></Field>
-        <Field label="Al"><DateInput value={end} onChange={value => { setEnd(value); setOffset(0) }} required /></Field>
-        <div className="audit-search-field"><Field label="Riferimento documento"><input value={reference} onChange={e => setReference(e.target.value)} maxLength={140} placeholder="Paziente, fattura o codice" /></Field></div>
-        <Button type="submit" variant="secondary">Cerca</Button>
-      </form>
       {scope === 'staff' && systemCount > 0 && !loading && !error && <div className="audit-system-banner">
         <span>{systemCount} {systemCount === 1 ? 'evento automatico di sistema nascosto' : 'eventi automatici di sistema nascosti'} (es. chiusure delle 07:00).</span>
         <Button type="button" variant="ghost" onClick={() => setScope('all')}>Mostra tutti</Button>
