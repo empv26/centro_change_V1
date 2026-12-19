@@ -72,7 +72,7 @@ const reasonName = (row: Row) => {
 const referenceKinds: Record<string, string> = {
   'Patient Appointment': 'Seduta', 'CC Center Membership': 'Accesso alla sede',
   'CC Economic Source': 'Prestazione', 'CC Operational Receipt': 'Incasso',
-  'CC Center Service': 'Servizio della sede', 'Healthcare Practitioner': 'Professionista',
+  'CC Center Service': 'Servizio della sede', 'Healthcare Practitioner': 'Professionista', 'Practitioner Schedule': 'Orario professionista', 'Practitioner Availability': 'Assenza professionista',
   'Patient': 'Paziente', 'CC Administrative Exception': 'Segnalazione amministrativa',
   'CC Protected Note': 'Nota', 'CC Patient Assignment': 'Assegnazione paziente',
   'Sales Invoice': 'Fattura', 'Purchase Invoice': 'Fattura ricevuta', 'Payment Entry': 'Pagamento'
@@ -88,7 +88,7 @@ const referenceLabel = (row: Row) => {
     return typeof title === 'string' && title.trim() ? title : 'Categoria di spesa'
   }
   if (kind === 'CC Booking Confirmation') return 'Conferma del primo incontro'
-  if (!name || /^SYNTHETIC[-_ ]|^CC-HTTP-|^HLC-APP-|^ACC-PAY-|^[a-z0-9]{10}$|^[a-f0-9]{24,}$/i.test(name))
+  if (!name || /^SYNTHETIC[-_ ]|^CC-HTTP-|^CC-[a-f0-9]{8,}$|^HLC-APP-|^ACC-PAY-|^[a-z0-9]{10}$|^[a-f0-9]{24,}$/i.test(name))
     return referenceKinds[kind] || 'Scheda collegata'
   return name
 }

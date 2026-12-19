@@ -16,6 +16,12 @@ const minutes = (value: string) => {
   return Number.isFinite(hours) && Number.isFinite(mins) ? hours * 60 + mins : 0
 }
 const shortSite = (label: string) => label.replace(/^Centro Change\s*[—–-]\s*/i, '').trim() || label
+const romeNowMinutes = () => {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date())
+  const h = Number(parts.find(p => p.type === 'hour')?.value ?? 0)
+  const m = Number(parts.find(p => p.type === 'minute')?.value ?? 0)
+  return h * 60 + m
+}
 const clock = (value: number) => `${String(Math.floor(value / 60)).padStart(2, '0')}:00`
 
 function position(rows: Appointment[], first: number, pixelsPerMinute: number): Positioned[] {
@@ -48,6 +54,7 @@ export function WeekGrid({ days, resources, rows, slots, schedules, onSelect, on
   onSelect: (row: Appointment) => void; onBook: (slot: AgendaSlot) => void
 }) {
   const today = romeToday()
+  const nowMins = romeNowMinutes()
   const groupedSlots = new Map<string, AgendaSlot[]>()
   const groupKey = (center: string, practitioner: string, date: string) => JSON.stringify([center, practitioner, date])
   for (const slot of slots) {
@@ -86,6 +93,10 @@ export function WeekGrid({ days, resources, rows, slots, schedules, onSelect, on
             return <div className={`week-cell ${isOff ? 'week-cell-off' : ''} ${isPast && !isOff ? 'week-cell-past' : ''}`.trim()} key={day} data-date={day} data-practitioner={resource.practitioner} data-center={resource.center}>
               <div className="week-day-status">{hasAbsence ? <div className="week-absence-block">Assenza registrata</div> : isOff && <div className="week-off-indicator">Non in servizio</div>}</div>
               <div className="week-sessions">
+                {day === today && !isOff && nowMins > first && nowMins < last && <>
+                  <div className="week-past-overlay" aria-hidden="true" style={{ height: (nowMins - first) * pixelsPerMinute }} />
+                  <div className="week-now-line" aria-hidden="true" style={{ top: (nowMins - first) * pixelsPerMinute }} />
+                </>}
                 {daySlots.map(slot => <div className="week-slot" key={slot.appointment_time} data-time={time(slot.appointment_time)} style={{top:(minutes(slot.appointment_time)-first)*pixelsPerMinute, height:interval*pixelsPerMinute}}>
                   <button className="week-add" aria-label={`Nuova prenotazione ${resource.title} ${resource.centerLabel} ${displayDate(day)} ${time(slot.appointment_time)}`} title={`Prenota alle ${time(slot.appointment_time)}`} onClick={() => onBook(slot)}><time>{time(slot.appointment_time)}</time></button>
                 </div>)}
