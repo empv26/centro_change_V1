@@ -547,7 +547,7 @@ test('AUDIT-02 polish: nomi disponibili, fallback trasparenti e ricerca A/B senz
       demo_labels: inB ? {} : { [centers[0].name]: 'Centro A', [sessionA.cc_service_label]: 'Servizio 1' }
     }
     else if (url.pathname.endsWith('workspace.agenda_slots')) message = {slots:[]}
-    else if (url.pathname.endsWith('workspace.agenda')) message = { appointments: inB ? [] : [sessionA], truncated: false }
+    else if (url.pathname.endsWith('workspace.agenda')) message = { appointments: inB ? [] : [sessionA], practitioners: inB ? [{ ...professionalB, centers: [centers[1].name] }, { ...professionalC, centers: [centers[1].name] }] : [{ ...professionalA, centers: [centers[0].name] }], truncated: false }
     else if (url.pathname.endsWith('workspace.patient_search')) message = {
       patients: [inB ? patientB : patientA], truncated: false
     }
@@ -561,7 +561,8 @@ test('AUDIT-02 polish: nomi disponibili, fallback trasparenti e ricerca A/B senz
   })
   await page.goto('./')
   await expect(page).toHaveTitle(/Centro Change/)
-  const selector = page.locator('.center-selector select')
+  await expect(page.locator('.topbar .center-selector')).toHaveCount(0)
+  const selector = page.getByRole('combobox', { name: 'Sede agenda' })
   await expect(selector.locator('option').first()).toHaveText('Tutte le sedi')
   await selector.selectOption(centers[0].name)
   await expect(selector.locator('option').nth(1)).toHaveText('Centro A')
@@ -586,14 +587,15 @@ test('AUDIT-02 polish: nomi disponibili, fallback trasparenti e ricerca A/B senz
   await page.screenshot({ path: info.outputPath('polish-patient-a.png'), fullPage: true })
   await drawer.getByRole('button', { name: 'Torna ai pazienti' }).click()
 
+  await openSection(page, 'Agenda')
   await selector.selectOption(centers[1].name)
   await expect(selector).toHaveValue(centers[1].name)
-  await openSection(page, 'Agenda')
   await expect(page.locator('.week-professional strong')).toHaveText(['Professionista di prova B', 'Professionista di prova C'])
   await expect(page.locator('.week-row')).toHaveCount(2)
   await expect(page.locator('.week-row').first()).toHaveAttribute('data-practitioner', professionalB.name)
   await page.screenshot({ path: info.outputPath('polish-agenda-b.png'), fullPage: true })
   await openSection(page, 'Pazienti')
+  await page.getByRole('group', { name: 'Filtra pazienti per sede' }).getByRole('button', { name: 'Centro di prova B' }).click()
   await expect(page.locator('tbody')).toContainText('Anagrafica da completare · scheda')
   await expect(page.locator('tbody')).not.toContainText(patientB.name)
   await expect(page.locator('tbody')).not.toContainText('Paziente di prova A')
@@ -1441,16 +1443,19 @@ test('catalogo segnala configurazione incompleta senza inventare servizi', async
 test('cambio centro svuota immediatamente i dati del centro precedente', async ({ page }) => {
   await mockApi(page)
   await page.route('**/api/method/centrochange_core.operations.workspace.bootstrap*', async route => {
-    const selected = new URL(route.request().url()).searchParams.get('center')
-    const data = selected === 'CENTRO-B'
-      ? { ...boot, center: 'CENTRO-B', centers: [{ name: 'CENTRO-A', branch: 'Centro A' }, { name: 'CENTRO-B', branch: 'Centro B' }], patients: [], practitioners: [], services: [] }
-      : { ...boot, services: [{ name: 'TYPE-P', cc_service_label: 'Seduta successiva', duration: 45, cc_price_snapshot: 44, cc_currency_snapshot: 'EUR' }], centers: [{ name: 'CENTRO-A', branch: 'Centro A' }, { name: 'CENTRO-B', branch: 'Centro B' }] }
+    const data = {
+      ...boot,
+      centers: [{ name: 'CENTRO-A', branch: 'Centro A' }, { name: 'CENTRO-B', branch: 'Centro B' }],
+      services: [{ name: 'TYPE-P', centers: ['CENTRO-A'], cc_service_label: 'Seduta successiva', duration: 45, cc_price_snapshot: 44, cc_currency_snapshot: 'EUR' }],
+      all_services: [{ name: 'TYPE-P', centers: ['CENTRO-A'], cc_service_label: 'Seduta successiva', duration: 45, cc_price_snapshot: 44, cc_currency_snapshot: 'EUR' }],
+    }
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: data }) })
   })
   await page.goto('./')
   await openSection(page, 'Servizi')
+  await expect(page.locator('.topbar .center-selector')).toHaveCount(0)
   await expect(page.getByRole('row', { name: /^Seduta/ })).toBeVisible()
-  await page.getByRole('combobox', { name: 'Centro' }).selectOption('CENTRO-B')
+  await page.getByRole('group', { name: 'Filtra servizi per sede' }).getByRole('button', { name: 'Centro B' }).click()
   await expect(page.getByRole('row', { name: /^Seduta/ })).toHaveCount(0)
   await expect(page.getByText('Nessun elemento')).toBeVisible()
 })
@@ -1676,17 +1681,19 @@ test('AUDIT-04 cambio centro scarta risultati tardivi della ricerca locale', asy
   let started = false
   await page.route('**/api/method/centrochange_core.operations.workspace.patient_search*', async route => {
     const selected = new URL(route.request().url()).searchParams.get('center')
-    if (selected === 'CENTRO-A') { started = true; await new Promise(resolve => setTimeout(resolve, 600)) }
-    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: { patients: selected === 'CENTRO-A' ? boot.patients : [], truncated: false } }) })
+    const query = new URL(route.request().url()).searchParams.get('query') || ''
+    if (selected === '*' && query === 'Paziente') { started = true; await new Promise(resolve => setTimeout(resolve, 600)) }
+    await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: { patients: selected === 'CENTRO-B' ? [] : boot.patients, truncated: false } }) })
   })
   await page.route('**/api/method/centrochange_core.operations.workspace.bootstrap*', async route => {
     const selected = new URL(route.request().url()).searchParams.get('center')
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify({ message: { ...boot, center: selected || 'CENTRO-A', centers: [{ name: 'CENTRO-A', branch: 'Centro A' }, { name: 'CENTRO-B', branch: 'Centro B' }], patients: selected === 'CENTRO-B' ? [] : boot.patients } }) })
   })
   await page.goto('./#Pazienti')
+  await expect(page.locator('.topbar .center-selector')).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Cerca pazienti' }).fill('Paziente')
   await expect.poll(() => started).toBe(true)
-  await page.getByRole('combobox', { name: 'Centro' }).selectOption('CENTRO-B')
+  await page.getByRole('group', { name: 'Filtra pazienti per sede' }).getByRole('button', { name: 'Centro B' }).click()
   await expect(page.getByRole('textbox', { name: 'Cerca pazienti' })).toHaveValue('')
   await page.waitForTimeout(700)
   await expect(page.getByText('Nessun paziente trovato nel centro.')).toBeVisible()

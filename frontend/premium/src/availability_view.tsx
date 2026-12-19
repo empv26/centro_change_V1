@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { type Boot, type Row, ops, schedule, romeToday, displayDate, time } from './api'
-import { type Feedback, Button, Chip, DateInput, Time24Input, Empty, Field, FormError, Heading, Modal, useAction } from './ui'
-import { practitionerName } from './display_names'
+import { type Feedback, Button, Chip, DateInput, Time24Input, Empty, Field, FormError, Heading, Modal, SiteBadges, SiteFilterPills, useAction } from './ui'
+import { centerName, practitionerName, shortSiteFor, sortCenters } from './display_names'
 
 const weekdays = [['Monday', 'Lunedì'], ['Tuesday', 'Martedì'], ['Wednesday', 'Mercoledì'], ['Thursday', 'Giovedì'], ['Friday', 'Venerdì'], ['Saturday', 'Sabato'], ['Sunday', 'Domenica']]
 const dayOrder: Record<string, number> = { Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6, Sunday: 7 }
@@ -34,12 +34,16 @@ const groupSlotsByDay = (slots: Slot[]): { day: string; label: string; intervals
 }
 
 export function Availability({ boot, center, feedback }: { boot: Boot; center: string; feedback: Feedback }) {
+  const allPractitioners = boot.all_practitioners?.length ? boot.all_practitioners : boot.practitioners
+  const [siteFilter, setSiteFilter] = useState(() => boot.centers.length > 1 ? '*' : center)
+  const [modalCenter, setModalCenter] = useState(center)
   const [rows, setRows] = useState<Row[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<'schedule' | 'absence' | 'cancel' | null>(null)
   const [target, setTarget] = useState('')
-  const [practitioner, setPractitioner] = useState(boot.practitioners[0]?.name ?? '')
+  const [practitioner, setPractitioner] = useState(allPractitioners[0]?.name ?? '')
+  useEffect(() => { if (boot.centers.length <= 1) setSiteFilter(center) }, [boot.centers.length, center])
   const [weekday, setWeekday] = useState('Monday')
   const [startTime, setStartTime] = useState('09:00')
   const [endTime, setEndTime] = useState('12:00')
@@ -54,18 +58,19 @@ export function Availability({ boot, center, feedback }: { boot: Boot; center: s
   const { busy, error, run } = useAction(feedback, () => { setForm(null); setReload(value => value + 1) })
 
   useEffect(() => {
-    if (!center) return
+    const queryCenter = boot.centers.length > 1 ? siteFilter : center
+    if (!queryCenter) return
     let live = true
     setLoading(true); setLoadError('')
-    ops<Row[]>('workspace.schedules', { center })
+    ops<Row[]>('workspace.schedules', { center: queryCenter })
       .then(value => { if (live) setRows(value) })
       .catch(cause => { if (live) setLoadError(cause instanceof Error ? cause.message : 'Disponibilità non disponibile.') })
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [center, reload])
+  }, [center, siteFilter, boot.centers.length, reload])
 
-  const resetSchedule = (person: string) => {
-    const existing = rows.find(row => row.practitioner === person)
+  const resetSchedule = (person: string, site: string) => {
+    const existing = rows.find(row => row.practitioner === person && (!row.center || row.center === site))
     const slots = sortSlots(((existing?.time_slots as Slot[] | undefined) ?? []).map(slot => ({
       day: slot.day, from_time: time(slot.from_time), to_time: time(slot.to_time)
     })))
@@ -74,9 +79,10 @@ export function Availability({ boot, center, feedback }: { boot: Boot; center: s
     setExpectedModified(existing ? String(existing.modified ?? '') : '')
     setReviewed(false)
   }
-  const open = (kind: 'schedule' | 'absence' | 'cancel', professional = boot.practitioners[0]?.name ?? '', absence = '') => {
-    setForm(kind); setPractitioner(professional); setTarget(absence); setReason('')
-    if (kind === 'schedule') { setWeekday('Monday'); resetSchedule(professional) }
+  const open = (kind: 'schedule' | 'absence' | 'cancel', professional = allPractitioners[0]?.name ?? '', absence = '', site = siteFilter !== '*' ? siteFilter : center, initialDay = 'Monday') => {
+    const resolvedSite = site || center
+    setModalCenter(resolvedSite); setForm(kind); setPractitioner(professional); setTarget(absence); setReason('')
+    if (kind === 'schedule') { setWeekday(initialDay); resetSchedule(professional, resolvedSite) }
     if (kind === 'absence') {
       setStartDate(romeToday()); setEndDate(romeToday())
       setStartTime('09:00'); setEndTime('12:00')
@@ -94,28 +100,49 @@ export function Availability({ boot, center, feedback }: { boot: Boot; center: s
   const daySlots = draftSlots.map((slot, index) => ({ slot, index })).filter(entry => entry.slot.day === weekday)
   const save = () => {
     if (form === 'cancel') return run(() => schedule('availability.cancel_absence', { availability: target, reason }, true), 'Assenza annullata.')
-    if (form === 'absence') return run(() => schedule('availability.create_absence', { practitioner, center, start_date: startDate, end_date: endDate, start_time: startTime, end_time: endTime, reason }, true), 'Assenza registrata.')
+    if (form === 'absence') return run(() => schedule('availability.create_absence', { practitioner, center: modalCenter, start_date: startDate, end_date: endDate, start_time: startTime, end_time: endTime, reason }, true), 'Assenza registrata.')
     // Send the complete reviewed snapshot: all other weekdays and multiple daily slots stay intact.
     if (!reviewed || !slotsValid || !scheduleChanged || loading || loadError) return Promise.resolve(false)
     return run(() => schedule('availability.set_schedule', {
-      practitioner, center, time_slots: draftSlots, reason, expected_modified: expectedModified
+      practitioner, center: modalCenter, time_slots: draftSlots, reason, expected_modified: expectedModified
     }, true), 'Orario aggiornato.')
   }
   return <>
     <Heading eyebrow="AREA OPERATIVA" title="Disponibilità" subtitle="Orari ricorrenti e assenze dei professionisti." action={<div className="button-group"><Button variant="secondary" onClick={() => setReload(value => value + 1)}>Aggiorna</Button><Button variant="secondary" onClick={() => open('absence')}>Registra assenza</Button><Button disabled={loading || !!loadError} onClick={() => open('schedule')}><Pencil size={17} aria-hidden="true" /> Modifica orario</Button></div>} />
-    <section className="panel"><div className="panel-toolbar"><div className="panel-title"><h2>Orari del centro</h2><p>Consulta le fasce di lavoro e le assenze per professionista.</p></div></div>
+    <section className="panel"><div className="panel-toolbar"><div className="panel-title"><h2>Orari del centro</h2><p>Fasce settimanali e assenze dei professionisti{siteFilter === '*' ? ' · tutte le sedi' : ` · ${shortSiteFor(siteFilter, boot.centers)}`}.</p></div><div className="toolbar-right"><SiteFilterPills value={siteFilter} onChange={setSiteFilter} centers={boot.centers} label="Filtra disponibilità per sede" /></div></div>
       {loadError && <p className="inline-error" role="alert">{loadError}</p>}
-      {loading ? <p className="panel-loading" role="status">Caricamento…</p> : !rows.length ? <Empty title="Nessun orario configurato" /> : <div className="schedule-grid">{rows.map(row => {
-        const professional = boot.practitioners.find(value => value.name === row.practitioner)
+      {loading ? <p className="panel-loading" role="status">Caricamento…</p> : !rows.length ? <Empty title="Nessun orario configurato" /> : <div className="schedule-grid availability-grid">{rows.map(row => {
+        const professional = allPractitioners.find(value => value.name === row.practitioner)
+        const rowCenter = String(row.center || (siteFilter !== '*' ? siteFilter : center))
         const absences = (row.absences as Row[] | undefined) ?? []
-        return <article className="schedule-card" key={String(row.name)}><span className="avatar">{practitionerName(professional ?? { name: String(row.practitioner), practitioner_name: String(row.practitioner) }).slice(0, 2).toLocaleUpperCase('it-IT')}</span><h3>{practitionerName(professional ?? { name: String(row.practitioner), practitioner_name: String(row.practitioner) })}</h3>
-          {groupSlotsByDay((row.time_slots as Slot[] | undefined) ?? []).map(group => <p key={group.day}><span>{group.label}</span><strong>{group.intervals.join(', ')}</strong></p>)}
-          {absences.length > 0 && <div className="schedule-absences"><Chip tone="warn">{absences.length} {absences.length === 1 ? 'assenza' : 'assenze'}</Chip>{absences.map(absence => <div key={String(absence.name)} className="schedule-absence"><span>{displayDate(absence.start_date)} – {displayDate(absence.end_date || absence.start_date)} · {time(absence.start_time)}–{time(absence.end_time)}</span><Button variant="ghost" onClick={() => open('cancel', String(row.practitioner), String(absence.name))}>Annulla assenza</Button></div>)}</div>}
+        const displayName = practitionerName(professional ?? { name: String(row.practitioner), practitioner_name: String(row.practitioner) })
+        return <article className="schedule-card" key={String(row.name)}>
+          <div className="schedule-card-head">
+            <div className="schedule-card-person">
+              <span className="avatar">{displayName.slice(0, 2).toLocaleUpperCase('it-IT')}</span>
+              <div>
+                <h3>{displayName}</h3>
+                {boot.centers.length > 1 && <SiteBadges centers={[rowCenter]} allCenters={boot.centers} />}
+              </div>
+            </div>
+            <Button variant="ghost" onClick={() => open('schedule', String(row.practitioner), '', rowCenter)} aria-label={`Modifica disponibilità di ${displayName}`}><Pencil size={15} aria-hidden="true" /></Button>
+          </div>
+          <div className="site-hours-grid">
+            {groupSlotsByDay((row.time_slots as Slot[] | undefined) ?? []).map(group => (
+              <button type="button" className="site-hour-btn" key={group.day} onClick={() => open('schedule', String(row.practitioner), '', rowCenter, group.day)} title={`Modifica ${group.label} di ${displayName}`}>
+                <strong>{group.label}</strong>
+                <span>{group.intervals.join(', ')}</span>
+                <Pencil aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+          {absences.length > 0 && <div className="schedule-absences"><Chip tone="warn">{absences.length} {absences.length === 1 ? 'assenza' : 'assenze'}</Chip>{absences.map(absence => <div key={String(absence.name)} className="schedule-absence"><span>{displayDate(absence.start_date)} – {displayDate(absence.end_date || absence.start_date)} · {time(absence.start_time)}–{time(absence.end_time)}</span><Button variant="ghost" onClick={() => open('cancel', String(row.practitioner), String(absence.name), rowCenter)}>Annulla assenza</Button></div>)}</div>}
         </article>
       })}</div>}
     </section>
     {form && <Modal title={form === 'schedule' ? 'Modifica disponibilità' : form === 'absence' ? 'Registra assenza' : 'Annulla assenza'} onClose={() => setForm(null)}><form onSubmit={event => { event.preventDefault(); void save() }}>
-      {form === 'cancel' ? <p>L'assenza selezionata sarà annullata. Indica il motivo per conservarlo nel registro.</p> : <Field label="Professionista" required><select disabled={!isManagerOrSec} value={practitioner} onChange={event => { setPractitioner(event.target.value); if (form === 'schedule') resetSchedule(event.target.value) }}>{boot.practitioners.map(value => <option key={value.name} value={value.name}>{practitionerName(value)}</option>)}</select></Field>}
+      {form !== 'cancel' && boot.centers.length > 1 && <Field label="Sede" required><select value={modalCenter} onChange={e => { setModalCenter(e.target.value); if (form === 'schedule') resetSchedule(practitioner, e.target.value) }}>{sortCenters(boot.centers).map(c => <option key={c.name} value={c.name}>{centerName(c)}</option>)}</select></Field>}
+      {form === 'cancel' ? <p>L'assenza selezionata sarà annullata. Indica il motivo per conservarlo nel registro.</p> : <Field label="Professionista" required><select disabled={!isManagerOrSec} value={practitioner} onChange={event => { setPractitioner(event.target.value); if (form === 'schedule') resetSchedule(event.target.value, modalCenter) }}>{allPractitioners.map(value => <option key={value.name} value={value.name}>{practitionerName(value)}</option>)}</select></Field>}
       {form === 'schedule' && <>
         <Field label="Giorno da modificare" required><select value={weekday} onChange={event => { setWeekday(event.target.value); setReviewed(false) }}>{weekdays.map(day => <option key={day[0]} value={day[0]}>{day[1]}</option>)}</select></Field>
         <div className="schedule-editor">

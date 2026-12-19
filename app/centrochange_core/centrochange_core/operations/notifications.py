@@ -144,23 +144,35 @@ def pending_outcomes(center):
     from centrochange_core.security.guards import require_center, require_operational_center
     from centrochange_core.operations.lifecycle import now_utc, start_utc
     require_manager()
-    require_center(center)
-    require_operational_center(center)
+    if center == '*':
+        from centrochange_core.security.guards import operational_centers
+        selected_centers = [row.name for row in operational_centers()]
+        for site in selected_centers:
+            require_center(site)
+            require_operational_center(site)
+        center_filter = ['in', selected_centers or ['']]
+    else:
+        require_center(center)
+        require_operational_center(center)
+        center_filter = center
     now = now_utc()
     from centrochange_core.operations.lifecycle import ROME
     today = now.astimezone(ROME).date()
     rows = current_rows('Patient Appointment', {
-        'cc_center': center, 'appointment_date': ['<=', today],
+        'cc_center': center_filter, 'appointment_date': ['<=', today],
         'cc_closure_state': ['in', ['Pending', 'Auto Locked', 'Reopened']],
         'status': ['!=', 'Cancelled'],
-    }, fields=['appointment_date', 'appointment_time', 'duration', 'practitioner', 'practitioner_name'])
+    }, fields=['appointment_date', 'appointment_time', 'duration', 'practitioner', 'practitioner_name', 'cc_center'])
     grouped = {}
     for row in rows:
         if not row.practitioner or start_utc(row) + timedelta(minutes=int(row.duration or 60)) > now:
             continue
-        key = (str(row.appointment_date), row.practitioner)
+        row_center = row.get('cc_center') if isinstance(row, dict) else getattr(row, 'cc_center', None)
+        key = (str(row.appointment_date), row.practitioner, row_center or '') if center == '*' else (str(row.appointment_date), row.practitioner)
         if key not in grouped:
             grouped[key] = {'date': key[0], 'practitioner': key[1],
-                            'practitioner_name': row.practitioner_name or '', 'count': 0}
+                            'practitioner_name': row.practitioner_name or '',
+                            **({'center': row_center} if center == '*' and row_center else {}),
+                            'count': 0}
         grouped[key]['count'] += 1
     return sorted(grouped.values(), key=lambda item: (item['date'], item['practitioner']), reverse=True)

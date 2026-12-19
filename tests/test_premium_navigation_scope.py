@@ -363,5 +363,21 @@ class NavigationScopeTests(unittest.TestCase):
             self.assertEqual(last['appointments'][0]['name'], 'APP-500')
 
 
+    def test_unified_wildcard_patient_search_isolates_single_center_actor(self):
+        # Manager calling center='*' sees patients across authorized operational centers with center tags
+        self.manager = True
+        mgr_res = self.workspace.patient_search('*', '')
+        by_name = {row['name']: row for row in mgr_res['patients']}
+        self.assertEqual(by_name['PAT-A']['centers'], ['CENTRO-A'])
+        self.assertEqual(by_name['PAT-B']['centers'], ['CENTRO-B'])
+        self.assertEqual(by_name['PAT-B']['primary_center'], 'CENTRO-B')
+
+        # Single-center professional calling center='*' MUST stay strictly isolated to CENTRO-A
+        self.manager = False
+        pro_res = self.workspace.patient_search('*', '')
+        self.assertEqual([row['name'] for row in pro_res['patients']], ['PAT-A'])
+        self.assertEqual(pro_res['patients'][0]['centers'], ['CENTRO-A'])
+
+
 if __name__ == '__main__':
     unittest.main()

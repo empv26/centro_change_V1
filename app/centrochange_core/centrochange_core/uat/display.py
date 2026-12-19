@@ -69,9 +69,11 @@ def operational_aliases(center, patients, practitioners, services, packages, cen
             _put(result, row.name, label, row.patient_name)
     practitioner_order = fixture['practitioners']
     for row in practitioners:
-        if row.name in practitioner_order:
-            label = f'Professionista {practitioner_order.index(row.name) + 1}'
-            _put(result, row.name, label, row.practitioner_name)
+        p_name = row['name'] if isinstance(row, dict) else row.name
+        p_label = row.get('practitioner_name') if isinstance(row, dict) else row.practitioner_name
+        if p_name in practitioner_order:
+            label = f'Professionista {practitioner_order.index(p_name) + 1}'
+            _put(result, p_name, label, p_label)
     service_order = fixture['catalog'].get('Appointment Type', [])
     for row in services:
         if row['name'] in service_order:
