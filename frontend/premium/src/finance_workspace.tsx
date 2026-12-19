@@ -4,6 +4,7 @@ import { paymentMethodLabel } from './display_names'
 import { FinanceExports } from './finance_exports'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { type Boot, type ExpenseCategory, type FinanceBoot, type Row, finance, ops, money, displayDate } from './api'
+import { getCached, setCached } from './view_cache'
 import { Button, DataTable, Disclosure, Drawer, Empty, Field, FormError, Heading, Metric, SearchableSelect, type Feedback } from './ui'
 import { PatientBilling, PaymentConfiguration } from './patient_billing'
 import { CompensationPanel } from './compensation'
@@ -60,23 +61,27 @@ function EconomicOverview({boot,detailed,expenses=false,period}:{boot:FinanceBoo
   const [practitioner, setPractitioner] = useState('')
   const [category, setCategory] = useState('')
   const [sourcePage,setSourcePage]=useState(0)
-  const [data, setData] = useState<Overview | null>(null)
+  const econCacheKey = `finance-econ:${venue}:${boot.center}:${start}:${end}:${practitioner}:${category}:${detailed||expenses?1:0}`
+  const [data, setData] = useState<Overview | null>(() => getCached<Overview>(econCacheKey) ?? null)
   const [error, setError] = useState('')
   useEffect(() => {
     let live = true
-    setError(''); setData(null);setSourcePage(0)
+    const cached = getCached<Overview>(econCacheKey)
+    setError(''); setSourcePage(0)
+    if (cached) setData(cached)
+    else setData(null)
     finance<Overview>('economics.dashboard',{center:venue,company_anchor:boot.center,start,end,practitioner,category,include_documents:detailed||expenses?1:0})
-      .then(result => { if (live) setData(result) })
-      .catch(cause => { if (live) setError(failure(cause)) })
+      .then(result => { if (live) { setData(result); setCached(econCacheKey, result) } })
+      .catch(cause => { if (live) { setData(null); setError(failure(cause)) } })
     return () => { live = false }
-  }, [venue,boot.center,start,end,practitioner,category,detailed,expenses])
+  }, [venue,boot.center,start,end,practitioner,category,detailed,expenses,econCacheKey])
   const columns = [{key:'revenue',label:'Fatturato netto',render:moneyCell},{key:'collected',label:'Incassi',render:moneyCell},{key:'overhead',label:'Costi generali',render:moneyCell},{key:'theoretical',label:'Compensi dovuti',render:moneyCell},{key:'margin',label:'Risultato',render:moneyCell}]
   return <section className="panel finance-panel"><div className="panel-toolbar"><h2>{expenses ? 'Spese' : detailed ? 'Report' : 'Riepilogo'}</h2></div>
     <div className="panel-body finance-report-body">{(detailed||expenses) && <div className="finance-filters">
     {detailed && <Field label="Sede"><select value={venue} onChange={e=>setVenue(e.target.value)}><option value="*">Tutte le sedi autorizzate</option>{boot.centers.map(c=><option key={c.name} value={c.name}>{demoText(c.branch || c.name)}</option>)}</select></Field>}
       {detailed && <Field label="Professionista"><select value={practitioner} onChange={e=>setPractitioner(e.target.value)}><option value="">Tutti</option>{boot.practitioners.map(p=><option key={p.name} value={p.name}>{demoText(p.practitioner_name)}</option>)}</select></Field>}
       {(detailed || expenses) && <Field label="Categoria di spesa"><select value={category} onChange={e=>setCategory(e.target.value)}><option value="">Tutte</option>{(boot.expense_categories || []).map(a=><option value={a.name} key={a.name}>{a.label}{a.active?'':' (storica)'}</option>)}</select></Field>}
-    </div>}<FormError error={error}/>{!data && !error && <p role="status">Caricamento valori economici…</p>}{data && <>
+    </div>}<FormError error={error}/>{!data && !error && <p className="panel-loading" role="status">Caricamento valori economici…</p>}{data && <>
     {expenses && <p>Le spese generali escludono le fatture dei professionisti. I compensi sono già inclusi nel calcolo del risultato economico.</p>}
     <div className="metrics-grid finance-metrics">{kpis.filter(([key])=>detailed || (expenses
       ? (category ? ['overhead'] : ['overhead','supplier_due','supplier_paid']).includes(key)
@@ -203,17 +208,27 @@ function InvoiceFiles({center,name,manager,currency}: {center:string;name:string
 
 function IssuedInvoices({boot,center,feedback,period,create}: Omit<Props,'operations'> & {period:Period;create:()=>void}) {
   const [term,setTerm]=useState(''), [state,setState]=useState('all'), [selected,setSelected]=useState<Row|null>(null)
-  const [data,setData]=useState<{rows:Row[];has_more:boolean;summary?:Summary}|null>(null)
   const [error,setError]=useState(''),[revision,setRevision]=useState(0),[page,setPage]=useState(0)
   const {start,end}=period
+  const issuedCacheKey=`finance-issued:${center}:${term}:${page}:${start}:${end}:${state}`
+  const [data,setData]=useState<{rows:Row[];has_more:boolean;summary?:Summary}|null>(() => getCached<{rows:Row[];has_more:boolean;summary?:Summary}>(issuedCacheKey) ?? null)
   const params={center,company_view:'1',doctype:'Sales Invoice',search:term,from_date:start,to_date:end,settlement:state}
   useEffect(()=>{
     let live=true
-    setData(null);setSelected(null);setError('')
-    const timer=setTimeout(()=>finance<NonNullable<typeof data>>('reporting.records',{...params,limit:40,offset:page*40})
-      .then(d=>{if(live)setData(d)}).catch(e=>{if(live)setError(failure(e))}),150)
+    const cached=revision===0 ? getCached<NonNullable<typeof data>>(issuedCacheKey) : undefined
+    setSelected(null);setError('')
+    if(cached) setData(cached)
+    else setData(null)
+    const runFetch=()=>finance<NonNullable<typeof data>>('reporting.records',{...params,limit:40,offset:page*40})
+      .then(d=>{if(live){setData(d);setCached(issuedCacheKey,d)}})
+      .catch(e=>{if(live){setData(null);setError(failure(e))}})
+    if(!term){
+      void runFetch()
+      return ()=>{live=false}
+    }
+    const timer=setTimeout(()=>{ void runFetch() },150)
     return ()=>{live=false;clearTimeout(timer)}
-  },[center,term,revision,page,start,end,state])
+  },[center,term,revision,page,start,end,state,issuedCacheKey])
   const documentCenter=String(selected?.cc_center || center)
   return <section className="panel panel-body finance-panel finance-intake">
     <div className="section-head"><h2>Fatture emesse</h2>
@@ -224,7 +239,7 @@ function IssuedInvoices({boot,center,feedback,period,create}: Omit<Props,'operat
       <PaymentFilter value={state} change={v=>{setPage(0);setState(v)}}/>
     </div>
     <FormError error={error}/>
-    {!data && !error && <p role="status">Caricamento fatture…</p>}
+    {!data && !error && <p className="panel-loading" role="status">Caricamento fatture…</p>}
     {data?.summary && <RegisterSummary data={data.summary} params={params}/>}
     {data && <div className="register-table"><DataTable rows={data.rows} onRow={setSelected}
       emptyTitle="Nessuna fattura emessa per questa ricerca" emptyDetail="Cambia il periodo o i filtri."
@@ -283,7 +298,7 @@ function SupplierDirectory({center}: {center: string}) {
   return <section className="panel panel-body finance-panel finance-directory">
     <h2>Fornitori</h2>
     <Field label="Cerca per nome o identificativo fiscale"><input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></Field>
-    <FormError error={error}/>{!suppliers && !error && <p role="status">Caricamento fornitori…</p>}
+    <FormError error={error}/>{!suppliers && !error && <p className="panel-loading" role="status">Caricamento fornitori…</p>}
     {suppliers && sections.map(group=>{
       const rows = visible.filter(row => Boolean(row.is_practitioner) === group.professional)
       return <section className="finance-directory-group" key={group.title}><h3>{group.title}</h3>
@@ -317,7 +332,7 @@ export function FinanceView(props: Props) {
   return <div className="finance-workspace"><Heading eyebrow="GESTIONE" title="Amministrazione" subtitle="Pagamenti, fatture e spese di tutte le sedi a cui hai accesso."/><div className="finance-status"><span>{boot.synthetic === false ? 'Invii disattivati' : 'Ambiente di test · Documenti di prova'}</span></div>
     <nav className={'tab-nav finance-tabs'+(boot.can_write?' finance-full':'')} role="tablist" aria-label="Amministrazione">{allowedTabs.map((t,i)=><button type="button" className={[boot.can_write && i>=7 ? 'finance-utility' : '', (t === 'Pagamenti pazienti' || t === 'Fornitori') ? 'finance-tab-group-start' : ''].filter(Boolean).join(' ')} id={'finance-tab-'+i} aria-controls="finance-content" tabIndex={t===tab?0:-1} onKeyDown={e=>switchTab(e,i)} role="tab" aria-selected={tab===t} key={t} onClick={()=>setTab(t)}>{t}</button>)}</nav><div id="finance-content" role="tabpanel" aria-labelledby={'finance-tab-'+allowedTabs.indexOf(tab)}>
     {['Riepilogo','Report','Spese','Fatture emesse','Fatture ricevute','Esportazioni'].includes(tab) &&
-      <PeriodPicker key={tab} period={period} change={setPeriod}/>}
+      <PeriodPicker period={period} change={setPeriod}/>}
     {(tab==='Riepilogo'||tab==='Report'||tab==='Spese') && <EconomicOverview period={period} key={tab+expenseRevision} expenses={tab==='Spese'} boot={boot} detailed={tab==='Report'}/>}
     {tab==='Spese' && <SupplierIntake key={periodKey} period={period} expenses onChange={()=>refreshExpenses(n=>n+1)} center={center} boot={boot} feedback={feedback}/>}
     {tab==='Report' && <FinanceQueue center={center} boot={boot} feedback={feedback}/>}

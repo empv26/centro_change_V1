@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import dayjs from 'dayjs'
 import { type Row, call, displayDate, romeToday } from './api'
+import { getCached, setCached } from './view_cache'
 import { Disclosure, type Feedback, Button, DataTable, DateInput, Field, Heading } from './ui'
 import { auditActorName } from './display_names'
 
@@ -261,20 +262,31 @@ export function AuditLog({ feedback }: { feedback: Feedback }) {
   const [reference, setReference] = useState('')
   const [query, setQuery] = useState('')
   const [offset, setOffset] = useState(0)
-  const [rows, setRows] = useState<Row[]>([])
-  const [hasMore, setHasMore] = useState(false)
+  const auditCacheKey = `audit:${start}:${end}:${query}:${offset}`
+  const initialAudit = getCached<{ events: Row[]; has_more: boolean }>(auditCacheKey)
+  const [rows, setRows] = useState<Row[]>(() => initialAudit?.events ?? [])
+  const [hasMore, setHasMore] = useState(() => Boolean(initialAudit?.has_more))
   const [selected, setSelected] = useState<Row | null>(null)
   const [scope, setScope] = useState<'staff' | 'all' | 'system'>('staff')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !initialAudit)
   const [error, setError] = useState('')
   useEffect(() => {
     let live = true
-    setLoading(true); setError('')
+    const cached = getCached<{ events: Row[]; has_more: boolean }>(auditCacheKey)
+    if (cached) {
+      setRows(cached.events); setHasMore(cached.has_more); setError(''); setLoading(false)
+    } else {
+      setLoading(true); setError('')
+    }
     call<{ events: Row[]; has_more: boolean }>('security.audit_view.events', { start, end, reference: query, offset })
-      .then(result => { if (live) { setRows(result.events); setHasMore(result.has_more); setLoading(false) } })
-      .catch(e => { if (live) { const message = e instanceof Error ? e.message : 'Registro non disponibile.'; setError(message); setLoading(false); feedback(message, true) } })
+      .then(result => {
+        if (!live) return
+        setRows(result.events); setHasMore(result.has_more); setError(''); setLoading(false)
+        setCached(auditCacheKey, result)
+      })
+      .catch(e => { if (live) { setRows([]); const message = e instanceof Error ? e.message : 'Registro non disponibile.'; setError(message); setLoading(false); feedback(message, true) } })
     return () => { live = false }
-  }, [start, end, query, offset])
+  }, [start, end, query, offset, auditCacheKey])
   const isSchedule = selected?.event_type === 'SCHEDULE_CHANGED'
   const scheduleDiff = isSchedule ? diffSchedule(parseSlots(selected?.before_state), parseSlots(selected?.after_state)) : null
   const before = selected && !isSchedule ? parse(selected.before_state) : {}
@@ -353,9 +365,9 @@ export function AuditLog({ feedback }: { feedback: Feedback }) {
       </div>
       <div className="audit-subbar">
         <div className="audit-segmented" role="group" aria-label="Filtro origine eventi">
-          <button type="button" aria-pressed={scope === 'staff'} onClick={() => setScope('staff')}>Modifiche staff ({staffCount})</button>
-          <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>Tutti gli eventi ({rows.length})</button>
-          <button type="button" aria-pressed={scope === 'system'} onClick={() => setScope('system')}>Sistema ({systemCount})</button>
+          <button type="button" aria-pressed={scope === 'staff'} onClick={() => setScope('staff')}>Modifiche staff{!loading || rows.length > 0 ? ` (${staffCount})` : ''}</button>
+          <button type="button" aria-pressed={scope === 'all'} onClick={() => setScope('all')}>Tutti gli eventi{!loading || rows.length > 0 ? ` (${rows.length})` : ''}</button>
+          <button type="button" aria-pressed={scope === 'system'} onClick={() => setScope('system')}>Sistema{!loading || rows.length > 0 ? ` (${systemCount})` : ''}</button>
         </div>
         <form className="audit-search-inline" onSubmit={e => { e.preventDefault(); setQuery(reference); setOffset(0) }}>
           <Field label="Riferimento documento"><input value={reference} onChange={e => setReference(e.target.value)} maxLength={140} placeholder="Paziente, fattura o codice" /></Field>

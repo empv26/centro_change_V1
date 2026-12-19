@@ -7,6 +7,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/it'
 import { Bell, CalendarCheck, WalletCards, Plus, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Filter, Download, CalendarDays, Check, Search, ArrowRight, UserRound, Clock3 } from 'lucide-react'
 import { type Appointment, type AgendaSlot, type AgendaResource, type Boot, type FinanceBoot, type Patient, type Practitioner, type ReschedulePaymentBlock, type Row, ops, finance, schedule, call, requestKey, romeToday, displayDate, money, time, parseRomeAppointmentUtcMs, computeCancellationNotice } from './api'
+import { getCached, setCached } from './view_cache'
 import { Disclosure, type Feedback, Button, Chip, DataTable, DateInput, Drawer, Empty, Field, FormError, Heading, Metric, Modal, SearchableSelect, SiteBadges, SiteFilterPills, Time24Input, dateColumn, moneyColumn, useAction } from './ui'
 import { PatientAssignments } from './patient_assignments'
 import { PatientPackages, availableUnitLabel } from './patient_packages'
@@ -239,62 +240,114 @@ export function Agenda({ boot, center, agendaCenter, onAgendaCenterChange, feedb
   const isSecretariat = boot.roles.includes('CC Secretariat')
   const isProfessional = boot.roles.includes('CC Professional') && !isManager && !isSecretariat
 
+  type AgendaSnapshot = { appointments: Appointment[]; practitioners?: (Practitioner & {centers?:string[]})[]; slots: AgendaSlot[]; truncated?: boolean }
+  const actorScope = boot.actor?.user || center
   const [date, setDate] = useState(() => wallDate(romeToday(), '12:00'))
   const [mode, setMode] = useState<'day' | 'week'>('week')
-  const [rows, setRows] = useState<Appointment[]>([])
+  const start = mode === 'week' ? dayjs(date).subtract((date.getDay() + 6) % 7, 'day').toDate() : date
+  const end = mode === 'week' ? dayjs(start).add(6, 'day').toDate() : date
+  const startIso = iso(start)
+  const endIso = iso(end)
+  const scopedCenters = agendaCenter === '*' ? boot.centers.map(c => c.name) : [agendaCenter]
+  const scopeKey = JSON.stringify(scopedCenters)
+  const [selectedPractitioners, setSelectedPractitioners] = useState<string[]>([])
+  const agendaCacheKey = `agenda:${actorScope}:${agendaCenter}:${startIso}:${endIso}:${selectedPractitioners.join(',')}`
+  const schedulesCacheKey = `agenda-schedules:${actorScope}:${scopeKey}`
+  const initialAgenda = getCached<AgendaSnapshot>(agendaCacheKey)
+  const [rows, setRows] = useState<Appointment[]>(() => initialAgenda?.appointments ?? [])
+  const [renderedStart, setRenderedStart] = useState<Date>(() => start)
   const [selected, setSelected] = useState<Appointment | null>(null)
   const [booking, setBooking] = useState(false)
   const [bookingPractitioner, setBookingPractitioner] = useState('')
   const [bookingCenter, setBookingCenter] = useState(center)
   const [bookingSlot, setBookingSlot] = useState<AgendaSlot | null>(null)
-  const [slots, setSlots] = useState<AgendaSlot[]>([])
-  const [slotsLoading, setSlotsLoading] = useState(true)
+  const [slots, setSlots] = useState<AgendaSlot[]>(() => initialAgenda?.slots ?? [])
+  const [slotsLoading, setSlotsLoading] = useState(() => !initialAgenda)
   const [slotError, setSlotError] = useState('')
-  const [roster, setRoster] = useState<(Practitioner & {centers?: string[]})[]>(boot.practitioners)
+  const [roster, setRoster] = useState<(Practitioner & {centers?: string[]})[]>(() => initialAgenda?.practitioners || boot.practitioners)
   const [closureCenter,setClosureCenter] = useState(center)
   const [dayClosureOpen, setDayClosureOpen] = useState(() => Boolean(new URLSearchParams(location.search).get('close_day')))
   const [dayClosureInitialDate, setDayClosureInitialDate] = useState<string | undefined>(() => new URLSearchParams(location.search).get('close_day') || undefined)
   useEffect(() => { const url = new URL(location.href); if (url.searchParams.has('close_day')) { url.searchParams.delete('close_day'); history.replaceState(null, '', url) } }, [])
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !initialAgenda)
+  const [refreshing, setRefreshing] = useState(false)
+  const hasLoadedRef = useRef(Boolean(initialAgenda))
   const [error, setError] = useState('')
-  const [selectedPractitioners, setSelectedPractitioners] = useState<string[]>([])
   useEffect(() => { setSelectedPractitioners([]) }, [agendaCenter])
   const [calendarOpen, setCalendarOpen] = useState(false)
   const [onlyActive, setOnlyActive] = useState(false)
-  const [schedules, setSchedules] = useState<Row[]>([])
+  const [schedules, setSchedules] = useState<Row[]>(() => getCached<Row[]>(schedulesCacheKey) ?? [])
   const [reload, setReload] = useState(0)
 
-  const start = mode === 'week' ? dayjs(date).subtract((date.getDay() + 6) % 7, 'day').toDate() : date
-  const end = mode === 'week' ? dayjs(start).add(6, 'day').toDate() : date
-
-  const scopedCenters = agendaCenter === '*' ? boot.centers.map(c => c.name) : [agendaCenter]
-  const scopeKey = JSON.stringify(scopedCenters)
   useEffect(() => {
     let live = true
-    setSchedules([])
+    const cachedSchedules = reload === 0 ? getCached<Row[]>(schedulesCacheKey) : undefined
+    if (cachedSchedules) setSchedules(cachedSchedules)
     Promise.all(scopedCenters.filter(Boolean).map(async site =>
       (await ops<Row[]>('workspace.schedules', { center: site })).map(row => ({ ...row, center:site }))
-    )).then(groups => { if (live) setSchedules(groups.flat()) }).catch(() => {})
+    )).then(groups => {
+      if (!live) return
+      const flat = groups.flat()
+      setSchedules(flat)
+      setCached(schedulesCacheKey, flat)
+    }).catch(() => {})
     return () => { live = false }
-  }, [scopeKey, reload])
+  }, [scopeKey, schedulesCacheKey, reload])
 
   useEffect(() => {
     if (!agendaCenter) return
     let live = true
-    setLoading(true); setError(''); setSlotError(''); setSlotsLoading(true); setRows([]); setSlots([])
-    const query = {center:agendaCenter, start:iso(start), end:iso(end), practitioner:selectedPractitioners.join(',') || undefined}
-    ops<{ appointments: Appointment[]; practitioners?: (Practitioner & {centers?:string[]})[]; truncated: boolean }>('workspace.agenda', query).then(data => {
-      if (!live) return
-      setRows(data.appointments)
-      setRoster(data.practitioners || boot.practitioners)
-      if (data.truncated) setError(`Visualizzate le prime ${data.appointments.length} sedute. Restringi il periodo o filtra per professionista.`)
+    const cached = reload === 0 ? getCached<AgendaSnapshot>(agendaCacheKey) : undefined
+    if (cached) {
+      setRows(cached.appointments)
+      setRoster(cached.practitioners || boot.practitioners)
+      setSlots(cached.slots)
+      setRenderedStart(start)
+      setError(cached.truncated ? `Visualizzate le prime ${cached.appointments.length} sedute. Restringi il periodo o filtra per professionista.` : '')
+      setSlotError('')
       setLoading(false)
-    }).catch(e => { if (live) { setError(getError(e)); setLoading(false) } })
-    ops<{slots: AgendaSlot[]}>('workspace.agenda_slots', query).then(data => { if (!Array.isArray(data?.slots)) throw new Error('Dati disponibilità mancanti'); if(live) setSlots(data.slots) })
-      .catch(() => { if(live) setSlotError('Disponibilità non caricata. Aggiorna l’agenda per verificare gli orari prenotabili.') })
-      .finally(() => { if(live) setSlotsLoading(false) })
+      setSlotsLoading(false)
+      setRefreshing(false)
+      hasLoadedRef.current = true
+    } else if (hasLoadedRef.current) {
+      setRefreshing(true); setSlotsLoading(true); setError(''); setSlotError('')
+    } else {
+      setLoading(true); setSlotsLoading(true); setError(''); setSlotError('')
+    }
+    const query = {center:agendaCenter, start:startIso, end:endIso, practitioner:selectedPractitioners.join(',') || undefined}
+    const agendaReq = ops<{ appointments: Appointment[]; practitioners?: (Practitioner & {centers?:string[]})[]; truncated: boolean }>('workspace.agenda', query)
+    const slotsReq = ops<{slots: AgendaSlot[]}>('workspace.agenda_slots', query).then(data => {
+      if (!Array.isArray(data?.slots)) throw new Error('Dati disponibilità mancanti')
+      return data.slots
+    })
+    Promise.allSettled([agendaReq, slotsReq]).then(([agendaRes, slotsRes]) => {
+      if (!live) return
+      if (agendaRes.status === 'fulfilled') {
+        const data = agendaRes.value
+        const nextSlots = slotsRes.status === 'fulfilled' ? slotsRes.value : []
+        setRows(data.appointments)
+        setRoster(data.practitioners || boot.practitioners)
+        setSlots(nextSlots)
+        setRenderedStart(start)
+        setError(data.truncated ? `Visualizzate le prime ${data.appointments.length} sedute. Restringi il periodo o filtra per professionista.` : '')
+        setSlotError(slotsRes.status === 'rejected' ? 'Disponibilità non caricata. Aggiorna l’agenda per verificare gli orari prenotabili.' : '')
+        if (slotsRes.status === 'fulfilled') {
+          setCached(agendaCacheKey, { appointments: data.appointments, practitioners: data.practitioners, slots: nextSlots, truncated: data.truncated })
+        }
+      } else {
+        setRows([])
+        setSlots([])
+        setRenderedStart(start)
+        setError(getError(agendaRes.reason))
+        setSlotError('')
+      }
+      hasLoadedRef.current = true
+      setLoading(false)
+      setSlotsLoading(false)
+      setRefreshing(false)
+    })
     return () => { live = false }
-  }, [agendaCenter, iso(start), iso(end), selectedPractitioners, reload])
+  }, [agendaCenter, startIso, endIso, selectedPractitioners, reload, agendaCacheKey])
   const isAll = !selectedPractitioners.length || selectedPractitioners.length === roster.length
   const chosenProfessionals = isAll ? roster : roster.filter(p => selectedPractitioners.includes(p.name))
   const resourceId = (site:string, professional:string) => JSON.stringify([site, professional])
@@ -331,7 +384,8 @@ export function Agenda({ boot, center, agendaCenter, onAgendaCenterChange, feedb
       }
     }
   }
-  const days = Array.from({ length: 7 }, (_, index) => dayjs(start).add(index, 'day').toDate())
+  const gridStart = refreshing ? renderedStart : start
+  const days = Array.from({ length: 7 }, (_, index) => dayjs(gridStart).add(index, 'day').toDate())
   const visitCount = displayedRows.length
   const completed = displayedRows.filter(r => !!r.cc_performed && r.status !== 'Cancelled').length
   const nowRome = dayjs()
@@ -345,11 +399,11 @@ export function Agenda({ boot, center, agendaCenter, onAgendaCenterChange, feedb
 
   return <><Heading eyebrow="AREA OPERATIVA" title="Agenda" subtitle={`${displayDate(iso(start))}${mode === 'week' ? ' – ' + displayDate(iso(end)) : ''}  ·  ${monthLabel(date)}`} action={<div className="button-group">{isProfessional && <Button variant="secondary" onClick={() => { setClosureCenter(agendaCenter==='*'?center:agendaCenter); setDayClosureInitialDate(undefined); setDayClosureOpen(true) }}><Check size={16} /> Chiudi la mia giornata</Button>}<Button onClick={() => { setBookingCenter(agendaCenter === '*' ? center : agendaCenter); setBookingSlot(null); setBookingPractitioner(bookingPractitionerId); setBooking(true) }}><Plus size={18} /> Nuova prenotazione</Button></div>} />
     {isProfessional && toClose > 0 && <div className="alert info" role="status" style={{ marginBottom: 16 }}>Hai {toClose} {toClose === 1 ? 'seduta da chiudere' : 'sedute da chiudere'} per oggi o arretrate da completare. Usa il pulsante «Chiudi la mia giornata» in alto per procedere.</div>}
-    <div className="metrics-grid"><Metric label="Sedute nel periodo" value={visitCount} tone="blue" /><Metric label="Sedute svolte" value={completed} tone="green" /><Metric label="Sedute da chiudere" value={toClose} tone="amber" /><Metric label="Professionisti" value={chosenProfessionals.length} tone="purple" /></div>
-    <section className="panel calendar-panel"><div className="panel-toolbar"><div className="toolbar-left"><div className="segmented"><button aria-pressed={mode === 'day'} className={mode === 'day' ? 'selected' : ''} onClick={() => setMode('day')}>Giorno</button><button aria-pressed={mode === 'week'} className={mode === 'week' ? 'selected' : ''} onClick={() => setMode('week')}>Settimana</button></div><button className="icon-button bordered" title="Precedente" aria-label="Periodo precedente" onClick={() => step(-1)}><ChevronLeft /></button><button className="icon-button bordered" title="Successivo" aria-label="Periodo successivo" onClick={() => step(1)}><ChevronRight /></button><Button variant="secondary" onClick={() => setDate(wallDate(romeToday(), '12:00'))}>Oggi</Button><div className="calendar-popover-wrap"><Button variant="secondary" onClick={() => setCalendarOpen(open => !open)} aria-expanded={calendarOpen} aria-label="Apri calendario"><CalendarDays size={16} /> Scegli data</Button>{calendarOpen && <CalendarPopover current={date} onSelect={setDate} onClose={() => setCalendarOpen(false)} />}</div></div><div className="toolbar-right">{boot.centers.length > 1 && onAgendaCenterChange && <label className="inline-site-select"><span className="sr-only">Sede agenda</span><select aria-label="Sede agenda" value={agendaCenter} onChange={e => onAgendaCenterChange(e.target.value)}><option value="*">Tutte le sedi</option>{sortCenters(boot.centers).map(c => <option key={c.name} value={c.name}>{centerName(c)}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></label>}{isProfessional ? <span className="agenda-practitioner-label">Professionista: <strong>{practitionerName(boot.practitioners[0] ?? { name: effectivePractitioners[0], practitioner_name: 'Mio profilo' } as Practitioner)}</strong></span> : <PractitionerMultiSelect practitioners={roster} selected={selectedPractitioners} onChange={setSelectedPractitioners} />}{roster.length > 1 && <label className="agenda-active-filter" title="Mostra solo professionisti con sedute o orari prenotabili nel periodo"><input type="checkbox" checked={onlyActive} onChange={e => setOnlyActive(e.target.checked)} /><span>Solo attivi</span></label>}<button className="icon-button bordered" title="Aggiorna" aria-label="Aggiorna agenda" onClick={() => setReload(x => x + 1)}><RefreshCw /></button></div></div>
-      {!loading && !error && !slotError && resources.length > 0 && (slotsLoading || !slots.length) && <div className="agenda-slot-status" role="status"><CalendarDays size={16} aria-hidden="true" /><span>{slotsLoading ? 'Verifica degli orari prenotabili…' : (mode === 'week' ? 'Nessun orario prenotabile in questa settimana.' : 'Nessun orario prenotabile in questo giorno.')}</span>{!slotsLoading && <Button variant="ghost" onClick={() => step(1)}>{mode === 'week' ? 'Settimana successiva' : 'Giorno successivo'}</Button>}</div>}
+    <div className={`metrics-grid${refreshing ? ' panel-refreshing' : ''}`}><Metric label="Sedute nel periodo" value={loading ? '—' : visitCount} tone="blue" /><Metric label="Sedute svolte" value={loading ? '—' : completed} tone="green" /><Metric label="Sedute da chiudere" value={loading ? '—' : toClose} tone="amber" /><Metric label="Professionisti" value={loading ? '—' : chosenProfessionals.length} tone="purple" /></div>
+    <section className="panel calendar-panel">{refreshing && <div className="panel-refresh-bar" aria-hidden="true" />}<div className="panel-toolbar"><div className="toolbar-left"><div className="segmented"><button aria-pressed={mode === 'day'} className={mode === 'day' ? 'selected' : ''} onClick={() => setMode('day')}>Giorno</button><button aria-pressed={mode === 'week'} className={mode === 'week' ? 'selected' : ''} onClick={() => setMode('week')}>Settimana</button></div><button className="icon-button bordered" title="Precedente" aria-label="Periodo precedente" onClick={() => step(-1)}><ChevronLeft /></button><button className="icon-button bordered" title="Successivo" aria-label="Periodo successivo" onClick={() => step(1)}><ChevronRight /></button><Button variant="secondary" onClick={() => setDate(wallDate(romeToday(), '12:00'))}>Oggi</Button><div className="calendar-popover-wrap"><Button variant="secondary" onClick={() => setCalendarOpen(open => !open)} aria-expanded={calendarOpen} aria-label="Apri calendario"><CalendarDays size={16} /> Scegli data</Button>{calendarOpen && <CalendarPopover current={date} onSelect={setDate} onClose={() => setCalendarOpen(false)} />}</div></div><div className="toolbar-right">{boot.centers.length > 1 && onAgendaCenterChange && <label className="inline-site-select"><span className="sr-only">Sede agenda</span><select aria-label="Sede agenda" value={agendaCenter} onChange={e => onAgendaCenterChange(e.target.value)}><option value="*">Tutte le sedi</option>{sortCenters(boot.centers).map(c => <option key={c.name} value={c.name}>{centerName(c)}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></label>}{isProfessional ? <span className="agenda-practitioner-label">Professionista: <strong>{practitionerName(boot.practitioners[0] ?? { name: effectivePractitioners[0], practitioner_name: 'Mio profilo' } as Practitioner)}</strong></span> : <PractitionerMultiSelect practitioners={roster} selected={selectedPractitioners} onChange={setSelectedPractitioners} />}{roster.length > 1 && <label className="agenda-active-filter" title="Mostra solo professionisti con sedute o orari prenotabili nel periodo"><input type="checkbox" checked={onlyActive} onChange={e => setOnlyActive(e.target.checked)} /><span>Solo attivi</span></label>}<button className="icon-button bordered" title="Aggiorna" aria-label="Aggiorna agenda" onClick={() => setReload(x => x + 1)}><RefreshCw /></button></div></div>
+      {!loading && !refreshing && !slotsLoading && !error && !slotError && resources.length > 0 && !slots.length && <div className="agenda-slot-status" role="status"><CalendarDays size={16} aria-hidden="true" /><span>{mode === 'week' ? 'Nessun orario prenotabile in questa settimana.' : 'Nessun orario prenotabile in questo giorno.'}</span><Button variant="ghost" onClick={() => step(1)}>{mode === 'week' ? 'Settimana successiva' : 'Giorno successivo'}</Button></div>}
       {error && <p className="inline-error" role="alert">{error}</p>}{slotError && <p className="inline-error" role="status">{slotError}</p>}
-      {loading ? <div className="calendar-loading" role="status">Caricamento agenda…</div> : !resources.length ? <Empty title="Nessun professionista disponibile" detail="Verifica l'assegnazione al centro selezionato." /> : mode === 'week' ? <WeekGrid days={days.map(iso)} resources={resources} rows={displayedRows} slots={slots} schedules={schedules} onSelect={setSelected} onBook={openSlot} /> : <div className="calendar-wrap calendar-day" style={{'--day-cell-capacity':dayCellCapacity,'--day-resource-count':resources.length} as React.CSSProperties}><DaySlotContext.Provider value={{cells:daySlots,openSlot,resourceLabels:new Map(resources.map(r=>[r.id,[r.title,r.centerLabel].filter(Boolean).join(' · ')]))}}><Calendar components={{timeSlotWrapper:DaySlotCell}} localizer={localizer} culture="it" events={events} resources={resources} resourceIdAccessor="id" resourceTitleAccessor={r => [r.title,r.centerLabel?.replace(/^Centro Change\s*[—–-]\s*/i,'')].filter(Boolean).join('\n')} view={Views.DAY} date={date} onNavigate={setDate} onView={v => setMode(v === Views.WEEK ? 'week' : 'day')} toolbar={false} popup min={dayMin} max={dayMax} step={30} timeslots={2} startAccessor="start" endAccessor="end" onSelectEvent={e => setSelected(e.row)} eventPropGetter={e => eventAppearance(e.row)} messages={{ noEventsInRange: 'Nessuna seduta nel periodo', showMore: count => `+ ${count} altre`, allDay: 'Tutto il giorno' }} /></DaySlotContext.Provider></div>}
+      {loading ? <div className="calendar-loading" role="status">Caricamento agenda…</div> : !resources.length ? <Empty title="Nessun professionista disponibile" detail="Verifica l'assegnazione al centro selezionato." /> : <div className={refreshing ? 'panel-refreshing' : undefined}>{mode === 'week' ? <WeekGrid days={days.map(iso)} resources={resources} rows={displayedRows} slots={slots} schedules={schedules} onSelect={setSelected} onBook={openSlot} /> : <div className="calendar-wrap calendar-day" style={{'--day-cell-capacity':dayCellCapacity,'--day-resource-count':resources.length} as React.CSSProperties}><DaySlotContext.Provider value={{cells:daySlots,openSlot,resourceLabels:new Map(resources.map(r=>[r.id,[r.title,r.centerLabel].filter(Boolean).join(' · ')]))}}><Calendar components={{timeSlotWrapper:DaySlotCell}} localizer={localizer} culture="it" events={events} resources={resources} resourceIdAccessor="id" resourceTitleAccessor={r => [r.title,r.centerLabel?.replace(/^Centro Change\s*[—–-]\s*/i,'')].filter(Boolean).join('\n')} view={Views.DAY} date={date} onNavigate={setDate} onView={v => setMode(v === Views.WEEK ? 'week' : 'day')} toolbar={false} popup min={dayMin} max={dayMax} step={30} timeslots={2} startAccessor="start" endAccessor="end" onSelectEvent={e => setSelected(e.row)} eventPropGetter={e => eventAppearance(e.row)} messages={{ noEventsInRange: 'Nessuna seduta nel periodo', showMore: count => `+ ${count} altre`, allDay: 'Tutto il giorno' }} /></DaySlotContext.Provider></div>}</div>}
     </section>{booking && <BookingInCenter boot={boot} center={bookingCenter} onCenter={value => { setBookingCenter(value); setBookingSlot(null); setBookingPractitioner('') }} initialSlot={bookingSlot} onClose={() => setBooking(false)} onSuccess={refresh} feedback={feedback} date={bookingSlot?.appointment_date || iso(date)} initialPractitioner={bookingPractitioner} />}{selected && <SiteContext boot={boot} financeBoot={financeBoot} withFinance center={selected.cc_center} title="Seduta" onClose={()=>setSelected(null)}>{(site,f)=><AppointmentDetail row={selected} boot={site} center={selected.cc_center} onClose={() => setSelected(null)} onSuccess={refresh} feedback={feedback} financeBoot={f} onOpenPatientPayments={onOpenPatientPayments} onOpenDayClosure={d => { setClosureCenter(selected.cc_center); setSelected(null); setDayClosureInitialDate(d); setDayClosureOpen(true) }} />}</SiteContext>}{dayClosureOpen && <SiteContext boot={boot} center={closureCenter} title="Chiudi la mia giornata" onClose={()=>setDayClosureOpen(false)}>{site=><DayClosureModal onOpenPatientPayments={financeBoot?.can_write ? onOpenPatientPayments : undefined} boot={site} center={closureCenter} initialDate={dayClosureInitialDate} onClose={() => setDayClosureOpen(false)} onSuccess={() => { setDayClosureOpen(false); refresh() }} feedback={feedback} />}</SiteContext>}</>
 }
 
@@ -748,7 +802,11 @@ export function Patients({ boot, center, feedback, refreshBoot, financeBoot, onO
   const [search, setSearch] = useState('')
   const [siteFilter, setSiteFilter] = useState(() => boot.centers.length > 1 ? '*' : center)
   const [creating, setCreating] = useState(false)
-  const [rows, setRows] = useState<Patient[]>(boot.patients)
+  const actorScope = boot.actor?.user || center
+  const queryCenter = boot.centers.length > 1 ? siteFilter : center
+  const cacheKey = `patients:${actorScope}:${queryCenter}:${search}`
+  const initialPatients = getCached<{ patients: Patient[]; truncated: boolean }>(cacheKey)
+  const [rows, setRows] = useState<Patient[]>(() => initialPatients?.patients ?? [])
   useEffect(() => { if (boot.centers.length <= 1) setSiteFilter(center) }, [boot.centers.length, center])
   const [selected, setSelected] = useState<Patient | null>(() => {
     const id = new URLSearchParams(location.search).get('patient')
@@ -757,8 +815,8 @@ export function Patients({ boot, center, feedback, refreshBoot, financeBoot, onO
   const initialTab = new URLSearchParams(location.search).get('tab') as 'Riepilogo' | 'Sedute' | 'Assegnazioni' | 'Note' | 'Pacchetti' | 'Pagamenti' | null
   const listScroll = useRef(0)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [truncated, setTruncated] = useState(false)
+  const [loading, setLoading] = useState(() => !initialPatients)
+  const [truncated, setTruncated] = useState(() => Boolean(initialPatients?.truncated))
   useEffect(() => {
     const onBack = () => {
       const id = new URLSearchParams(location.search).get('patient')
@@ -781,18 +839,30 @@ export function Patients({ boot, center, feedback, refreshBoot, financeBoot, onO
     requestAnimationFrame(() => window.scrollTo(0, listScroll.current))
   }
   useEffect(() => {
-    const queryCenter = boot.centers.length > 1 ? siteFilter : center
     if (!queryCenter) return
     const term = search.trim().toLocaleLowerCase('it-IT')
     const aliases = term && (queryCenter === '*' || queryCenter === center) ? boot.patients.filter(row =>
       demoPatient(row.name, row.patient_name, row.first_name, row.last_name).toLocaleLowerCase('it-IT').includes(term)) : []
+    const cached = getCached<{ patients: Patient[]; truncated: boolean }>(cacheKey)
     let live = true
-    setRows([]); setLoading(true); setError(''); setTruncated(false)
+    if (cached) {
+      setRows(cached.patients); setTruncated(cached.truncated); setError(''); setLoading(false)
+    } else {
+      setRows([]); setLoading(true); setError(''); setTruncated(false)
+    }
     ops<{ patients: Patient[]; truncated: boolean }>('workspace.patient_search', { center: queryCenter, query: search })
-      .then(result => { if (live) { const rawMerged = [...new Map([...result.patients, ...aliases].map(row => [row.name, row])).values()]; const merged = queryCenter !== '*' && !term ? rawMerged.filter(row => row.active_assignment !== false) : rawMerged; setRows(merged.slice(0, 50)); setTruncated(result.truncated || merged.length > 50); setLoading(false) } })
+      .then(result => {
+        if (!live) return
+        const rawMerged = [...new Map([...result.patients, ...aliases].map(row => [row.name, row])).values()]
+        const merged = queryCenter !== '*' && !term ? rawMerged.filter(row => row.active_assignment !== false) : rawMerged
+        const sliced = merged.slice(0, 50)
+        const isTruncated = result.truncated || merged.length > 50
+        setRows(sliced); setTruncated(isTruncated); setError(''); setLoading(false)
+        setCached(cacheKey, { patients: sliced, truncated: isTruncated })
+      })
       .catch(cause => { if (live) { setRows([]); setError(getError(cause)); setLoading(false) } })
     return () => { live = false }
-  }, [center, siteFilter, search, boot])
+  }, [center, queryCenter, search, boot, cacheKey])
   const selectedPatientCenter = selected?.primary_center || selected?.centers?.[0] || (siteFilter !== '*' ? siteFilter : center)
   const patientColumns = [
     { key: 'patient_name', label: 'Paziente', render: (value: unknown, row: Row) => <strong>{demoPatient(row.name, value, row.first_name, row.last_name)}</strong> },
@@ -800,7 +870,7 @@ export function Patients({ boot, center, feedback, refreshBoot, financeBoot, onO
     { key: 'active_assignment', label: 'Stato', render: (value: unknown) => value === false ? <Chip tone="warn">Storico</Chip> : <Chip tone="good">Attivo</Chip> },
     { key: 'name', label: '', render: () => <ArrowRight size={17} aria-hidden="true" /> }
   ]
-  return selected ? <PatientDetail key={`${selectedPatientCenter}:${selected.name}`} boot={boot} financeBoot={financeBoot} patient={selected} center={selectedPatientCenter} feedback={feedback} initialTab={initialTab ?? undefined} onOpenReport={onOpenReport} onClose={closePatient} onSuccess={() => { void refreshBoot() }} /> : <><Heading eyebrow="AREA OPERATIVA" title="Pazienti" subtitle="Anagrafica unificata dei pazienti del centro." action={boot.roles.includes('CC Manager') ? <Button onClick={() => setCreating(true)}><Plus size={17} aria-hidden="true" /> Nuovo paziente</Button> : undefined} /><section className="panel"><div className="panel-toolbar"><div className="panel-title"><h2>Elenco pazienti</h2><p>{rows.length} {rows.length === 1 ? 'paziente' : 'pazienti'}{siteFilter === '*' ? ' · tutte le sedi' : ` · ${shortSiteFor(siteFilter, boot.centers)}`}</p></div><div className="toolbar-right"><SiteFilterPills value={siteFilter} onChange={next => { setSiteFilter(next); setSearch('') }} centers={boot.centers} label="Filtra pazienti per sede" /><label className="search-inline"><Search size={17} /><input placeholder="Cerca per nome o codice" aria-label="Cerca pazienti" value={search} onChange={event => setSearch(event.target.value)} /></label></div></div>{loading && <p className="panel-loading" role="status">Caricamento pazienti…</p>}{error && <p className="inline-error" role="alert">{error}</p>}{truncated && <p className="scope-note">Mostrati i primi 50 risultati. Affina la ricerca.</p>}{!loading && !error && (rows.length ? <DataTable rows={rows as unknown as Row[]} columns={patientColumns} onRow={row => openPatient(row as Patient)} /> : <Empty title="Nessun paziente trovato nel centro." />)}</section>{creating && <NewPatient center={siteFilter !== '*' ? siteFilter : center} centers={boot.centers} onClose={() => setCreating(false)} onCreated={patient => { setCreating(false); openPatient(patient); void refreshBoot() }} />}</>
+  return selected ? <PatientDetail key={`${selectedPatientCenter}:${selected.name}`} boot={boot} financeBoot={financeBoot} patient={selected} center={selectedPatientCenter} feedback={feedback} initialTab={initialTab ?? undefined} onOpenReport={onOpenReport} onClose={closePatient} onSuccess={() => { void refreshBoot() }} /> : <><Heading eyebrow="AREA OPERATIVA" title="Pazienti" subtitle="Anagrafica unificata dei pazienti del centro." action={boot.roles.includes('CC Manager') ? <Button onClick={() => setCreating(true)}><Plus size={17} aria-hidden="true" /> Nuovo paziente</Button> : undefined} /><section className="panel"><div className="panel-toolbar"><div className="panel-title"><h2>Elenco pazienti</h2><p>{loading && !rows.length ? (siteFilter === '*' ? 'Tutte le sedi' : shortSiteFor(siteFilter, boot.centers)) : `${rows.length} ${rows.length === 1 ? 'paziente' : 'pazienti'}${siteFilter === '*' ? ' · tutte le sedi' : ` · ${shortSiteFor(siteFilter, boot.centers)}`}`}</p></div><div className="toolbar-right"><SiteFilterPills value={siteFilter} onChange={next => { setSiteFilter(next); setSearch('') }} centers={boot.centers} label="Filtra pazienti per sede" /><label className="search-inline"><Search size={17} /><input placeholder="Cerca per nome o codice" aria-label="Cerca pazienti" value={search} onChange={event => setSearch(event.target.value)} /></label></div></div>{loading && <p className="panel-loading" role="status">Caricamento pazienti…</p>}{error && <p className="inline-error" role="alert">{error}</p>}{truncated && <p className="scope-note">Mostrati i primi 50 risultati. Affina la ricerca.</p>}{!loading && !error && (rows.length ? <DataTable rows={rows as unknown as Row[]} columns={patientColumns} onRow={row => openPatient(row as Patient)} /> : <Empty title="Nessun paziente trovato nel centro." />)}</section>{creating && <NewPatient center={siteFilter !== '*' ? siteFilter : center} centers={boot.centers} onClose={() => setCreating(false)} onCreated={patient => { setCreating(false); openPatient(patient); void refreshBoot() }} />}</>
 }
 
 function NewProfessional({ center, centers, onClose, onCreated }: { center: string; centers: Boot['centers']; onClose: () => void; onCreated: (practitioner: Practitioner, firstAccessUrl?: string) => void }) {
@@ -846,15 +916,21 @@ export function Professionals({ boot, center, financeBoot, feedback }: { boot: B
   useEffect(() => { if (boot.centers.length <= 1) setSiteFilter(center) }, [boot.centers.length, center])
   const [firstAccess, setFirstAccess] = useState<{name:string; url:string} | null>(null)
   const listScroll = useRef(0)
-  const [rows, setRows] = useState<Practitioner[]>([])
-  const [hasMore, setHasMore] = useState(false)
+  const actorScope = boot.actor?.user || center
+  const queryCenter = boot.centers.length > 1 ? siteFilter : center
+  const canReadProfile = boot.roles.includes('CC Manager') || boot.roles.includes('CC Professional')
+  const term = query.trim()
+  const listCacheKey = `professionals:${actorScope}:${queryCenter}:${term}`
+  const initialProList = canReadProfile ? getCached<{ rows: Practitioner[]; has_more: boolean }>(listCacheKey) : undefined
+  const [rows, setRows] = useState<Practitioner[]>(() => initialProList?.rows ?? [])
+  const [hasMore, setHasMore] = useState(() => Boolean(initialProList?.has_more))
   const [selected, setSelected] = useState<Practitioner | null>(() => {
     const id = new URLSearchParams(location.search).get('practitioner')
     return id ? boot.practitioners.find(row => row.name === id) ?? { name: id, practitioner_name: '' } : null
   })
   const [detail, setDetail] = useState<Row | null>(null)
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => canReadProfile ? !initialProList : false)
   const [detailLoading, setDetailLoading] = useState(false)
   const [editing, setEditing] = useState(false)
   const [editFirst, setEditFirst] = useState('')
@@ -884,8 +960,7 @@ export function Professionals({ boot, center, financeBoot, feedback }: { boot: B
   const [linkBusy, setLinkBusy] = useState(false)
   const editKeys = useRef<Record<string, string>>({})
   const searchGeneration = useRef(0)
-  const canReadProfile = boot.roles.includes('CC Manager') || boot.roles.includes('CC Professional')
-  const term = query.trim()
+  // term and canReadProfile resolved above for initial cache hydration
   useEffect(() => {
     const onBack = () => {
       setFirstAccess(null)
@@ -913,25 +988,37 @@ export function Professionals({ boot, center, financeBoot, feedback }: { boot: B
   }
   useEffect(() => {
     searchGeneration.current += 1
-    setRows([]); setHasMore(false); setError('')
-    const queryCenter = boot.centers.length > 1 ? siteFilter : center
     if (!canReadProfile) {
       const needle = term.toLocaleLowerCase('it-IT')
       const source = boot.all_practitioners?.length ? boot.all_practitioners : boot.practitioners
       setRows(source.filter(row => (queryCenter === '*' || !row.centers?.length || row.centers.includes(queryCenter)) && practitionerName(row).toLocaleLowerCase('it-IT').includes(needle)))
-      setLoading(false)
+      setHasMore(false); setError(''); setLoading(false)
       return
     }
+    const cached = getCached<{ rows: Practitioner[]; has_more: boolean }>(listCacheKey)
     let live = true
-    setLoading(true)
-    const timer = window.setTimeout(() => {
+    if (cached) {
+      setRows(cached.rows); setHasMore(cached.has_more); setError(''); setLoading(false)
+    } else {
+      setRows([]); setHasMore(false); setError(''); setLoading(true)
+    }
+    const runFetch = () => {
       ops<{ rows: Practitioner[]; has_more: boolean }>('profiles.practitioners', { center: queryCenter, limit: 50, offset: 0, search: term })
-        .then(result => { if (live) { setRows(result.rows); setHasMore(result.has_more) } })
-        .catch(cause => { if (live) setError(getError(cause)) })
+        .then(result => {
+          if (!live) return
+          setRows(result.rows); setHasMore(result.has_more); setError('')
+          setCached(listCacheKey, result)
+        })
+        .catch(cause => { if (live) { setRows([]); setError(getError(cause)) } })
         .finally(() => { if (live) setLoading(false) })
-    }, term ? 180 : 0)
+    }
+    if (!term) {
+      runFetch()
+      return () => { live = false }
+    }
+    const timer = window.setTimeout(runFetch, 180)
     return () => { live = false; clearTimeout(timer) }
-  }, [center, siteFilter, term, boot, canReadProfile])
+  }, [center, queryCenter, term, boot, canReadProfile, listCacheKey])
   const more = async () => {
     const queryCenter = boot.centers.length > 1 ? siteFilter : center
     const generation = searchGeneration.current
@@ -945,10 +1032,20 @@ export function Professionals({ boot, center, financeBoot, feedback }: { boot: B
   const detailCenter = selected?.primary_center || selected?.centers?.[0] || (siteFilter !== '*' ? siteFilter : center)
   useEffect(() => {
     if (!selected || !canReadProfile) return
-    let live = true; setDetailLoading(true); setError(''); setDetail(null)
-    ops<Row>('profiles.practitioner_detail', { center: detailCenter, name: selected.name }).then(value => { if (live) setDetail(value) }).catch(cause => { if (live) setError(getError(cause)) }).finally(() => { if (live) setDetailLoading(false) })
+    const detailKey = `practitioner-detail:${actorScope}:${detailCenter}:${selected.name}`
+    const cachedDetail = getCached<Row>(detailKey)
+    let live = true
+    if (cachedDetail) {
+      setDetail(cachedDetail); setDetailLoading(false); setError('')
+    } else {
+      setDetailLoading(true); setError(''); setDetail(null)
+    }
+    ops<Row>('profiles.practitioner_detail', { center: detailCenter, name: selected.name })
+      .then(value => { if (live) { setDetail(value); setCached(detailKey, value) } })
+      .catch(cause => { if (live) { setDetail(null); setError(getError(cause)) } })
+      .finally(() => { if (live) setDetailLoading(false) })
     return () => { live = false }
-  }, [selected, detailCenter, canReadProfile])
+  }, [selected, detailCenter, canReadProfile, actorScope])
   useEffect(() => {
     if (!selected || !boot.roles.includes('CC Manager')) return
     let live = true
@@ -958,7 +1055,7 @@ export function Professionals({ boot, center, financeBoot, feedback }: { boot: B
   }, [selected, detailCenter, boot.roles])
   const selectedStatus = String(detail?.status ?? selected?.status ?? '')
   return selected ? <article className="professional-detail-page"><header className="patient-page-header"><button className="patient-back" type="button" onClick={closePractitioner}>← Torna ai professionisti</button><h1>{practitionerName(selected)}</h1></header><div className="detail-summary"><Chip tone={!selectedStatus ? 'neutral' : selectedStatus !== 'Active' ? 'warn' : 'good'}>{!selectedStatus ? 'Stato non disponibile' : selectedStatus !== 'Active' ? 'Non attivo' : 'Attivo nel centro'}</Chip><p>Centro: {selected.centers?.length ? selected.centers.map(c => centerNameFor(c, boot.centers)).join(' · ') : centerNameFor(detailCenter, boot.centers)}</p>{detail && <p>{detail.user_id ? detail.account_enabled ? 'Account personale attivo' : 'Account personale non attivo' : 'Account personale non collegato'}</p>}{firstAccess?.name === selected.name && <div role="status"><p>Primo accesso: consegna il link al professionista tramite un canale riservato. Va aperto in una finestra riservata; sarà mostrato una sola volta.</p><input aria-label="Link personale di primo accesso" readOnly value={firstAccess.url} /><Button variant="secondary" onClick={() => setFirstAccess(null)}>Ho conservato il link</Button></div>}</div>{detailLoading && <p className="detail-section" role="status">Caricamento scheda…</p>}{error && <p className="detail-section inline-error" role="alert">{error}</p>}{detail && <section className="detail-section"><h2>Profilo</h2><dl className="property-list">{syntheticCode(detail.first_name) ? <div><dt>Identità</dt><dd>{practitionerName(selected)}</dd></div> : <><div><dt>Nome</dt><dd>{String(detail.first_name ?? '—')}</dd></div><div><dt>Secondo nome</dt><dd>{String(detail.middle_name || '—')}</dd></div><div><dt>Cognome</dt><dd>{String(detail.last_name ?? '—')}</dd></div></>}<div><dt>Cellulare</dt><dd>{String(detail.mobile_phone || '—')}</dd></div><div><dt>Telefono</dt><dd>{String(detail.residence_phone || '—')}</dd></div><div><dt>Telefono ufficio</dt><dd>{String(detail.office_phone || '—')}</dd></div><div><dt>Tipo professionista</dt><dd>{detail.practitioner_type === 'Internal' ? 'Interno' : detail.practitioner_type === 'External' ? 'Esterno' : 'Non indicato'}</dd></div><div><dt>Struttura</dt><dd>{String(detail.hospital || '—')}</dd></div><div><dt>Genere</dt><dd>{genderName(String(detail.gender || '—'))}</dd></div><div><dt>Email di contatto</dt><dd>{String(detail.email_id || '—')}</dd></div><div><dt>Email di accesso</dt><dd>{String(detail.login_email || '—')}</dd></div></dl>{boot.roles.includes('CC Manager') && <Disclosure summary="Storico modifiche">{profileHistoryError && <p role="alert">{profileHistoryError}</p>}{profileHistory.map((event,index) => <p key={index}>{displayDate(event.event_time)} · {auditActorName(event.actor)} · {Array.isArray(event.fields) ? event.fields.map(field => professionalAuditNames[String(field)] ?? 'altro dato').join(', ') : 'dati del profilo'}</p>)}{!profileHistoryError && !profileHistory.length && <p>Nessuna modifica registrata.</p>}</Disclosure>}<div className="button-group professional-actions">{boot.roles.includes('CC Manager') && detail.name === selected.name && <Button variant="secondary" onClick={() => { setEditFirst(syntheticCode(detail.first_name) ? '' : String(detail.first_name ?? '')); setEditLast(syntheticCode(detail.last_name) ? '' : String(detail.last_name ?? '')); setEditExtras({ ...Object.fromEntries(['middle_name','mobile_phone','residence_phone','office_phone','practitioner_type','hospital','gender'].map(k => [k, detail[k] ?? ''])), email: detail.email_id ?? '', contact_version: detail.contact_modified ?? '' }); setEditReason(''); setEditing(true) }}>Modifica professionista</Button>}{boot.roles.includes('CC Manager') && !detail.user_id && <Button variant="secondary" onClick={() => { setLinkUser(''); setLinkReason(''); setLinkConfirmEmail(''); setLinkUsers([]); setLinking(true); ops<{name:string; label:string}[]>('profiles.practitioner_access_candidates', {center: detailCenter, name:selected.name}).then(setLinkUsers).catch(cause => setError(getError(cause))) }}>Collega accesso personale</Button>}{linking && <form className="action-form" onSubmit={event => { event.preventDefault(); setLinkBusy(true); setError(''); ops('profiles.practitioner_link_user', {center: detailCenter, name:selected.name, user:linkUser, expected_version:String(detail.modified), reason:linkReason, confirm_email:linkConfirmEmail}, true).then(async () => { const fresh = await ops<Row>('profiles.practitioner_detail', {center: detailCenter, name:selected.name}); setDetail(fresh); setSelected({...selected}); setLinking(false) }).catch(cause => setError(getError(cause))).finally(() => setLinkBusy(false)) }}><p>Seleziona un utente personale già autorizzato per questo centro.</p><Field label="Utente personale" required><select required value={linkUser} onChange={event => setLinkUser(event.target.value)}><option value="">Seleziona</option>{linkUsers.map(user => <option key={user.name} value={user.name}>{user.label}</option>)}</select></Field>{!linkUsers.length && <p className="scope-note">Nessun utente professionista disponibile per questo centro.</p>}<Field label="Conferma email account" required><input type="email" required maxLength={140} value={linkConfirmEmail} onChange={event => setLinkConfirmEmail(event.target.value)} /></Field><Field label="Motivo del collegamento" required><textarea required maxLength={500} value={linkReason} onChange={event => setLinkReason(event.target.value)} /></Field><div className="form-actions"><Button type="button" variant="secondary" onClick={() => setLinking(false)}>Annulla</Button><Button type="submit" disabled={linkBusy || !linkUser}>{linkBusy ? 'Salvataggio…' : 'Collega accesso'}</Button></div></form>}{boot.roles.includes('CC Manager') && !!detail.user_id && !!detail.account_enabled && selectedStatus === 'Active' && <Button variant="secondary" onClick={() => { setLoginEmail(String(detail.login_email ?? '')); setLoginReason(''); loginKey.current = requestKey(); setLoginEditing(true) }}>Modifica email di accesso</Button>}{loginEditing && <form className="action-form" onSubmit={event => { event.preventDefault(); setFirstAccess(null); setLoginBusy(true); setError(''); ops('profiles.practitioner_change_login_email', {center: detailCenter, name:selected.name, email:loginEmail, expected_version:String(detail.modified), request_key:loginKey.current, reason:loginReason}, true).then(async () => { const fresh = await ops<Row>('profiles.practitioner_detail', {center: detailCenter, name:selected.name}); setFirstAccess(null); setDetail(fresh); setLoginEditing(false) }).catch(cause => setError(getError(cause))).finally(() => setLoginBusy(false)) }}><p>Il professionista sarà disconnesso e i link precedenti saranno invalidati. L’email di contatto resterà distinta.</p><Field label="Nuova email di accesso" required><input type="email" required maxLength={140} value={loginEmail} onChange={event => setLoginEmail(event.target.value)} /></Field><Field label="Motivo della modifica accesso" required><textarea required maxLength={500} value={loginReason} onChange={event => setLoginReason(event.target.value)} /></Field><div className="form-actions"><Button type="button" variant="secondary" onClick={() => setLoginEditing(false)}>Annulla</Button><Button type="submit" disabled={loginBusy}>{loginBusy ? 'Salvataggio…' : 'Conferma email di accesso'}</Button></div></form>}{boot.roles.includes('CC Manager') && !!detail.user_id && !!detail.account_enabled && selectedStatus === 'Active' && <Button variant="secondary" onClick={() => { setRegenReason(''); regenKey.current = requestKey(); setRegenEditing(true) }}>Rigenera link di primo accesso</Button>}{regenEditing && <form className="action-form" onSubmit={event => { event.preventDefault(); setFirstAccess(null); setRegenBusy(true); setError(''); ops<{first_access_url?:string; replay:boolean}>('profiles.practitioner_regenerate_access', {center: detailCenter, name:selected.name, expected_version:String(detail.modified), request_key:regenKey.current, reason:regenReason}, true).then(result => { if (result.first_access_url) setFirstAccess({name:selected.name, url:new URL(result.first_access_url, location.origin).href}); else setError('La richiesta è già stata eseguita: attendi un minuto prima di richiedere un nuovo link.'); setRegenEditing(false) }).catch(cause => setError(getError(cause))).finally(() => setRegenBusy(false)) }}><p>Il link precedente smetterà di funzionare. Il nuovo link apparirà una sola volta.</p><Field label="Motivo della rigenerazione" required><textarea required maxLength={500} value={regenReason} onChange={event => setRegenReason(event.target.value)} /></Field><div className="form-actions"><Button type="button" variant="secondary" onClick={() => setRegenEditing(false)}>Annulla</Button><Button type="submit" disabled={regenBusy}>{regenBusy ? 'Preparazione…' : 'Conferma rigenerazione'}</Button></div></form>}{boot.roles.includes('CC Manager') && <Button variant="secondary" onClick={() => { setStateReason(''); setStateEditing(true) }}>{selectedStatus === 'Active' ? 'Disattiva professionista' : 'Attiva professionista'}</Button>}{stateEditing && <form className="action-form" onSubmit={event => { event.preventDefault(); setStateBusy(true); setError(''); ops('profiles.practitioner_set_state', {center: detailCenter, name:selected.name, active:selectedStatus === 'Active' ? 0 : 1, expected_version:String(detail.modified), reason:stateReason}, true).then(async () => { const fresh = await ops<Row>('profiles.practitioner_detail', {center: detailCenter, name:selected.name}); setDetail(fresh); setSelected({...selected, status:String(fresh.status ?? '')}); setStateEditing(false) }).catch(cause => setError(getError(cause))).finally(() => setStateBusy(false)) }}><p>{detail.user_id ? 'La modifica dello stato coinvolge anche l’accesso personale collegato.' : 'La scheda non ha un account personale collegato.'}</p><Field label="Motivo del cambio stato" required><textarea required maxLength={500} value={stateReason} onChange={event => setStateReason(event.target.value)} /></Field><div className="form-actions"><Button type="button" variant="secondary" onClick={() => setStateEditing(false)}>Annulla</Button><Button type="submit" disabled={stateBusy}>{stateBusy ? 'Salvataggio…' : 'Conferma stato'}</Button></div></form>}{editing && <Modal title="Modifica professionista" onClose={() => setEditing(false)}><form className="action-form" onSubmit={event => { event.preventDefault(); setEditBusy(true); setError(''); const payload = {center: detailCenter, name:selected.name, first_name:editFirst, last_name:editLast, ...editExtras, expected_version:String(detail.modified), reason:editReason}; const key = JSON.stringify(payload); ops('profiles.practitioner_save', {...payload, request_key: editKeys.current[key] ??= requestKey()}, true).then(async () => { const fresh = await ops<Row>('profiles.practitioner_detail', {center: detailCenter, name:selected.name}); setDetail(fresh); setSelected({...selected, first_name:String(fresh.first_name ?? ''), last_name:String(fresh.last_name ?? ''), practitioner_name:String(fresh.practitioner_name ?? '')}); editKeys.current = {}; setEditing(false) }).catch(cause => setError(getError(cause))).finally(() => setEditBusy(false)) }}><h3>Modifica dati professionista</h3><FormError error={error} /><Field label="Nome" required><input value={editFirst} onChange={event => setEditFirst(event.target.value)} required /></Field><Field label="Cognome"><input value={editLast} onChange={event => setEditLast(event.target.value)} /></Field>{([['middle_name','Secondo nome'],['mobile_phone','Cellulare'],['residence_phone','Telefono'],['office_phone','Telefono ufficio'],['hospital','Struttura']] as const).map(([key,label]) => <Field key={key} label={label}><input value={String(editExtras[key] ?? '')} onChange={event => setEditExtras({...editExtras, [key]:event.target.value})} /></Field>)}<ProfessionalGender center={detailCenter} value={String(editExtras.gender || '')} onChange={value => setEditExtras({...editExtras, gender:value})} /><Field label="Email di contatto"><input type="email" maxLength={140} value={String(editExtras.email ?? '')} onChange={event => setEditExtras({...editExtras, email:event.target.value})} /></Field><Field label="Tipo professionista"><select value={String(editExtras.practitioner_type ?? '')} onChange={event => setEditExtras({...editExtras, practitioner_type:event.target.value})}><option value="">Non indicato</option><option value="Internal">Interno</option><option value="External">Esterno</option></select></Field><Field label="Motivo della modifica" required><textarea value={editReason} onChange={event => setEditReason(event.target.value)} required /></Field><div className="form-actions"><Button type="button" variant="secondary" onClick={() => setEditing(false)}>Annulla</Button><Button type="submit" disabled={editBusy}>{editBusy ? 'Salvataggio…' : 'Salva modifiche'}</Button></div></form></Modal>}</div></section>}{!canReadProfile && <section className="detail-section"><p>È disponibile la sola identità operativa autorizzata per questo centro.</p></section>}{financeBoot?.can_write && <CompensationPanel center={detailCenter} practitioner={selected.name} boot={financeBoot} feedback={feedback} />}</article> : <><Heading eyebrow="AREA OPERATIVA" title="Professionisti" subtitle="Team clinico e professionisti operativi del centro." action={boot.roles.includes('CC Manager') ? <Button onClick={() => setCreating(true)}><Plus size={17} aria-hidden="true" /> Nuovo professionista</Button> : undefined} />
-    <section className="panel"><div className="panel-toolbar"><div className="panel-title"><h2>Elenco professionisti</h2><p>{rows.length} {rows.length === 1 ? 'professionista' : 'professionisti'}{siteFilter === '*' ? ' · tutte le sedi' : ` · ${shortSiteFor(siteFilter, boot.centers)}`}{hasMore ? ' · altri disponibili' : ''}</p></div><div className="toolbar-right"><SiteFilterPills value={siteFilter} onChange={setSiteFilter} centers={boot.centers} label="Filtra professionisti per sede" /><label className="search-inline"><Search size={17} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Cerca professionisti" placeholder="Cerca professionista" /></label></div></div>{loading && <p className="panel-loading" role="status">Caricamento professionisti…</p>}{error && <p className="inline-error" role="alert">{error}</p>}{!loading && !error && (rows.length ? <DataTable rows={rows as unknown as Row[]} columns={[{ key: 'practitioner_name', label: 'Professionista', render: (_value, row) => <strong>{practitionerName(row as Practitioner)}</strong> }, { key: 'status', label: 'Stato', render: (value) => value === 'Active' ? <Chip tone="good">Attivo</Chip> : value ? <Chip tone="neutral">Non attivo</Chip> : <Chip tone="neutral">Non disponibile</Chip> }, { key: 'centers', label: 'Sede', render: (value, row) => <SiteBadges centers={Array.isArray(value) ? value as string[] : undefined} allCenters={boot.centers} fallback={typeof row.primary_center === 'string' ? row.primary_center : (siteFilter !== '*' ? siteFilter : center)} /> }, { key: 'name', label: '', render: () => <ArrowRight size={17} aria-hidden="true" /> }]} onRow={row => openPractitioner(row as Practitioner)} /> : <Empty title={term ? 'Nessun risultato per questa ricerca.' : 'Nessun professionista disponibile nel centro.'} />)}{hasMore && <Button variant="secondary" disabled={loading} onClick={() => void more()}>Carica altri</Button>}</section>
+    <section className="panel"><div className="panel-toolbar"><div className="panel-title"><h2>Elenco professionisti</h2><p>{loading && !rows.length ? (siteFilter === '*' ? 'Tutte le sedi' : shortSiteFor(siteFilter, boot.centers)) : `${rows.length} ${rows.length === 1 ? 'professionista' : 'professionisti'}${siteFilter === '*' ? ' · tutte le sedi' : ` · ${shortSiteFor(siteFilter, boot.centers)}`}${hasMore ? ' · altri disponibili' : ''}`}</p></div><div className="toolbar-right"><SiteFilterPills value={siteFilter} onChange={setSiteFilter} centers={boot.centers} label="Filtra professionisti per sede" /><label className="search-inline"><Search size={17} /><input type="search" value={query} onChange={event => setQuery(event.target.value)} aria-label="Cerca professionisti" placeholder="Cerca professionista" /></label></div></div>{loading && <p className="panel-loading" role="status">Caricamento professionisti…</p>}{error && <p className="inline-error" role="alert">{error}</p>}{!loading && !error && (rows.length ? <DataTable rows={rows as unknown as Row[]} columns={[{ key: 'practitioner_name', label: 'Professionista', render: (_value, row) => <strong>{practitionerName(row as Practitioner)}</strong> }, { key: 'status', label: 'Stato', render: (value) => value === 'Active' ? <Chip tone="good">Attivo</Chip> : value ? <Chip tone="neutral">Non attivo</Chip> : <Chip tone="neutral">Non disponibile</Chip> }, { key: 'centers', label: 'Sede', render: (value, row) => <SiteBadges centers={Array.isArray(value) ? value as string[] : undefined} allCenters={boot.centers} fallback={typeof row.primary_center === 'string' ? row.primary_center : (siteFilter !== '*' ? siteFilter : center)} /> }, { key: 'name', label: '', render: () => <ArrowRight size={17} aria-hidden="true" /> }]} onRow={row => openPractitioner(row as Practitioner)} /> : <Empty title={term ? 'Nessun risultato per questa ricerca.' : 'Nessun professionista disponibile nel centro.'} />)}{hasMore && <Button variant="secondary" disabled={loading} onClick={() => void more()}>Carica altri</Button>}</section>
     {creating && <NewProfessional center={siteFilter !== '*' ? siteFilter : center} centers={boot.centers} onClose={() => setCreating(false)} onCreated={(practitioner, link) => { setCreating(false); setRows(current => [practitioner, ...current]); openPractitioner(practitioner); if (link) setFirstAccess({name:practitioner.name, url:new URL(link, location.origin).href}) }} />}
   </>
 }
@@ -1249,7 +1346,10 @@ export function Reports(props: Context & { financeBoot?: FinanceBoot | null; ini
 export function Access({ center, feedback, boot }: Context) {
   const [siteFilter, setSiteFilter] = useState(() => new URLSearchParams(location.search).get('center') || (boot.centers.length > 1 ? '*' : center))
   const [modalCenter, setModalCenter] = useState(center)
-  const [data, setData] = useState<Row | null>(null)
+  const actorScope = boot.actor?.user || center
+  const queryCenter = boot.centers.length > 1 ? siteFilter : center
+  const accessCacheKey = `access:${actorScope}:${queryCenter}`
+  const [data, setData] = useState<Row | null>(() => getCached<Row>(accessCacheKey) ?? null)
   const [form, setForm] = useState<'membership' | 'practitioner' | null>(null)
   const [user, setUser] = useState('')
   const [practitioner, setPractitioner] = useState('')
@@ -1260,12 +1360,16 @@ export function Access({ center, feedback, boot }: Context) {
   const [reload, setReload] = useState(0)
   const { busy, error, run } = useAction(feedback, () => { setForm(null); setReload(x => x + 1) })
   useEffect(() => {
-    const queryCenter = boot.centers.length > 1 ? siteFilter : center
     if (!queryCenter) return
-    let live = true; setData(null); setLoadError('')
-    ops<Row>('workspace.management_context', { center: queryCenter }).then(r => { if (live) setData(r) }).catch(e => { if (live) { const message = getError(e); setLoadError(message); feedback(message, true) } })
+    const cached = reload === 0 ? getCached<Row>(accessCacheKey) : undefined
+    let live = true
+    if (cached) { setData(cached); setLoadError('') }
+    else { setData(null); setLoadError('') }
+    ops<Row>('workspace.management_context', { center: queryCenter })
+      .then(r => { if (live) { setData(r); setLoadError(''); setCached(accessCacheKey, r) } })
+      .catch(e => { if (live) { setData(null); const message = getError(e); setLoadError(message); feedback(message, true) } })
     return () => { live = false }
-  }, [center, siteFilter, boot.centers.length, reload])
+  }, [center, queryCenter, accessCacheKey, reload])
   const users = data?.users as Row[] ?? []
   const practitioners = data?.practitioners as Row[] ?? []
   const memberships = data?.memberships as Row[] ?? []
@@ -1400,12 +1504,17 @@ const deliveryLabels: Record<string, {label:string; tone:'warn'|'blue'|'good'|'b
 export function Notifications({ boot, center, feedback }: Context) {
   const isManager = boot.roles.includes('CC Manager')
   const personal = boot.roles.includes('CC Professional') && !isManager && !boot.roles.includes('CC Secretariat')
+  const actorScope = boot.actor?.user || center
   const [offset, setOffset] = useState(0)
-  const [more, setMore] = useState(false)
-  const [rows, setRows] = useState<Row[]>([])
-  const [pendingOutcomes, setPendingOutcomes] = useState<Row[]>([])
+  const inboxCacheKey = `notifications-inbox:${actorScope}:${personal ? 'p' : 'm'}:${offset}`
+  const pendingCenter = boot.centers.length > 1 ? '*' : center
+  const pendingCacheKey = `notifications-pending:${actorScope}:${pendingCenter}`
+  const initialInbox = getCached<{ rows: Row[]; more: boolean }>(inboxCacheKey)
+  const [more, setMore] = useState(() => Boolean(initialInbox?.more))
+  const [rows, setRows] = useState<Row[]>(() => initialInbox?.rows ?? [])
+  const [pendingOutcomes, setPendingOutcomes] = useState<Row[]>(() => (isManager && center ? getCached<Row[]>(pendingCacheKey) : undefined) ?? [])
   const [pendingError, setPendingError] = useState('')
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !initialInbox)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [retryTarget, setRetryTarget] = useState<Row | null>(null)
@@ -1415,31 +1524,44 @@ export function Notifications({ boot, center, feedback }: Context) {
 
   useEffect(() => {
     let live = true
-    setLoading(true)
-    setRows([])
-    setError('')
+    const cached = reload === 0 ? getCached<{ rows: Row[]; more: boolean }>(inboxCacheKey) : undefined
+    if (cached) {
+      setRows(cached.rows); setMore(cached.more); setError(''); setLoading(false)
+    } else {
+      setLoading(true); setRows([]); setError('')
+    }
     ops<{rows:Row[]; more:boolean}>('notifications.inbox', {start:offset})
       .then(data => {
         if (!live) return
         setRows(data.rows)
         setMore(data.more)
+        setError('')
         setLoading(false)
+        setCached(inboxCacheKey, data)
       })
       .catch(e => {
         if (!live) return
+        setRows([])
         setError(getError(e))
         setLoading(false)
       })
     return () => { live = false }
-  }, [offset, personal, reload])
+  }, [offset, personal, reload, inboxCacheKey])
 
   useEffect(() => {
     if (!isManager || !center) { setPendingOutcomes([]); return }
     let live = true
+    const cachedPending = reload === 0 ? getCached<Row[]>(pendingCacheKey) : undefined
+    if (cachedPending) setPendingOutcomes(cachedPending)
     setPendingError('')
-    ops<Row[]>('notifications.pending_outcomes', { center: boot.centers.length > 1 ? '*' : center }).then(items => { if (!Array.isArray(items)) throw new Error('Riepilogo esiti non disponibile.'); if (live) setPendingOutcomes(items) }).catch(cause => { if (live) { setPendingOutcomes([]); setPendingError(getError(cause)) } })
+    ops<Row[]>('notifications.pending_outcomes', { center: pendingCenter })
+      .then(items => {
+        if (!Array.isArray(items)) throw new Error('Riepilogo esiti non disponibile.')
+        if (live) { setPendingOutcomes(items); setCached(pendingCacheKey, items) }
+      })
+      .catch(cause => { if (live) { setPendingOutcomes([]); setPendingError(getError(cause)) } })
     return () => { live = false }
-  }, [center, isManager, reload])
+  }, [center, pendingCenter, pendingCacheKey, isManager, reload])
 
   const openOutcome = (date: string) => {
     const url = new URL(location.href)

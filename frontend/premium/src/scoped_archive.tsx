@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronDown, Printer, Search } from 'lucide-react'
 import { displayDate, money, recentPaymentStart, requestKey, romeToday, type Boot, type FinanceBoot, type Row } from './api'
+import { getCached, setCached } from './view_cache'
 import { archiveDetail, createArchive, creatableKinds, documentDetail, documentPreview, editableKinds, financeKinds, listArchive, saveArchive, type ArchiveKind, type ArchiveRecord, type FinanceDocument, type PrintPreview } from './scoped_api'
 import { Disclosure, Button, DataTable, DateInput, Empty, Field, FormError, Heading, Modal, SearchableSelect } from './ui'
 import { financeFieldValue } from './finance_locale'
@@ -64,18 +65,21 @@ export function ScopedArchive({ boot, financeBoot, center, onCenterChange }: { b
     const requested = params.get('archive_kind')
     return visible.find(item => item.kind === requested)?.kind ?? visible[0]?.kind ?? 'Sales Invoice'
   })
-  const [rows, setRows] = useState<ArchiveRecord[]>([])
-  const [loadedKey, setLoadedKey] = useState('')
-  const [hasMore, setHasMore] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const searchGen = useRef(0)
-  const detailGen = useRef(0)
   const [paymentStart, setPaymentStart] = useState(recentPaymentStart)
   const [paymentEnd, setPaymentEnd] = useState(romeToday())
+  const initSpec = visible.find(s => s.kind === kind) ?? visible[0]
+  const initKey = `${center}\u0000${initSpec.kind}\u0000${debouncedSearch}\u0000${paymentStart}\u0000${paymentEnd}`
+  const initArchive = getCached<{ rows: ArchiveRecord[]; has_more: boolean }>(`archive:${initKey}`)
+  const [rows, setRows] = useState<ArchiveRecord[]>(() => initArchive?.rows ?? [])
+  const [loadedKey, setLoadedKey] = useState(() => initArchive ? initKey : '')
+  const [hasMore, setHasMore] = useState(() => Boolean(initArchive?.has_more))
+  const [loading, setLoading] = useState(() => !initArchive)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const searchGen = useRef(0)
+  const detailGen = useRef(0)
   const [selected, setSelected] = useState<ArchiveRecord | null>(null)
   const [document, setDocument] = useState<FinanceDocument | null>(null)
   const [draft, setDraft] = useState<Row | null>(null)
@@ -95,6 +99,7 @@ export function ScopedArchive({ boot, financeBoot, center, onCenterChange }: { b
   const queryKey = `${center}\u0000${spec.kind}\u0000${debouncedSearch}\u0000${paymentStart}\u0000${paymentEnd}`
 
   useEffect(() => {
+    if (!search) { setDebouncedSearch(''); return }
     const timer = setTimeout(() => {
       setDebouncedSearch(search)
     }, 200)
@@ -113,21 +118,32 @@ export function ScopedArchive({ boot, financeBoot, center, onCenterChange }: { b
     return () => { live = false }
   }, [creating, center])
 
-  async function refresh(activeKind = spec.kind, query = debouncedSearch) {
+  async function refresh(activeKind = spec.kind, query = debouncedSearch, force = false) {
     const gen = ++searchGen.current
-    setLoading(true); setError('')
+    const targetKey = `${center}\u0000${activeKind}\u0000${query}\u0000${paymentStart}\u0000${paymentEnd}`
+    const cached = !force ? getCached<{ rows: ArchiveRecord[]; has_more: boolean }>(`archive:${targetKey}`) : undefined
+    setError('')
+    if (cached) {
+      setRows(cached.rows)
+      setHasMore(cached.has_more)
+      setLoadedKey(targetKey)
+      setLoading(false)
+    } else {
+      setLoading(true)
+    }
     try {
       const result = await listArchive(center, activeKind, 0, { start: paymentStart, end: paymentEnd }, query)
       if (gen === searchGen.current) {
         setRows(result.rows)
         setHasMore(result.has_more)
-        setLoadedKey(`${center}\u0000${activeKind}\u0000${query}\u0000${paymentStart}\u0000${paymentEnd}`)
+        setLoadedKey(targetKey)
+        setCached(`archive:${targetKey}`, { rows: result.rows, has_more: result.has_more })
       }
     } catch (cause) {
       if (gen === searchGen.current) {
         setRows([])
         setHasMore(false)
-        setLoadedKey(`${center}\u0000${activeKind}\u0000${query}\u0000${paymentStart}\u0000${paymentEnd}`)
+        setLoadedKey(targetKey)
         setError(cause instanceof Error ? cause.message : 'Caricamento non riuscito.')
       }
     } finally {

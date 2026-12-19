@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { call, money, time } from './api'
+import { getCached, setCached } from './view_cache'
 import { Button, Chip, Empty, Field, FormError, Heading, Modal, Time24Input, type Feedback } from './ui'
 import { demoText, serviceLabel } from './demo_labels'
 
@@ -73,13 +74,16 @@ function SiteForm({record,data,done,close}:{record:Site;data:Settings;done:()=>v
 }
 
 export function ServiceSettings({sites=false,center,feedback,onSaved,onBack}:{sites?:boolean;center:string;feedback:Feedback;onSaved:()=>Promise<void>;onBack?:()=>void}){
-  const [data,setData] = useState<Settings | null>(null)
+  const settingsCacheKey = 'service-settings:all'
+  const [data,setData] = useState<Settings | null>(() => getCached<Settings>(settingsCacheKey) ?? null)
   const [error,setError]=useState(''), [revision,setRevision]=useState(0)
   const [service,setService]=useState<Service | null>(null), [site,setSite]=useState<Site | null>(null)
   const [home,setHome]=useState<Member | null>(null), [homeSite,setHomeSite]=useState(''), [saving,setSaving]=useState(false), [homeError,setHomeError]=useState('')
   useEffect(()=>{
     let live=true; setError('')
-    call<Settings>('service_settings.settings').then(value=>{if(live)setData(value)}).catch(e=>{if(live)setError(message(e))})
+    call<Settings>('service_settings.settings')
+      .then(value=>{if(live){setData(value);setCached(settingsCacheKey,value)}})
+      .catch(e=>{if(live){setData(null);setError(message(e))}})
     return ()=>{live=false}
   },[revision])
   const done=()=>{setService(null);setSite(null);setHome(null);setRevision(n=>n+1);feedback('Configurazione salvata.');void onSaved().catch(e=>feedback(message(e),true))}
@@ -91,7 +95,7 @@ export function ServiceSettings({sites=false,center,feedback,onSaved,onBack}:{si
   const action=sites?()=>setSite({name:'',label:'',address:'',active:false,hours:[],practitioners:[],services:[],modified:''}):()=>setService({name:'',label:'',duration:45,price:0,color:'#54996f',active:true,internal_visible:true,centers:[center],practitioners:[],first_meeting:false,modified:''})
   return <>{onBack&&<button type="button" className="patient-back" onClick={onBack}>← Torna ai servizi</button>}
     <Heading eyebrow="AREA OPERATIVA" title={sites?'Sedi':'Configurazione servizi'} subtitle={sites?'Sedi operative attive e configurazione dei centri.':'Tariffe, durata e abilitazione dei servizi per sede.'} action={data&&<Button onClick={action}><Plus size={16} aria-hidden="true"/> {sites?'Nuova sede':'Nuovo servizio'}</Button>}/>
-    <FormError error={error}/>{!data&&!error&&<p role="status">Caricamento configurazione…</p>}{error&&<Button variant="secondary" onClick={()=>setRevision(n=>n+1)}>Riprova</Button>}
+    <FormError error={error}/>{!data&&!error&&<section className="panel"><p className="panel-loading" role="status">Caricamento configurazione…</p></section>}{error&&<Button variant="secondary" onClick={()=>setRevision(n=>n+1)}>Riprova</Button>}
     {data&&<><section className="panel"><div className={sites ? 'schedule-grid sites-grid' : 'schedule-grid'}>{sites?data.centers.map(c=><article className="schedule-card" key={c.name}>
       <div className="site-card-head">
         <div>

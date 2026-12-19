@@ -1,6 +1,7 @@
 import { PatientBilling } from './patient_billing'
 import { useEffect, useRef, useState } from 'react'
 import { type Boot, type FinanceBoot, type Patient, type Row, displayDate, money, ops, finance, requestKey, romeToday, time } from './api'
+import { getCached, setCached } from './view_cache'
 import { demoPatient, demoText, serviceLabel } from './demo_labels'
 import { auditActorName, centerNameFor, closureName, practitionerNameFor, shortSiteFor } from './display_names'
 import { AppointmentTimeline } from './appointment_timeline'
@@ -70,11 +71,13 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
   onOpenReport?: (patientId?: string) => void;
   onClose: () => void; onSuccess: () => void
 }) {
-  const [profile, setProfile] = useState<Profile | null>(null)
-  const [history, setHistory] = useState<History | null>(null)
   const [historyPage, setHistoryPage] = useState(1)
+  const detailCacheKey = `patient-detail:${boot.actor?.user || center}:${center}:${patient.name}:p${historyPage}`
+  const initialDetail = getCached<{ profile: Profile; history: History }>(detailCacheKey)
+  const [profile, setProfile] = useState<Profile | null>(() => initialDetail?.profile ?? null)
+  const [history, setHistory] = useState<History | null>(() => initialDetail?.history ?? null)
   const visiblePage = history?.page ?? historyPage
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => !initialDetail)
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [draft, setDraft] = useState<Profile | null>(null)
@@ -139,20 +142,35 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
 
   useEffect(() => {
     let live = true
-    setLoading(true); setError(''); setAppointment(null); setProfile(null); setHistory(null)
-    setNote(''); setCorrects(null); setNotePrivate(false); setDraft(null)
+    const cached = reload === 0 ? getCached<{ profile: Profile; history: History }>(detailCacheKey) : undefined
+    setError(''); setAppointment(null); setNote(''); setCorrects(null); setNotePrivate(false); setDraft(null)
+    if (cached) {
+      setProfile(cached.profile); setHistory(cached.history); setLoading(false)
+    } else {
+      setLoading(true); setProfile(null); setHistory(null)
+    }
     const load = async () => {
       const record = await ops<Profile>('profiles.patient_detail', { center, name: patient.name })
       if (!live) return
       if (!record) throw new Error('Scheda paziente non disponibile.')
-      setProfile(record)
-      const activity = await ops<History>('workspace.patient_history', { center, patient: patient.name, page: historyPage, page_length: 50 })
-      if (live) setHistory(activity)
+      try {
+        const activity = await ops<History>('workspace.patient_history', { center, patient: patient.name, page: historyPage, page_length: 50 })
+        if (!live) return
+        setProfile(record)
+        setHistory(activity)
+        setError('')
+        setCached(detailCacheKey, { profile: record, history: activity })
+      } catch (historyCause) {
+        if (!live) return
+        setProfile(record)
+        setHistory(null)
+        setError(errorText(historyCause))
+      }
     }
-    load().catch(cause => { if (live) setError(errorText(cause)) })
+    load().catch(cause => { if (live) { setProfile(null); setHistory(null); setError(errorText(cause)) } })
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [center, patient.name, reload, historyPage])
+  }, [center, patient.name, reload, historyPage, detailCacheKey])
 
   useEffect(() => {
     if (!manager || !profile) return
@@ -230,10 +248,11 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
   }
   const correct = (row: Row, privateNote: boolean) => { setCorrects(String(row.name)); setNote(String(row.content ?? '')); setNotePrivate(privateNote) }
 
-  const header = <header className="patient-page-header"><button type="button" className="patient-back" onClick={onClose}>← Torna ai pazienti</button><h1>{appointment ? 'Dettaglio seduta' : profile ? patientLabel : 'Scheda paziente'}{!appointment && boot.centers.length > 1 && <span className="site-pill" title={centerNameFor(center, boot.centers)}>{shortSiteFor(center, boot.centers)}</span>}</h1></header>
+  const hasKnownName = Boolean(profile || patient.patient_name || patient.first_name || patient.last_name)
+  const header = <header className="patient-page-header"><button type="button" className="patient-back" onClick={onClose}>← Torna ai pazienti</button><h1>{appointment ? 'Dettaglio seduta' : hasKnownName ? patientLabel : 'Scheda paziente'}{!appointment && boot.centers.length > 1 && <span className="site-pill" title={centerNameFor(center, boot.centers)}>{shortSiteFor(center, boot.centers)}</span>}</h1></header>
   if (!profile) return <article className="patient-detail-page">
     {header}
-    {loading && <p role="status">Caricamento scheda paziente…</p>}
+    {loading && <p className="panel-loading" role="status">Caricamento scheda paziente…</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
   </article>
   return <><article className="patient-detail-page" data-active-tab={tab}>
@@ -253,7 +272,6 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
       {!events && !eventsError && <p role="status">Caricamento eventi…</p>}
       {events && <AppointmentTimeline rows={events} paymentLabels={boot.payment_labels} />}
     </section> : <>
-    {loading && <p role="status">Caricamento scheda paziente…</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
     {profile && <section className="detail-section patient-tab-summary"><h3>Anagrafica</h3>{historical && <p className="scope-note" role="status">Questa scheda è in archivio. Per usarla di nuovo, assegna il paziente alla sede.</p>}<dl className="property-list"><div><dt>Nome</dt><dd>{patientIdentityPart(profile.first_name) || '—'}</dd></div><div><dt>Cognome</dt><dd>{patientIdentityPart(profile.last_name) || '—'}</dd></div>{address && <div><dt>Indirizzo di residenza</dt><dd>{address}</dd></div>}<div><dt>Email</dt><dd>{profile.email || '—'}</dd></div><div><dt>Telefono</dt><dd>{profile.phone || '—'}</dd></div><div><dt>Cellulare</dt><dd>{profile.mobile || '—'}</dd></div>{manager && <div><dt>Intestatario fiscale</dt><dd>{profile.fiscal_customer_label || 'Da collegare'}</dd></div>}{manager && <div><dt>Preferenza per il Sistema Tessera Sanitaria</dt><dd>{tsPreferenceLabel(profile.cc_ts_preference)}</dd></div>}</dl>{manager && <p className="scope-note">La preferenza del paziente non cambia le scelte sulle singole spese. Nessun invio.</p>}{manager && <Disclosure summary="Storico preferenza TS">{tsHistoryError && <p className="inline-error" role="alert">{tsHistoryError}</p>}{tsHistory.map((event, index) => <p key={index}>{displayDate(event.event_time)} · {auditActorName(event.actor)}: {tsPreferenceLabel(event.before)} → {tsPreferenceLabel(event.after)}</p>)}{!tsHistoryError && !tsHistory.length && <p>Nessuna variazione registrata.</p>}</Disclosure>}{manager && !historical && <div className="button-group"><Button variant="secondary" onClick={() => { saveKey.current = requestKey(); setDraft({ ...profile, first_name: patientIdentityPart(profile.first_name), last_name: patientIdentityPart(profile.last_name) }); setReason(''); setError('') }}>Modifica scheda</Button><Button variant="secondary" onClick={() => {
   payerKey.current=requestKey();setPayerMode(profile.fiscal_payer_external?'existing':'self')

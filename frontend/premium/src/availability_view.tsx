@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pencil, Plus } from 'lucide-react'
 import { type Boot, type Row, ops, schedule, romeToday, displayDate, time } from './api'
+import { getCached, setCached } from './view_cache'
 import { type Feedback, Button, Chip, DateInput, Time24Input, Empty, Field, FormError, Heading, Modal, SiteBadges, SiteFilterPills, useAction } from './ui'
 import { centerName, practitionerName, shortSiteFor, sortCenters } from './display_names'
 
@@ -37,8 +38,12 @@ export function Availability({ boot, center, feedback }: { boot: Boot; center: s
   const allPractitioners = boot.all_practitioners?.length ? boot.all_practitioners : boot.practitioners
   const [siteFilter, setSiteFilter] = useState(() => boot.centers.length > 1 ? '*' : center)
   const [modalCenter, setModalCenter] = useState(center)
-  const [rows, setRows] = useState<Row[]>([])
-  const [loading, setLoading] = useState(true)
+  const actorScope = boot.actor?.user || center
+  const queryCenter = boot.centers.length > 1 ? siteFilter : center
+  const availCacheKey = `availability:${actorScope}:${queryCenter}`
+  const initialAvail = getCached<Row[]>(availCacheKey)
+  const [rows, setRows] = useState<Row[]>(() => initialAvail ?? [])
+  const [loading, setLoading] = useState(() => !initialAvail)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<'schedule' | 'absence' | 'cancel' | null>(null)
   const [target, setTarget] = useState('')
@@ -58,16 +63,17 @@ export function Availability({ boot, center, feedback }: { boot: Boot; center: s
   const { busy, error, run } = useAction(feedback, () => { setForm(null); setReload(value => value + 1) })
 
   useEffect(() => {
-    const queryCenter = boot.centers.length > 1 ? siteFilter : center
     if (!queryCenter) return
+    const cached = reload === 0 ? getCached<Row[]>(availCacheKey) : undefined
     let live = true
-    setLoading(true); setLoadError('')
+    if (cached) { setRows(cached); setLoading(false); setLoadError('') }
+    else { setLoading(true); setLoadError('') }
     ops<Row[]>('workspace.schedules', { center: queryCenter })
-      .then(value => { if (live) setRows(value) })
-      .catch(cause => { if (live) setLoadError(cause instanceof Error ? cause.message : 'Disponibilità non disponibile.') })
+      .then(value => { if (live) { setRows(value); setLoadError(''); setCached(availCacheKey, value) } })
+      .catch(cause => { if (live) { setRows([]); setLoadError(cause instanceof Error ? cause.message : 'Disponibilità non disponibile.') } })
       .finally(() => { if (live) setLoading(false) })
     return () => { live = false }
-  }, [center, siteFilter, boot.centers.length, reload])
+  }, [center, queryCenter, availCacheKey, reload])
 
   const resetSchedule = (person: string, site: string) => {
     const existing = rows.find(row => row.practitioner === person && (!row.center || row.center === site))

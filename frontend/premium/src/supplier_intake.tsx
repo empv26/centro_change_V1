@@ -1,6 +1,7 @@
 import { BalanceState, invoiceMoney, PaymentFilter, RegisterSummary, type Period, type Summary } from './invoice_register'
 import { useEffect, useRef, useState } from 'react'
 import { type ExpenseCategory, type FinanceBoot, type Row, displayDate, finance, money, requestKey, romeToday } from './api'
+import { getCached, setCached } from './view_cache'
 import { Button, Chip, DateInput, Empty, Field, FormError, Modal, SearchableSelect, type Feedback, useAction } from './ui'
 import { demoText } from './demo_labels'
 import { paymentMethodLabel } from './display_names'
@@ -34,32 +35,42 @@ function fileData(file:File):Promise<string> {
 
 // Suppliers may be created from both the professional profile and invoice intake.
 export function useCurrentSuppliers(center:string) {
-  const [rows,setRows]=useState<Row[]|null>(null)
+  const cacheKey=`finance-suppliers:${center}`
+  const [rows,setRows]=useState<Row[]|null>(() => center ? getCached<Row[]>(cacheKey) ?? null : null)
   const [error,setError]=useState('')
   useEffect(()=>{
     let active=true
-    setRows(null);setError('')
+    const cached=center ? getCached<Row[]>(cacheKey) : undefined
+    setError('')
+    if(cached) setRows(cached)
+    else setRows(null)
     if(center)finance<FinanceBoot>('reporting.bootstrap',{center})
-      .then(data=>{if(active)setRows(data.suppliers)})
-      .catch(cause=>{if(active)setError(cause instanceof Error?cause.message:'Rubrica non disponibile.')})
+      .then(data=>{if(active){setRows(data.suppliers);setCached(cacheKey,data.suppliers)}})
+      .catch(cause=>{if(active){setRows(null);setError(cause instanceof Error?cause.message:'Rubrica non disponibile.')}})
     return ()=>{active=false}
-  },[center])
+  },[center,cacheKey])
   return {rows,error}
 }
 
 export function SupplierIntake({center,boot,feedback,onChange,expenses,period}:Props & {period:Period}) {
   const [state,setState]=useState('all'), [undated,setUndated]=useState(false)
   const [offset,setOffset]=useState(0), [search,setSearch]=useState(''), [query,setQuery]=useState('')
-  const [epoch,refresh]=useState(0), [queue,setQueue]=useState<Queue|null>(null), [error,setError]=useState('')
+  const [epoch,refresh]=useState(0), [error,setError]=useState('')
   const [selected,select]=useState<Row|null>(null), [choice,choose]=useState<Choice|null>(null)
+  const incomingCacheKey=`finance-incoming:${center}:${query}:${offset}:${state}:${period.start}:${period.end}:${undated?'1':'0'}`
+  const [queue,setQueue]=useState<Queue|null>(() => getCached<Queue>(incomingCacheKey) ?? null)
   const params={center,company_view:'1',search:query,settlement:state,from_date:period.start,to_date:period.end,undated:undated?'1':'0'}
   useEffect(()=>{
     let live=true
-    setQueue(null);setError('');select(null);choose(null)
-    finance<Queue>('incoming.workspace',{...params,start:offset}).then(q=>{if(live)setQueue(q)})
-      .catch(e=>{if(live)setError(e.message)})
+    const cached=epoch===0 ? getCached<Queue>(incomingCacheKey) : undefined
+    setError('');select(null);choose(null)
+    if(cached) setQueue(cached)
+    else setQueue(null)
+    finance<Queue>('incoming.workspace',{...params,start:offset})
+      .then(q=>{if(live){setQueue(q);setCached(incomingCacheKey,q)}})
+      .catch(e=>{if(live){setQueue(null);setError(e.message)}})
     return ()=>{live=false}
-  },[center,query,offset,epoch,state,period.start,period.end,undated])
+  },[center,query,offset,epoch,state,period.start,period.end,undated,incomingCacheKey])
   const done=()=>{choose(null);select(null);refresh(n=>n+1);onChange?.()}
   return <section className="panel panel-body finance-panel finance-intake" aria-label={expenses?'Documenti di spesa':'Fatture ricevute'}>
     <div className="section-head"><h2>{expenses?'Documenti di spesa':'Fatture ricevute'}</h2>{boot.can_write && <Button onClick={()=>choose('capture')}>{expenses?'Registra spesa':'Aggiungi fattura'}</Button>}</div>
@@ -75,7 +86,7 @@ export function SupplierIntake({center,boot,feedback,onChange,expenses,period}:P
       Mostra solo documenti senza data, indipendentemente dal periodo</label>
     {queue?.summary && !expenses && <RegisterSummary incoming data={queue.summary} params={params}/>}
     <FormError error={error}/>
-    {!queue && !error && <p role="status">Caricamento fatture…</p>}
+    {!queue && !error && <p className="panel-loading" role="status">Caricamento fatture…</p>}
     {queue && (queue.rows.length ? <div className="table-scroll register-table"><table><thead><tr><th>Documento</th><th>Fornitore</th><th>Data</th><th>Totale</th><th>Da pagare</th><th>Stato</th></tr></thead><tbody>
       {queue.rows.map(r=><tr key={text(r.name)}><td><button className="link-button" onClick={()=>select(r)}>{text(r.invoice_number) || 'Originale da verificare'}</button></td><td>{demoText(r.issuer_name) || '—'}<small className="finance-party-kind">{r.issuer_kind==='practitioner'?'Professionista del centro':r.issuer_kind==='external'?'Fornitore esterno':'Da identificare'}</small></td>
         <td>{displayDate(r.invoice_date) || '—'}</td><td>{invoiceMoney((r.native as Row)?.grand_total ?? r.total,(r.native as Row)?.currency ?? r.currency)}</td><td>{r.native && ['paid','partial','open'].includes(text(r.settlement)) ? money((r.native as Row).outstanding_amount) : '—'}</td>
