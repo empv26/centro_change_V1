@@ -1,3 +1,5 @@
+import { invalidateViewCache } from './view_cache'
+
 export type Row = Record<string, unknown>
 export type Center = { name: string; branch: string }
 export type Practitioner = { offices?:string[]; centers?: string[]; primary_center?: string; name: string; practitioner_name: string; first_name?: string; last_name?: string; status?: string }
@@ -101,6 +103,7 @@ export async function call<T>(method: string, args: Row = {}, write = false): Pr
   if (!response.ok || payload.exc || payload.exception || payload.exc_type) {
     if (response.status === 401 || response.status === 403) {
       if (await sessionExpired()) {
+        invalidateViewCache()
         location.replace('/login?redirect-to=/premium')
         throw new Error('Sessione scaduta. Accedi di nuovo.')
       }
@@ -111,6 +114,7 @@ export async function call<T>(method: string, args: Row = {}, write = false): Pr
   if (!Object.hasOwn(payload, 'message') && method !== 'logout') {
     throw new Error('Risposta incompleta. Ricarica la pagina e verifica lo stato dell’operazione.')
   }
+  if (write) invalidateViewCache()
   return payload.message as T
 }
 

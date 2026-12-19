@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { CalendarDays, UsersRound, Stethoscope, Clock3, ChartNoAxesCombined, WalletCards, BadgeEuro, Bell, Menu, LogOut, PanelLeftClose, X, Settings2, History, BookOpen, MapPin, Archive } from 'lucide-react'
 import { type Boot, type FinanceBoot, ops, finance, call } from './api'
+import { invalidateViewCache } from './view_cache'
 import { ServiceSettings } from './service_settings'
 import { Agenda, Patients, Professionals, ServiceCatalog, Availability, Reports, Access, Notifications } from './views'
 import { FinanceView } from './finance_workspace'
@@ -159,9 +160,8 @@ function App() {
   const centers = boot?.centers?.length ? boot.centers : financeBoot?.centers ?? []
   configureDemoLabels(boot, financeBoot)
   const switchView = (next: View) => {
-    if (currentView === 'Agenda' && next !== 'Agenda' && agendaScope !== '*' && agendaScope !== center) changeCenter(agendaScope)
     setReportPatient(undefined)
-    const url = new URL(location.href); url.searchParams.delete('patient'); url.searchParams.delete('tab'); url.searchParams.delete('practitioner'); url.searchParams.delete('archive'); url.searchParams.delete('archive_record'); url.searchParams.delete('archive_kind'); url.hash = encodeURIComponent(next); history.pushState(null, '', url); dispatchEvent(new HashChangeEvent('hashchange')); setView(next); setMobileOpen(false); setUserMenuOpen(false); setError(''); setNotice(''); if (mobileOpen) requestAnimationFrame(() => document.getElementById('main')?.focus())
+    const url = new URL(location.href); url.searchParams.delete('patient'); url.searchParams.delete('tab'); url.searchParams.delete('practitioner'); url.searchParams.delete('archive'); url.searchParams.delete('archive_record'); url.searchParams.delete('archive_kind'); url.hash = encodeURIComponent(next); history.pushState(null, '', url); setView(next); setMobileOpen(false); setUserMenuOpen(false); setError(''); setNotice(''); window.scrollTo(0, 0); if (mobileOpen) requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }))
   }
   const openPatientPayments = (patientId: string, site:string) => {
     if(site !== center) changeCenter(site)
@@ -170,22 +170,22 @@ function App() {
     url.searchParams.set('tab', 'Pagamenti')
     url.hash = 'Pazienti'
     history.pushState(null, '', url)
-    dispatchEvent(new HashChangeEvent('hashchange'))
     setView('Pazienti')
+    window.scrollTo(0, 0)
   }
   const openDetailedReports = (patientId?: string) => {
     setReportPatient(patientId)
     const url = new URL(location.href)
     url.hash = 'Report'
     history.pushState(null, '', url)
-    dispatchEvent(new HashChangeEvent('hashchange'))
     setView('Report')
+    window.scrollTo(0, 0)
   }
   const feedback = (message: string, fail = false) => { if (fail) { setNotice(''); setError(message) } else { setNotice(message); setError('') } }
   const refreshBoot = async () => { if (!center) return; const fresh = await ops<Boot>('workspace.bootstrap', { center }); setBoot(uiCapabilities(fresh)) }
-  const changeCenter = (next: string) => { setAgendaScope(next); if (next === '*' || next === center) return; const url = new URL(location.href); url.searchParams.set('center', next); url.searchParams.delete('patient'); url.searchParams.delete('tab'); url.searchParams.delete('practitioner'); url.searchParams.delete('archive'); url.searchParams.delete('archive_record'); url.searchParams.delete('archive_kind'); history.pushState(null, '', url); hydratedCenter.current = ''; setCenter(next) }
+  const changeCenter = (next: string) => { setAgendaScope(next); if (next === '*' || next === center) return; invalidateViewCache(); const url = new URL(location.href); url.searchParams.set('center', next); url.searchParams.delete('patient'); url.searchParams.delete('tab'); url.searchParams.delete('practitioner'); url.searchParams.delete('archive'); url.searchParams.delete('archive_record'); url.searchParams.delete('archive_kind'); history.pushState(null, '', url); hydratedCenter.current = ''; setCenter(next) }
   const logout = async () => {
-    setLoggingOut(true); setUserMenuOpen(false)
+    setLoggingOut(true); setUserMenuOpen(false); invalidateViewCache()
     try { await call('logout', {}, true); location.replace('/login?redirect-to=/premium') }
     catch { feedback('Uscita non riuscita. Riprova.', true); setLoggingOut(false) }
   }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { displayDate, finance, money, requestKey, romeToday } from './api'
+import { getCached, setCached } from './view_cache'
 import { paymentMethodLabel } from './display_names'
 import { Button, Disclosure, Empty, Modal, DateInput, Field, FormError, type Feedback } from './ui'
 
@@ -31,7 +32,9 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
 }) {
   const form = useRef<HTMLFormElement>(null)
   const [version, setVersion] = useState(0)
-  const [data, setData] = useState<Position | null>(null)
+  const billingCacheKey = `patient-billing:${center}:${patient}`
+  const initialBilling = getCached<Position>(billingCacheKey)
+  const [data, setData] = useState<Position | null>(() => initialBilling && initialBilling.patient === patient ? initialBilling : null)
   const [family, setFamily] = useState<Position | null>(null)
   const [relative, setRelative] = useState('')
   const [selected, setSelected] = useState<Record<string, string>>({})
@@ -48,13 +51,22 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
   const identity = useRef({payload: '', key: ''})
   useEffect(() => {
     let current = true
-    setData(null); setSelected({}); setRelative(''); setFamily(null); setError(''); setLoadError(''); setReverse(null); setPending(null)
+    const cached = version === 0 ? getCached<Position>(billingCacheKey) : undefined
+    setSelected({}); setRelative(''); setFamily(null); setError(''); setLoadError(''); setReverse(null); setPending(null)
+    if (cached && cached.patient === patient) {
+      setData(cached); setMode(cached.methods.length === 1 ? cached.methods[0] : '')
+    } else {
+      setData(null)
+    }
     if (!patient || !center) return
     finance<Position>('patient_billing.position',{patient,center}).then(r => {
-      if (current) { setData(r); setMode(r.methods.length === 1 ? r.methods[0] : '') }
-    }).catch(e => { if (current) setLoadError(e.message) })
+      if (current) {
+        setData(r); setMode(r.methods.length === 1 ? r.methods[0] : ''); setLoadError('')
+        setCached(billingCacheKey, r)
+      }
+    }).catch(e => { if (current) { setData(null); setLoadError(e.message) } })
     return () => { current = false }
-  }, [patient, center, version])
+  }, [patient, center, version, billingCacheKey])
   useEffect(() => { setLast(null); setReason(''); identity.current = {payload:'',key:''} }, [patient,center])
   useEffect(() => {
     let current = true
@@ -65,7 +77,7 @@ export function PatientBilling({patient, center, canWrite, feedback, onChange}: 
     return () => { current = false }
   }, [relative, center])
   if (loadError) return <FormError error={loadError}/>
-  if (!data || data.patient !== patient) return <p role="status">Caricamento della posizione paziente…</p>
+  if (!data || data.patient !== patient) return <p className="panel-loading compact-loading" role="status">Caricamento della posizione paziente…</p>
   const sessions = [...data.sessions,...(family?.sessions || [])]
   const requirements = Object.keys(selected)
   const invoiceAction = action !== 'payment'
