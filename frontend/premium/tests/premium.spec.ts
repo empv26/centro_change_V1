@@ -547,7 +547,7 @@ test('AUDIT-02 polish: nomi disponibili, fallback trasparenti e ricerca A/B senz
       demo_labels: inB ? {} : { [centers[0].name]: 'Centro A', [sessionA.cc_service_label]: 'Servizio 1' }
     }
     else if (url.pathname.endsWith('workspace.agenda_slots')) message = {slots:[]}
-    else if (url.pathname.endsWith('workspace.agenda')) message = { appointments: inB ? [] : [sessionA], truncated: false }
+    else if (url.pathname.endsWith('workspace.agenda')) message = { appointments: inB ? [] : [sessionA], practitioners: inB ? [{ ...professionalB, centers: [centers[1].name] }, { ...professionalC, centers: [centers[1].name] }] : [{ ...professionalA, centers: [centers[0].name] }], truncated: false }
     else if (url.pathname.endsWith('workspace.patient_search')) message = {
       patients: [inB ? patientB : patientA], truncated: false
     }
@@ -587,14 +587,15 @@ test('AUDIT-02 polish: nomi disponibili, fallback trasparenti e ricerca A/B senz
   await page.screenshot({ path: info.outputPath('polish-patient-a.png'), fullPage: true })
   await drawer.getByRole('button', { name: 'Torna ai pazienti' }).click()
 
+  await openSection(page, 'Agenda')
   await selector.selectOption(centers[1].name)
   await expect(selector).toHaveValue(centers[1].name)
-  await openSection(page, 'Agenda')
   await expect(page.locator('.week-professional strong')).toHaveText(['Professionista di prova B', 'Professionista di prova C'])
   await expect(page.locator('.week-row')).toHaveCount(2)
   await expect(page.locator('.week-row').first()).toHaveAttribute('data-practitioner', professionalB.name)
   await page.screenshot({ path: info.outputPath('polish-agenda-b.png'), fullPage: true })
   await openSection(page, 'Pazienti')
+  await page.getByRole('group', { name: 'Filtra pazienti per sede' }).getByRole('button', { name: 'Centro di prova B' }).click()
   await expect(page.locator('tbody')).toContainText('Anagrafica da completare · scheda')
   await expect(page.locator('tbody')).not.toContainText(patientB.name)
   await expect(page.locator('tbody')).not.toContainText('Paziente di prova A')

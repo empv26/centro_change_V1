@@ -172,7 +172,7 @@ def pending_outcomes(center):
         if key not in grouped:
             grouped[key] = {'date': key[0], 'practitioner': key[1],
                             'practitioner_name': row.practitioner_name or '',
-                            **({'center': row_center} if row_center else {}),
+                            **({'center': row_center} if center == '*' and row_center else {}),
                             'count': 0}
         grouped[key]['count'] += 1
     return sorted(grouped.values(), key=lambda item: (item['date'], item['practitioner']), reverse=True)

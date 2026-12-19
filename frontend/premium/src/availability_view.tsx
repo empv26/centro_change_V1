@@ -125,7 +125,7 @@ export function Availability({ boot, center, feedback }: { boot: Boot; center: s
                 {boot.centers.length > 1 && <SiteBadges centers={[rowCenter]} allCenters={boot.centers} />}
               </div>
             </div>
-            <Button variant="ghost" onClick={() => open('schedule', String(row.practitioner), '', rowCenter)} aria-label={`Modifica orario di ${displayName}`}><Pencil size={15} aria-hidden="true" /></Button>
+            <Button variant="ghost" onClick={() => open('schedule', String(row.practitioner), '', rowCenter)} aria-label={`Modifica disponibilità di ${displayName}`}><Pencil size={15} aria-hidden="true" /></Button>
           </div>
           <div className="site-hours-grid">
             {groupSlotsByDay((row.time_slots as Slot[] | undefined) ?? []).map(group => (

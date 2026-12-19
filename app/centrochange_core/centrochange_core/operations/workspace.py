@@ -361,9 +361,10 @@ def bootstrap(center=None):
             own = practitioner_for()
             site_filters['name'] = ['in', [own] if own in site_prac_names else ['']]
         for p_row in current_rows('Healthcare Practitioner', site_filters, fields=['name', 'practitioner_name']):
-            entry = all_practitioners_map.setdefault(p_row.name, {
+            row_cls = getattr(frappe, '_dict', dict)
+            entry = all_practitioners_map.setdefault(p_row.name, row_cls({
                 'name': p_row.name, 'practitioner_name': p_row.practitioner_name, 'centers': []
-            })
+            }))
             if site_name not in entry['centers']:
                 entry['centers'].append(site_name)
     all_practitioners = sorted(all_practitioners_map.values(), key=lambda r: (r.get('practitioner_name') or '', r['name']))
