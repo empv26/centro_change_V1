@@ -178,3 +178,137 @@
   .finance-workspace .finance-tabs.finance-full button:nth-child(n+7) { grid-column:span 6; }
   .register-month { grid-template-columns: 2rem minmax(6.6rem,1fr) 4.5rem 2rem; }
 }
+
+
+/* === Finance Workspace Realignment (#24) === */
+.finance-workspace .finance-tabs,
+.finance-workspace .finance-tabs.finance-full {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  border-bottom: 1px solid var(--cc-border);
+  padding-bottom: 0;
+  margin-bottom: 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--cc-border-strong) transparent;
+}
+.finance-workspace .finance-tabs button,
+.finance-workspace .finance-tabs.finance-full button {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  white-space: nowrap;
+  min-height: 44px;
+  padding: 10px 14px;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--cc-radius-sm) var(--cc-radius-sm) 0 0;
+  background: transparent;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.finance-workspace .finance-tabs button:hover,
+.finance-workspace .finance-tabs.finance-full button:hover {
+  color: var(--cc-ink);
+  background: var(--cc-surface-subtle);
+}
+.finance-workspace .finance-tabs button[aria-selected="true"],
+.finance-workspace .finance-tabs.finance-full button[aria-selected="true"] {
+  color: var(--cc-primary);
+  background: var(--cc-primary-soft);
+  border-bottom-color: var(--cc-primary-bright);
+}
+.finance-workspace .finance-tabs .finance-tab-group-start {
+  margin-left: 10px;
+  padding-left: 16px;
+  position: relative;
+}
+.finance-workspace .finance-tabs .finance-tab-group-start::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: var(--cc-border);
+}
+
+/* Restore subtitle & eyebrow on mobile and keep touch height >= 44px */
+@media (max-width: 760px) {
+  .finance-workspace .page-heading :is(.eyebrow, p) {
+    display: block;
+  }
+  .finance-workspace .page-heading {
+    margin-bottom: 14px;
+  }
+  .finance-workspace .finance-tabs,
+  .finance-workspace .finance-tabs.finance-full {
+    display: flex;
+    grid-template-columns: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .finance-workspace .finance-tabs button,
+  .finance-workspace .finance-tabs.finance-full button,
+  .finance-workspace .finance-tabs.finance-full button:nth-child(n+7) {
+    grid-column: auto;
+    min-height: 44px;
+    font-size: var(--cc-text-sm);
+    padding: 10px 12px;
+  }
+  .finance-workspace .finance-tabs .finance-tab-group-start {
+    margin-left: 4px;
+    padding-left: 12px;
+  }
+}
+
+/* Quick-pick lists for PatientDesk & Compensation */
+.quick-pick-section {
+  margin-top: 18px;
+}
+.quick-pick-section h3 {
+  font-size: var(--cc-text-sm);
+  color: var(--cc-muted);
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.quick-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 10px;
+}
+.quick-pick-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  padding: 12px 14px;
+  border: 1px solid var(--cc-border);
+  border-radius: var(--cc-radius-md);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.quick-pick-card:hover,
+.quick-pick-card:focus-visible {
+  border-color: var(--cc-primary-bright);
+  background: var(--cc-primary-soft);
+  box-shadow: var(--cc-shadow-sm);
+  outline: none;
+}
+.quick-pick-card small {
+  display: block;
+  font-size: var(--cc-text-xs);
+  font-weight: 400;
+  color: var(--cc-muted);
+  margin-top: 2px;
+}

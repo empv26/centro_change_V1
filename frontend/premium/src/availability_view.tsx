@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Pencil, Plus } from 'lucide-react'
 import { type Boot, type Row, ops, schedule, romeToday, displayDate, time } from './api'
 import { type Feedback, Button, Chip, DateInput, Time24Input, Empty, Field, FormError, Heading, Modal, useAction } from './ui'
 import { practitionerName } from './display_names'
@@ -102,7 +102,7 @@ export function Availability({ boot, center, feedback }: { boot: Boot; center: s
     }, true), 'Orario aggiornato.')
   }
   return <>
-    <Heading eyebrow="OPERATIVITÀ" title="Disponibilità" subtitle="Orari ricorrenti e assenze dei professionisti." action={<div className="button-group"><Button variant="secondary" onClick={() => setReload(value => value + 1)}>Aggiorna</Button><Button variant="secondary" onClick={() => open('absence')}>Registra assenza</Button><Button disabled={loading || !!loadError} onClick={() => open('schedule')}><Plus size={18} /> Modifica orario</Button></div>} />
+    <Heading eyebrow="AREA OPERATIVA" title="Disponibilità" subtitle="Orari ricorrenti e assenze dei professionisti." action={<div className="button-group"><Button variant="secondary" onClick={() => setReload(value => value + 1)}>Aggiorna</Button><Button variant="secondary" onClick={() => open('absence')}>Registra assenza</Button><Button disabled={loading || !!loadError} onClick={() => open('schedule')}><Pencil size={17} aria-hidden="true" /> Modifica orario</Button></div>} />
     <section className="panel"><div className="panel-toolbar"><div className="panel-title"><h2>Orari del centro</h2><p>Consulta le fasce di lavoro e le assenze per professionista.</p></div></div>
       {loadError && <p className="inline-error" role="alert">{loadError}</p>}
       {loading ? <p className="panel-loading" role="status">Caricamento…</p> : !rows.length ? <Empty title="Nessun orario configurato" /> : <div className="schedule-grid">{rows.map(row => {

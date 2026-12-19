@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { money, romeToday, displayDate } from './api'
-import { Button, DateInput, Field, FormError } from './ui'
+import { Button, DateInput, Field, FormError , Metric } from './ui'
 
 export type Period = {start:string; end:string}
 export type Summary = {count:number; matches:number; printable:number; total:number; due:number; settled:number}
@@ -77,11 +77,11 @@ export function PaymentFilter({value,change,incoming=false}:{value:string;change
 export function RegisterSummary({data,incoming=false,params}:{data:Summary; incoming?:boolean; params:Record<string,string>}) {
   const url='/api/method/centrochange_core.finance.'+(incoming?'incoming.workspace':'reporting.records')+'?'+new URLSearchParams(params)
   return <>
-    <div className="register-summary" role="status">
-      <div>Fatture confermate<strong>{data.count}</strong></div>
-      <div>Totale fatture<strong>{money(data.total)}</strong></div>
-      <div>Già saldato<strong>{money(data.settled)}</strong></div>
-      <div>{incoming?'Ancora da pagare':'Ancora da incassare'}<strong>{money(data.due)}</strong></div>
+    <div className="metrics-grid finance-metrics register-summary" role="status">
+      <Metric label="Fatture confermate" value={data.count} tone="neutral" />
+      <Metric label="Totale fatture" value={money(data.total)} tone="primary" />
+      <Metric label="Già saldato" value={money(data.settled)} tone="positive" />
+      <Metric label={incoming?'Ancora da pagare':'Ancora da incassare'} value={money(data.due)} tone={incoming ? 'danger' : 'warning'} />
     </div>
     <div className="register-downloads">
       <span>{data.matches===1?'1 documento':data.matches+' documenti'}</span>

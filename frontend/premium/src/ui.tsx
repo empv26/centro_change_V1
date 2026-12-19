@@ -277,7 +277,7 @@ export function useAction(feedback: Feedback, onSuccess?: () => void) {
   }
   return { busy, error, run }
 }
-export function Metric({ label, value, trend, tone = 'blue', onClick, active, className = '' }: { label: string; value: React.ReactNode; trend?: string; tone?: 'blue' | 'green' | 'amber' | 'purple'; onClick?: () => void; active?: boolean; className?: string }) {
+export function Metric({ label, value, trend, tone = 'blue', onClick, active, className = '' }: { label: string; value: React.ReactNode; trend?: string; tone?: 'blue' | 'green' | 'amber' | 'purple' | 'primary' | 'positive' | 'warning' | 'danger' | 'neutral'; onClick?: () => void; active?: boolean; className?: string }) {
   const isClickable = !!onClick
   return <article className={`metric-card ${tone} ${isClickable ? 'clickable' : ''} ${active ? 'active' : ''} ${className}`.trim()} onClick={onClick} onKeyDown={e => { if (onClick && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onClick() } }} tabIndex={isClickable ? 0 : undefined} role={isClickable ? 'button' : undefined} aria-pressed={isClickable ? active : undefined}><div className="metric-top"><span>{label}</span>{trend && <span className="metric-trend">{trend.startsWith('+') ? <ArrowUpRight /> : <ArrowDownRight />}{trend}</span>}</div><strong>{value}</strong><div className="metric-rule" /></article>
 }
