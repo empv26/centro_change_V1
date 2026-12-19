@@ -2,6 +2,7 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import frappe
+from centrochange_core.finance.guards import administration_centers
 from centrochange_core.finance.guards import require_finance,patient_context
 from centrochange_core.security.guards import current_rows,is_manager,roles
 from centrochange_core.finance.reporting import _bounded,_interval,summary
@@ -178,7 +179,7 @@ def patient_export(center,start,end,key=None,patient=None,payment_state=None,cus
 
 
 @frappe.whitelist(methods=['GET'])
-def payment_patients(center, query=''):
+def payment_patients(center, query='', company_view=0):
     """Financial patient selector for receipts, including authorized historical positions."""
     from centrochange_core.finance.guards import allowed, require_finance
     from centrochange_core.security.guards import is_manager
@@ -189,11 +190,18 @@ def payment_patients(center, query=''):
         frappe.throw('La ricerca supera la lunghezza consentita.')
     query=query.strip()
     filters={}
+    assigned = {}
+    offices = administration_centers(center) if frappe.utils.cint(company_view) else [center]
     if not is_manager():
         from centrochange_core.security.guards import current_rows
-        patients=current_rows('CC Patient Assignment',{'center':center,'active':1},pluck='patient')
-        filters['name']=['in',patients or ['']]
+        for row in current_rows('CC Patient Assignment',{'center':['in',offices],'active':1}, fields=['patient','center']):
+            assigned[row.patient] = min(row.center, assigned.get(row.patient,row.center))
+        filters['name']=['in',list(assigned) or ['']]
     match=['like','%'+query.replace('\\','\\\\').replace('%','\\%').replace('_','\\_')+'%']
-    return {'patients':frappe.get_all('Patient',filters=filters,
+    result = frappe.get_all('Patient',filters=filters,
         or_filters={'name':match,'patient_name':match},fields=['name','patient_name'],
-        order_by='patient_name, name',limit_page_length=50)}
+        order_by='patient_name, name',limit_page_length=50)
+    if frappe.utils.cint(company_view):
+        for row in result:
+            row['billing_center'] = assigned.get(row.name, center)
+    return {'patients':result}

@@ -1,0 +1,23 @@
+[
+  {
+    "interface_id": "EMESSE",
+    "before": "docs/evidence/riallineamento-ux/amministrazione-desktop.png",
+    "mobile_system": "docs/evidence/riallineamento-ux/amministrazione-mobile.png",
+    "observation": "Numero, data, intestatario e residuo sono visibili per documento. La ricerca e i totali sono sopra l’elenco.",
+    "source_capture": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d"
+  },
+  {
+    "interface_id": "RICEVUTE",
+    "before": "docs/evidence/riallineamento-ux/amministrazione-desktop.png",
+    "mobile_system": "docs/evidence/riallineamento-ux/amministrazione-mobile.png",
+    "observation": "Il saldo di una fattura approvata si distingue dallo stato di acquisizione.",
+    "source_capture": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d"
+  },
+  {
+    "interface_id": "PERIODO",
+    "before": "docs/evidence/riallineamento-ux/amministrazione-desktop.png",
+    "mobile_system": "docs/evidence/riallineamento-ux/amministrazione-mobile.png",
+    "observation": "Il mese resta visibile e gli importi seguono il periodo anche sul telefono.",
+    "source_capture": "e50c0efb2267ac2c6ef9bdad98908973ceda8b2d"
+  }
+]

@@ -49,6 +49,21 @@ def map_center(center,reason,cost_center=None):
 @frappe.whitelist(methods=['POST'])
 @atomic
 def map_patient(patient,center,reason,customer=None):
+    """Legacy HTTP clients may confirm an existing mapping but cannot assign it."""
+    lock()
+    require_synthetic()
+    patient_context(patient,center,write=True)
+    current = frappe.db.get_value('Patient',patient,'customer',for_update=True)
+    if not current or (customer is not None and customer != current):
+        frappe.throw('Per cambiare intestatario usa la scheda del paziente.',frappe.PermissionError)
+    return {'customer':current,'replay':True}
+
+
+@atomic
+def _seed_patient(patient,center,reason,customer=None):
+    """Internal synthetic fixtures only. Never expose this initializer through HTTP."""
+    if frappe.session.user != 'Administrator':
+        frappe.throw('Inizializzazione riservata alle prove interne.',frappe.PermissionError)
     lock()
     require_synthetic()
     patient_context(patient,center,write=True)

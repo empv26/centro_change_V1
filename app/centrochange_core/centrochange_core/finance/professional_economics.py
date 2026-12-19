@@ -12,6 +12,22 @@ from centrochange_core.operations.integrity import immutable as protected
 def digest(value):return sha256(serialize(value).encode()).hexdigest()
 
 
+def grouped_keys(doctype, request_key, offices=None):
+    """Call under the lifecycle lock. A retry must cover the same branches."""
+    prefix = digest([doctype, request_key]) + '-'
+    previous = current_rows(doctype, {'request_key': ['like', prefix + '%']}, pluck='request_key')
+    if offices is None:
+        if previous:
+            frappe.throw('Questa operazione è già stata richiesta per più sedi.')
+        return
+    if current_rows(doctype, {'request_key': request_key}, pluck='name'):
+        frappe.throw('Questa operazione è già stata richiesta per una sede.')
+    keys = {office: prefix + digest(office) for office in offices}
+    if previous and set(previous) != set(keys.values()):
+        frappe.throw('Le sedi della richiesta sono cambiate. Aggiorna il prospetto e riprova.')
+    return keys
+
+
 def number(value):
     try: result=Decimal(str(value))
     except (InvalidOperation,ValueError):frappe.throw('Indica un importo economico valido.')
@@ -41,10 +57,25 @@ def configure_permission(center):
 @atomic
 def configure_rule(center, practitioner, service_item, valid_from, basis, value, currency,
                    request_key, reason, valid_to=None, unpaid_policy='Paid Only',
-                   periodicity='Monthly', suggestion_threshold=None):
+                   periodicity='Monthly', suggestion_threshold=None, company_view=0):
     lock()
     configure_permission(center)
     require_receivables(center)
+    if frappe.utils.cint(company_view):
+        from centrochange_core.finance.guards import administration_centers
+        if not isinstance(request_key,str) or not 1 <= len(request_key) <= 140:
+            frappe.throw('Richiesta non valida.')
+        offices = administration_centers(center)
+        user = frappe.db.get_value('Healthcare Practitioner',practitioner,'user_id')
+        assigned = current_rows('CC Center Membership', {'user':user,'active':1,
+            'center':['in',offices]}, pluck='center')
+        keys = grouped_keys('CC Compensation Rule', request_key, assigned)
+        results = [configure_rule(office, practitioner, service_item, valid_from, basis, value, currency,
+            keys[office], reason, valid_to, unpaid_policy, periodicity,
+            suggestion_threshold) for office in sorted(set(assigned))]
+        if not results:
+            frappe.throw('Nessuna sede disponibile.',frappe.PermissionError)
+        return dict(name=results[0]['name'],rules=results,replay=all(r['replay'] for r in results))
     _practitioner(practitioner, center)
     value = number(value)
     if basis not in ('Fixed Amount', 'Percentage') or (basis == 'Percentage' and value > 100):
@@ -67,6 +98,7 @@ def configure_rule(center, practitioner, service_item, valid_from, basis, value,
                 valid_from=start, valid_to=end, basis=basis, value=float(value), currency=currency,
                 periodicity=periodicity, unpaid_policy=unpaid_policy,
                 use_threshold=int(use_threshold), suggestion_threshold=int(suggestion_threshold or 0))
+    grouped_keys('CC Compensation Rule', request_key)
     old = frappe.db.get_value('CC Compensation Rule', {'request_key': request_key},
                               ['name','payload_hash'], as_dict=True, for_update=True)
     if old:

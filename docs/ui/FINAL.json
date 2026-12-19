@@ -1,0 +1,48 @@
+{
+  "design_id": "HC-0005-DECISION-060-PREMIUM",
+  "status": "APPROVED",
+  "approval_ref": "decision:HC-0005-DECISION-060",
+  "approval_scope": "Identità Premium e componenti esistenti. Riferimenti visivi di sistema per desktop e telefono. L’accettazione delle nuove schermate resta separata.",
+  "interfaces": [
+    {
+      "interface_id": "INTESTATARIO",
+      "reference_screenshot": "docs/evidence/ready/intestatario-desktop.png",
+      "reference_mobile_screenshot": "docs/evidence/ready/intestatario-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione",
+      "user_goal": "Completare la scheda per la prima fattura",
+      "entry_point": "Pazienti → Anagrafica",
+      "primary_action": "Completare i dati mancanti per la fattura",
+      "success_outcome": "Ritrovare la scheda completa",
+      "journey_steps": [
+        "Pazienti → Anagrafica",
+        "Completare i dati mancanti per la fattura",
+        "Ritrovare la scheda completa"
+      ],
+      "user_journey": "Pazienti → Anagrafica. Completare i dati mancanti per la fattura. Ritrovare la scheda completa.",
+      "layout_rationale": "Il comando resta nella scheda del paziente o delle impostazioni. Esito vicino al comando anche sul telefono.",
+      "backend_mapping": "operations.profiles.patient_detail e operations.profiles.patient_billing_complete",
+      "technical_fields_policy": "Usare etichette italiane, omettere chiavi, indirizzi e dettagli tecnici. Il server verifica ruolo e contesto."
+    },
+    {
+      "interface_id": "FATTURE",
+      "reference_screenshot": "docs/evidence/amministrazione-ux/dettaglio-desktop.png",
+      "reference_mobile_screenshot": "docs/evidence/amministrazione-ux/dettaglio-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione",
+      "user_goal": "Controllare le impostazioni delle fatture",
+      "entry_point": "Amministrazione → Impostazioni delle fatture",
+      "primary_action": "Verificare prima di cambiare il modello imposte",
+      "success_outcome": "Sapere quando occorre una nuova verifica",
+      "journey_steps": [
+        "Amministrazione → Impostazioni delle fatture",
+        "Verificare prima di cambiare il modello imposte",
+        "Sapere quando occorre una nuova verifica"
+      ],
+      "user_journey": "Amministrazione → Impostazioni delle fatture. Verificare prima di cambiare il modello imposte. Sapere quando occorre una nuova verifica.",
+      "layout_rationale": "Il comando resta nella scheda del paziente o delle impostazioni. Esito vicino al comando anche sul telefono.",
+      "backend_mapping": "finance.invoice_settings.read e save",
+      "technical_fields_policy": "Usare etichette italiane, omettere chiavi, indirizzi e dettagli tecnici. Il server verifica ruolo e contesto."
+    }
+  ]
+}

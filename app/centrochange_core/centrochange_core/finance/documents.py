@@ -145,9 +145,17 @@ def _projection(doc, center):
 
 
 @frappe.whitelist(methods=['GET'])
-def detail(center, doctype, name):
+def detail(center, doctype, name, include_history=0):
     """Full read-only document without granting print or leaking linked centers."""
-    return _projection(_document(center, doctype, name), center)
+    doc = _document(center, doctype, name)
+    data = _projection(doc, center)
+    if doctype == 'Sales Invoice' and doc.docstatus == 1 and include_history in (1, '1'):
+        from centrochange_core.finance.invoice_register import history
+        from centrochange_core.finance.guards import allowed
+        from centrochange_core.operations.mail_events import enabled
+        data.update(history(doc))
+        data['can_simulate_mail'] = bool(not doc.is_return and allowed(write=True) and enabled())
+    return data
 
 
 def _html(data):
@@ -197,22 +205,81 @@ def _invoice_html(doc):
     from centrochange_core.finance.guards import require_company
     if doc.company != require_company(doc.cc_center) or doc.cc_fiscal_profile != 'LOCAL_ONLY':
         frappe.throw('Profilo del documento non valido per la stampa locale.', frappe.PermissionError)
-    data = _projection(doc, doc.cc_center)
-    data.update(company=doc.company, is_return=doc.is_return, return_against=doc.return_against,
-                stamp=doc.get('cc_test_stamp_note'), exemption=doc.get('cc_test_exemption'))
-    return _html(data)
+    return _local_invoice_html(doc)
+
+
+def _local_invoice_html(doc):
+    from centrochange_core.finance.invoice_register import history
+    from centrochange_core.finance.guards import administration_centers
+    offices = administration_centers(doc.cc_center)
+    sources = [item.cc_economic_source for item in doc.items if item.get('cc_economic_source')]
+    dates = dict(frappe.get_all('CC Economic Source Link', filters={'name':['in',sources],
+        'center':['in',offices], 'company':doc.company, 'customer':doc.customer},
+        fields=['name','session_date'], as_list=True)) if sources else {}
+    lines = [dict(label=item.item_name, amount=_money(item.net_amount),
+                  day=_date(dates.get(item.get('cc_economic_source')))) for item in doc.items]
+    doc.cc_demo_totals = dict(lines=lines, subtotal=_money(doc.net_total), fee='',
+        total=_money(doc.grand_total), balance=_money(doc.outstanding_amount),
+        taxes=_money(doc.total_taxes_and_charges))
+    doc.cc_demo_payment = ', '.join(sorted({p['method'] for p in history(doc)['payments']})) or '—'
+    original = _link(doc.cc_center, doc.doctype, doc.return_against)
+    doc.cc_original_number = original['name'] if original else ''
+    return _render_invoice(doc, local=True)
+
+
+def _demo_breakdown(doc):
+    """Show the supplied inclusive example only for matching synthetic session lines."""
+    from decimal import ROUND_HALF_UP
+    lines = []
+    fee = Decimal('0')
+    subtotal = Decimal('0')
+    eligible = (doc.currency == 'EUR' and not doc.is_return and
+                doc.grand_total == doc.net_total and not doc.total_taxes_and_charges)
+    for item in doc.items:
+        gross = Decimal(str(item.amount))
+        net = gross
+        source = item.get('cc_economic_source')
+        if eligible and source and item.qty == 1 and gross in (44, 80):
+            net = (gross / Decimal('1.02')).quantize(Decimal('.01'), rounding=ROUND_HALF_UP)
+        fee += gross - net
+        subtotal += net
+        lines.append({'label':item.item_name, 'amount':_money(net),
+                      'day':_date(frappe.db.get_value('CC Economic Source Link',source,'session_date')) if source else ''})
+    if subtotal + fee != Decimal(str(doc.net_total)):
+        return None
+    return {'lines':lines, 'subtotal':_money(subtotal), 'fee':_money(fee) if fee else '',
+            'total':_money(doc.grand_total), 'balance':_money(doc.outstanding_amount),
+            'taxes':_money(doc.total_taxes_and_charges or 0)}
+
+
+def _demo_payment_label(doc):
+    from centrochange_core.finance.catalog import public_methods
+    modes = frappe.db.sql("""select distinct pe.mode_of_payment from `tabPayment Entry` pe
+        join `tabPayment Entry Reference` ref on ref.parent=pe.name
+        where pe.docstatus=1 and ref.reference_doctype='Sales Invoice'
+        and ref.reference_name=%s and pe.company=%s""", (doc.name,doc.company), pluck=True)
+    labels = {mode['name']:mode['label'] for mode in public_methods(doc.company)}
+    return ', '.join(sorted({labels.get(m) or 'Altro metodo' for m in modes if m})) or '—'
 
 
 def _test_invoice_html(doc):
-    from bs4 import BeautifulSoup
     from centrochange_core.finance.guards import require_synthetic
     require_synthetic()
+    if doc.get('cc_fiscal_profile') == 'LOCAL_ONLY':
+        frappe.throw('Documento non disponibile in demo.', frappe.PermissionError)
+    doc.cc_demo_totals = _demo_breakdown(doc)
+    doc.cc_demo_payment = _demo_payment_label(doc)
+    return _render_invoice(doc, local=False)
+
+
+def _render_invoice(doc, *, local):
+    from bs4 import BeautifulSoup
     # Render the fixed native Print Format, then retain only its document body. Frappe's
     # desk CSS and website assets need not resolve over the network to print this invoice.
-    page = frappe.get_print(doc.doctype, doc.name, print_format='Centro Change Fattura di prova', no_letterhead=1)
+    page = frappe.get_print(doc.doctype, doc.name, doc=doc, print_format='Centro Change Fattura di prova', no_letterhead=1)
     body = BeautifulSoup(page, 'html.parser').select_one('.print-format')
-    if body is None:
-        frappe.throw('Il modello nativo di prova non ha prodotto un documento stampabile.')
+    if body is None or bool(body.select_one('[data-cc-local]')) != local:
+        frappe.throw('Aggiorna il modello di stampa prima di scaricare la fattura.')
     return ('<!doctype html><html lang="it"><head><meta charset="utf-8"><style>'
             '@page{size:A4;margin:16mm}body{font:10pt/1.45 Arial,sans-serif;color:#203047}'
             'table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:5px;border-bottom:1px solid #dce4ed}'

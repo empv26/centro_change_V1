@@ -550,6 +550,13 @@ def run_live_permissions(*, management_only=False):
             restricted('operations.profiles.patient_fiscal_payer_save',dict(scope,name=patient,
                 expected_version=version('Patient',patient), payer_mode='self', request_key=tag+'-payer'),
                 replay=True)
+            current = call('m','operations.profiles.patient_detail',dict(center=center,name=patient))
+            assert current['billing']['demo'] and current['billing']['address']
+            restricted('operations.profiles.patient_billing_complete',dict(center=center,name=patient,
+                expected_customer=current['fiscal_customer'], version=current['billing']['version'],
+                request_key=tag+'-billing-data'),replay=True)
+            filled = call('m','operations.profiles.patient_detail',dict(center=center,name=patient))['billing']
+            assert not filled['address'] and not filled['code']
             restricted('operations.profiles.patient_save',dict(scope,name=patient,first_name=tag,
                 last_name='Verifica',email='',expected_version=version('Patient',patient),
                 request_key=tag+'-edit'),replay=True)
@@ -589,6 +596,18 @@ def run_live_permissions(*, management_only=False):
             return management()
         for i,(doc,bill) in enumerate(samples):
             owner='ab'[i]
+            alternate = frappe.db.get_value('Sales Invoice',{'cc_center':doc.cc_center,
+                                            'customer':['!=',bill.customer]},'customer')
+            assert alternate
+            mapping = dict(patient=doc.patient,center=doc.cc_center,reason=reason)
+            for key in ('m','s','f'):
+                original = call(key,'finance.bridge.map_patient',mapping,write=True)
+                assert original == dict(customer=bill.customer,replay=True)
+                changed = dict(mapping,customer=alternate)
+                call(key,'finance.bridge.map_patient',changed,False,True)
+                call(key,'finance.bridge._seed_patient',changed,False,True)
+            frappe.db.rollback()
+            assert frappe.db.get_value('Patient',doc.patient,'customer') == bill.customer
             summary=dict(center=doc.cc_center,start=PERIOD[0],end=PERIOD[1],practitioner=doc.practitioner)
             for key in users:
                 report=call(key,'finance.report_dashboard.professional_export',summary,key=='m',kind='csv')
@@ -734,3 +753,72 @@ def run_regressions():
         assert result['status'] == 'PASS' and not frappe.db.count('Email Queue')
         counts[module.__name__] = len(result['checks'])
     return counts
+
+
+@synthetic_test
+def invoice_registers():
+    """A November invoice stays in November after payment. Dates and sums span both offices."""
+    from io import BytesIO
+    from openpyxl import load_workbook
+    from centrochange_core.finance import incoming
+    sample, users = _fixture()
+    center = sample[1][0].cc_center
+    filters = dict(company_view=1, from_date=PERIOD[0], to_date=PERIOD[1])
+    try:
+        for actor in ('m', 's', 'f', 't'):
+            frappe.set_user(users[actor])
+            page = reporting.records(center, 'Sales Invoice', limit=3, **filters)
+            assert len(page['rows']) == 3 and page['has_more']
+            info = page['summary']
+            assert info['count'] == info['matches'] == info['printable'] == 23
+            assert info['total'] == 1012 and info['due'] == 544 and info['settled'] == 468
+            for state, count, due in [('open', 8, 352), ('partial', 8, 192), ('paid', 7, 0), ('due', 16, 544)]:
+                partial = reporting.records(center, 'Sales Invoice', settlement=state, **filters)
+                assert len(partial['rows']) == count and partial['summary']['due'] == due
+            for first, last in [('2026-10-01','2026-10-31'), ('2026-12-01','2026-12-31')]:
+                assert not reporting.records(center,'Sales Invoice',from_date=first,to_date=last,company_view=1)['rows']
+            for appointment, bill in sample:
+                filtered = reporting.records(center,'Sales Invoice',search=bill.name, **filters)
+                assert filtered['rows'][0].cc_center == appointment.cc_center
+                if actor!='t':
+                    patient = frappe.db.get_value('Patient',appointment.patient,'patient_name')
+                    matching = reporting.records(center,'Sales Invoice',search=patient,**filters)
+                    assert bill.name in [r.name for r in matching['rows']]
+                detail = documents.detail(appointment.cc_center, 'Sales Invoice', bill.name, include_history=1)
+                assert len(detail['sessions']) == 1
+                assert sum(r['amount'] for r in detail['payments']) == 44-bill.outstanding_amount
+            suppliers = incoming.workspace(center, settlement='partial', **filters)
+            assert suppliers['summary']['count'] == 1 and suppliers['summary']['due'] == 60
+            assert suppliers['rows'][0].native.grand_total == 100
+            assert not incoming.workspace(center, undated=1, **filters)['rows']
+        frappe.set_user(users['m'])
+        for sales in (True,False):
+            if sales:
+                reporting.records(center,'Sales Invoice',settlement='partial',download='xlsx',**filters)
+            else:
+                incoming.workspace(center,download='xlsx',**filters)
+            book = load_workbook(BytesIO(frappe.response.filecontent), read_only=True)
+            lines = list(book.active.values)[1:]
+            assert len(lines) == (8 if sales else 1)
+            assert sum(r[4] for r in lines) == (192 if sales else 60)
+            book.close()
+        reporting.records(center, 'Sales Invoice', settlement='paid', download='pdf', **filters)
+        assert frappe.response.filecontent.startswith(b'%PDF')
+        denied = 0
+        for actor in ('a', 'guest'):
+            frappe.set_user(users[actor])
+            for call in (lambda: reporting.records(center,'Sales Invoice',**filters),
+                         lambda: reporting.records(center,'Sales Invoice',download='pdf',**filters),
+                         lambda: reporting.records(center,'Sales Invoice',download='xlsx',**filters),
+                         lambda: incoming.workspace(center,download='xlsx',**filters),
+                         lambda: documents.detail(center,'Sales Invoice',sample[1][1].name,include_history=1)):
+                try:
+                    call()
+                except frappe.PermissionError:
+                    denied += 1
+                else:
+                    raise AssertionError('Restricted document visible')
+        return dict(roles=4,denied=denied,invoices=23,excel=2,pdf=1)
+    finally:
+        frappe.set_user('Administrator')
+        frappe.db.rollback()

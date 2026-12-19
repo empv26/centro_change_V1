@@ -144,7 +144,7 @@ test('anteprima scorrevole e riferimento operazione integro', async ({ page }) =
   await page.getByRole('button', { name: 'Torna agli archivi' }).click()
   await page.getByRole('navigation', { name: 'Tipi di archivio' }).getByRole('button', { name: 'Pagamenti' }).click()
   await page.locator('.archive-panel tbody tr').first().click()
-  await expect(page.locator('.archive-detail-page')).toContainText('Riferimento operazione')
+  await expect(page.locator('.archive-detail-page')).toContainText('Numero operazione')
   await expect(page.locator('.archive-detail-page')).toContainText('CC-HTTP-UAT0000001-ref')
 })
 
@@ -242,7 +242,7 @@ test('API scoped: professionista non ha accesso agli archivi amministrativi', as
   expect(writes).toEqual([])
 })
 
-test('API scoped: ruolo Finanza senza workspace operativo consulta i pagamenti', async ({ page }) => {
+test('API scoped: ruolo Amministrazione senza workspace operativo consulta i pagamenti', async ({ page }) => {
   const writes: Write[] = []
   await mock(page, writes, 'CC Finance')
   await openArchives(page)

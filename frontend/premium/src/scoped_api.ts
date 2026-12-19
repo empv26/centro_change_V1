@@ -45,7 +45,7 @@ export async function archiveDetail(center: string, kind: ArchiveKind, name: str
   if (kind === 'Patient') return ops<PatientProfile>('profiles.patient_detail', { center, name })
   if (kind === 'Healthcare Practitioner') return ops<PractitionerProfile>('profiles.practitioner_detail', { center, name })
   if (kind === 'Payment Entry') return finance<PaymentProjection>('payments.detail', { center, name })
-  throw new Error('Dettaglio disponibile nella sezione Finanza autorizzata.')
+  throw new Error('Apri Amministrazione per vedere il dettaglio.')
 }
 
 export async function saveArchive(center: string, kind: ArchiveKind, record: ArchiveRecord, draft: Row, reason: string, key = requestKey()) {

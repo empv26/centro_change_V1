@@ -73,6 +73,8 @@ def provision(center, route, email, request_key, reason, **extra):
             if reset.path != '/update-password' or not reset.query.startswith('key='):
                 frappe.throw('Impossibile preparare il primo accesso in sicurezza.')
             result['first_access_url'] = '/cc-first-access#' + reset.query
+            from centrochange_core.operations import mail_events
+            mail_events.access('activate', email, result['name'])
             if getattr(frappe.local, 'request', None):
                 frappe.local.response_headers['Cache-Control'] = 'private, no-store, no-cache, max-age=0'
         return result

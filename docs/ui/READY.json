@@ -1,0 +1,68 @@
+{
+  "design_id": "HC-0005-DECISION-060-PREMIUM",
+  "status": "APPROVED",
+  "approval_ref": "decision:HC-0005-DECISION-060",
+  "approval_scope": "Identità Premium e componenti esistenti. Riferimenti visivi di sistema per desktop e telefono. L’accettazione delle nuove schermate resta separata.",
+  "interfaces": [
+    {
+      "interface_id": "PROMEMORIA",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/09-notifiche.png",
+      "reference_mobile_screenshot": "docs/evidence/riallineamento-ux/testi-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione",
+      "user_goal": "Scegliere con quanto anticipo provare un promemoria",
+      "entry_point": "Notifiche → Gestisci modelli email",
+      "primary_action": "Selezionare Promemoria appuntamento e scegliere l’anticipo",
+      "success_outcome": "Riaprire il modello e ritrovare la scelta salvata",
+      "journey_steps": [
+        "Notifiche → Gestisci modelli email",
+        "Selezionare Promemoria appuntamento e scegliere l’anticipo",
+        "Riaprire il modello e ritrovare la scelta salvata"
+      ],
+      "user_journey": "Notifiche → Gestisci modelli email. Selezionare Promemoria appuntamento e scegliere l’anticipo. Riaprire il modello e ritrovare la scelta salvata.",
+      "layout_rationale": "Il comando resta nella scheda della comunicazione o della fattura. Esito vicino al comando anche sul telefono.",
+      "backend_mapping": "operations.mail_templates.catalog e operations.mail_events.configure_reminder",
+      "technical_fields_policy": "Usare etichette italiane, omettere chiavi, indirizzi e dettagli tecnici. Il server verifica ruolo e contesto."
+    },
+    {
+      "interface_id": "EMAIL_FATTURA",
+      "reference_screenshot": "docs/evidence/amministrazione-ux/dettaglio-desktop.png",
+      "reference_mobile_screenshot": "docs/evidence/amministrazione-ux/dettaglio-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione e segreteria abilitate",
+      "user_goal": "Provare la comunicazione per una sola fattura",
+      "entry_point": "Amministrazione → Fatture emesse",
+      "primary_action": "Aprire un numero e simulare l’email",
+      "success_outcome": "Vedere l’esito e riconoscere una prova già fatta sul documento",
+      "journey_steps": [
+        "Amministrazione → Fatture emesse",
+        "Aprire un numero e simulare l’email",
+        "Vedere l’esito e riconoscere una prova già fatta sul documento"
+      ],
+      "user_journey": "Amministrazione → Fatture emesse. Aprire un numero e simulare l’email. Vedere l’esito e riconoscere una prova già fatta sul documento.",
+      "layout_rationale": "Il comando resta nella scheda della comunicazione o della fattura. Esito vicino al comando anche sul telefono.",
+      "backend_mapping": "finance.documents.detail e operations.mail_events.invoice",
+      "technical_fields_policy": "Usare etichette italiane, omettere chiavi, indirizzi e dettagli tecnici. Il server verifica ruolo e contesto."
+    },
+    {
+      "interface_id": "INTESTATARIO",
+      "reference_screenshot": "docs/evidence/collaudo-owner-222/11-modale-fattura.png",
+      "reference_mobile_screenshot": "docs/evidence/riallineamento-ux/testi-mobile.png",
+      "visual_identity": "Centro Change Premium con logo, tipografia e componenti esistenti.",
+      "user_role": "Direzione e segreteria abilitate",
+      "user_goal": "Correggere il destinatario delle fatture prima di qualsiasi seduta a pagamento o documento",
+      "entry_point": "Pazienti → Scheda → Modifica intestatario fiscale",
+      "primary_action": "Scegliere chi riceverà le fatture future e indicare il motivo",
+      "success_outcome": "Ritrovare il nuovo intestatario dopo il solo colloquio gratuito",
+      "journey_steps": [
+        "Pazienti → Scheda → Modifica intestatario fiscale",
+        "Scegliere chi riceverà le fatture future e indicare il motivo",
+        "Ritrovare il nuovo intestatario dopo il solo colloquio gratuito"
+      ],
+      "user_journey": "Pazienti → Scheda → Modifica intestatario fiscale. Scegliere chi riceverà le fatture future e indicare il motivo. Ritrovare il nuovo intestatario dopo il solo colloquio gratuito.",
+      "layout_rationale": "La condizione appare prima della scelta nella finestra già usata dalla segreteria.",
+      "backend_mapping": "operations.profiles.patient_fiscal_payer_save",
+      "technical_fields_policy": "Usare etichette italiane, omettere chiavi, indirizzi e dettagli tecnici. Il server verifica ruolo e contesto."
+    }
+  ]
+}

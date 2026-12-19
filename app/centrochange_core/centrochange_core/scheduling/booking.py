@@ -231,7 +231,9 @@ def reschedule(appointment,appointment_date,appointment_time,reason):
 		doc.appointment_date=date
 		doc.appointment_time=time
 		doc.save(ignore_permissions=True)
-	append('APPOINTMENT_RESCHEDULED',doc.doctype,doc.name,before,after,reason)
+	event = append('APPOINTMENT_RESCHEDULED',doc.doctype,doc.name,before,after,reason)
+	from centrochange_core.operations import mail_events
+	mail_events.appointment('change', doc, event)
 	return {'name':doc.name,'replay':False}
 
 

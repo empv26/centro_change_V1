@@ -10,8 +10,56 @@ import { PatientPackages } from './patient_packages'
 import { saveArchive } from './scoped_api'
 import { Disclosure, Button, Chip, Empty, Field, FormError, Modal, Metric, DataTable, type Feedback } from './ui'
 
-type Profile = Row & { name: string; modified: string; first_name: string; last_name: string; email: string; mobile: string; phone: string; cc_ts_preference?: string | null; active_assignment: boolean; fiscal_customer?: string | null; fiscal_customer_label?: string | null; fiscal_payer_external?: boolean }
+type Profile = Row & { name: string; modified: string; first_name: string; last_name: string; email: string; mobile: string; phone: string; cc_ts_preference?: string | null; active_assignment: boolean; fiscal_customer?: string | null; fiscal_customer_label?: string | null; fiscal_payer_external?: boolean; billing?: Billing; demo_billing?: boolean }
 type History = { appointments: Row[]; truncated: boolean; settlements: Row[]; organizational_notes: Row[]; private_notes: Row[]; packages: Row[]; assignment_events?: Row[]; total_appointments?: number; page?: number; total_pages?: number }
+type Billing = {incomplete?:boolean; code:boolean; address:boolean; demo:boolean; shared:boolean; version:string}
+function BillingDetails({center,profile,feedback,refresh}:{center:string;profile:Profile;feedback:Feedback;refresh:()=>void}) {
+  const [open,setOpen]=useState(false)
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const key=useRef(requestKey())
+  const missing=profile.billing
+  if (!missing || !profile.fiscal_customer) return null
+  if (missing.incomplete) return <p className="scope-note">L’indirizzo salvato è incompleto. Fai verificare CAP, comune e paese dell’intestatario.</p>
+  if (!missing.address && !missing.code) return <p className="scope-note">Codice fiscale e indirizzo per la fattura presenti.</p>
+  const address=(field:string)=>profile.fiscal_payer_external ? '' : String(profile['cc_address_'+field] || '')
+  return <>
+    <p className="scope-note">Per la fattura occorre completare {[missing.code && 'il codice fiscale',missing.address && 'l’indirizzo'].filter(Boolean).join(' e ')}.</p>
+    <Button variant="secondary" onClick={()=>{setOpen(true);setError('')}}>Dati per la fattura</Button>
+    {open && <Modal title="Dati per la fattura" onClose={()=>{if(!busy)setOpen(false)}}>
+      <form onChange={()=>{key.current=requestKey()}} onSubmit={async e=>{
+        e.preventDefault()
+        if (busy) return
+        const data=Object.fromEntries(new FormData(e.currentTarget))
+        setBusy(true);setError('')
+        try {
+          await ops('profiles.patient_billing_complete',{center,name:profile.name,expected_customer:profile.fiscal_customer,
+            version:missing.version,request_key:key.current,...data},true)
+          setOpen(false);feedback('Dati per la fattura completati.');refresh()
+        } catch(cause) {setError(errorText(cause))} finally {setBusy(false)}
+      }}>
+        <p>Intestatario <strong>{profile.fiscal_customer_label}</strong></p>
+        {missing.demo ? <p>La demo aggiunge solo dati fittizi. I dati già presenti restano invariati.</p> :
+          <div className="form-grid">
+            {missing.code && <Field label="Codice fiscale" required><input name="code" required minLength={16} maxLength={16} pattern="[a-zA-Z0-9]{16}" /></Field>}
+            {missing.address && <>
+              <Field label="Via e numero civico" required><input name="street" defaultValue={[address('street'),address('house_number')].join(' ').trim()} required maxLength={140} /></Field>
+              <Field label="Comune" required><input name="city" defaultValue={address('city')} required maxLength={100} /></Field>
+              <Field label="CAP" required><input name="cap" inputMode="numeric" pattern="[0-9]{5}" defaultValue={address('postal_code')} required maxLength={5} /></Field>
+              <Field label="Provincia (sigla)" required><input name="province" pattern="[a-zA-Z]{2}" defaultValue={address('province')} required maxLength={2} /></Field>
+            </>}
+          </div>}
+        {missing.shared && <label><input type="checkbox" name="shared" value="1" required /> Confermo i dati per questo intestatario, collegato a più pazienti.</label>}
+        <FormError error={error}/>
+        <div className="form-actions">
+          <Button type="button" variant="secondary" disabled={busy} onClick={()=>setOpen(false)}>Annulla</Button>
+          <Button type="submit" disabled={busy}>{missing.demo ? 'Completa con dati di prova' : 'Salva dati'}</Button>
+        </div>
+      </form>
+    </Modal>}
+  </>
+}
+
 const patientIdentityPart = (value: unknown) => { const text = String(value ?? '').trim(); return /^(?:CC-(?:HTTP|MVP-POS)-|SYNTHETIC[-_]|PAT-[A-Z0-9-]+$)/i.test(text) ? '' : text }
 const tsPreferenceLabel = (value: unknown) => value === 'No Opposition' ? 'Non si oppone alla trasmissione' : value === 'Opposed' ? 'Si oppone alla trasmissione' : 'Informazione non registrata'
 const errorText = (cause: unknown) => cause instanceof Error ? cause.message : 'Operazione non riuscita.'
@@ -207,10 +255,12 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
     </section> : <>
     {loading && <p role="status">Caricamento scheda paziente…</p>}
     {error && <p className="inline-error" role="alert">{error}</p>}
-    {profile && <section className="detail-section patient-tab-summary"><h3>Anagrafica</h3>{historical && <p className="scope-note" role="status">Questa scheda è nello storico della sede. Per riprendere le operazioni occorre una nuova assegnazione.</p>}<dl className="property-list"><div><dt>Nome</dt><dd>{patientIdentityPart(profile.first_name) || '—'}</dd></div><div><dt>Cognome</dt><dd>{patientIdentityPart(profile.last_name) || '—'}</dd></div>{address && <div><dt>Indirizzo di residenza</dt><dd>{address}</dd></div>}<div><dt>Email</dt><dd>{profile.email || '—'}</dd></div><div><dt>Telefono</dt><dd>{profile.phone || '—'}</dd></div><div><dt>Cellulare</dt><dd>{profile.mobile || '—'}</dd></div>{manager && <div><dt>Intestatario fiscale</dt><dd>{profile.fiscal_customer_label || 'Da collegare'}</dd></div>}{manager && <div><dt>Preferenza per il Sistema Tessera Sanitaria</dt><dd>{tsPreferenceLabel(profile.cc_ts_preference)}</dd></div>}</dl>{manager && <p className="scope-note">La preferenza vale per l’anagrafica. Le scelte sulle singole spese restano separate. Nessun dato viene inviato.</p>}{manager && <Disclosure summary="Storico preferenza TS">{tsHistoryError && <p className="inline-error" role="alert">{tsHistoryError}</p>}{tsHistory.map((event, index) => <p key={index}>{displayDate(event.event_time)} · {auditActorName(event.actor)}: {tsPreferenceLabel(event.before)} → {tsPreferenceLabel(event.after)}</p>)}{!tsHistoryError && !tsHistory.length && <p>Nessuna variazione registrata.</p>}</Disclosure>}{manager && !historical && <div className="button-group"><Button variant="secondary" onClick={() => { saveKey.current = requestKey(); setDraft({ ...profile, first_name: patientIdentityPart(profile.first_name), last_name: patientIdentityPart(profile.last_name) }); setReason(''); setError('') }}>Modifica scheda</Button><Button variant="secondary" onClick={() => {
+    {profile && <section className="detail-section patient-tab-summary"><h3>Anagrafica</h3>{historical && <p className="scope-note" role="status">Questa scheda è in archivio. Per usarla di nuovo, assegna il paziente alla sede.</p>}<dl className="property-list"><div><dt>Nome</dt><dd>{patientIdentityPart(profile.first_name) || '—'}</dd></div><div><dt>Cognome</dt><dd>{patientIdentityPart(profile.last_name) || '—'}</dd></div>{address && <div><dt>Indirizzo di residenza</dt><dd>{address}</dd></div>}<div><dt>Email</dt><dd>{profile.email || '—'}</dd></div><div><dt>Telefono</dt><dd>{profile.phone || '—'}</dd></div><div><dt>Cellulare</dt><dd>{profile.mobile || '—'}</dd></div>{manager && <div><dt>Intestatario fiscale</dt><dd>{profile.fiscal_customer_label || 'Da collegare'}</dd></div>}{manager && <div><dt>Preferenza per il Sistema Tessera Sanitaria</dt><dd>{tsPreferenceLabel(profile.cc_ts_preference)}</dd></div>}</dl>{manager && <p className="scope-note">La preferenza del paziente non cambia le scelte sulle singole spese. Nessun invio.</p>}{manager && <Disclosure summary="Storico preferenza TS">{tsHistoryError && <p className="inline-error" role="alert">{tsHistoryError}</p>}{tsHistory.map((event, index) => <p key={index}>{displayDate(event.event_time)} · {auditActorName(event.actor)}: {tsPreferenceLabel(event.before)} → {tsPreferenceLabel(event.after)}</p>)}{!tsHistoryError && !tsHistory.length && <p>Nessuna variazione registrata.</p>}</Disclosure>}{manager && !historical && <div className="button-group"><Button variant="secondary" onClick={() => { saveKey.current = requestKey(); setDraft({ ...profile, first_name: patientIdentityPart(profile.first_name), last_name: patientIdentityPart(profile.last_name) }); setReason(''); setError('') }}>Modifica scheda</Button><Button variant="secondary" onClick={() => {
   payerKey.current=requestKey();setPayerMode(profile.fiscal_payer_external?'existing':'self')
   setPayerCustomer(profile.fiscal_customer||'');setPayerReason('');setPayerError('');setPayerOpen(true)
-}}>Modifica intestatario fiscale</Button></div>}</section>}
+}}>Modifica intestatario fiscale</Button></div>}
+    {manager && !historical && <BillingDetails key={JSON.stringify([center,profile.name,profile.fiscal_customer,profile.billing])} center={center} profile={profile} feedback={feedback} refresh={refresh} />}
+    </section>}
     {profile && <div className="patient-tab-assignments"><PatientAssignments boot={boot} patient={patient.name} center={center} feedback={feedback} onSuccess={refresh} /></div>}
     {history && <><section className="detail-section patient-tab-sessions"><h3>Sedute {history.total_appointments ? `(${history.total_appointments})` : ''}</h3>
       {history.total_pages && history.total_pages > 1 ? (
@@ -232,8 +282,8 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
     </section>}
     </>}
   </article>{draft && <Modal title="Modifica paziente" onClose={() => setDraft(null)}><form onSubmit={event => { event.preventDefault(); void save() }}><Field label="Nome" required><input required value={draft.first_name ?? ''} onChange={event => { saveKey.current = requestKey(); setDraft({ ...draft, first_name: event.target.value }) }} /></Field><Field label="Cognome"><input value={draft.last_name ?? ''} onChange={event => { saveKey.current = requestKey(); setDraft({ ...draft, last_name: event.target.value }) }} /></Field><Field label="Email"><input type="email" value={draft.email ?? ''} onChange={event => { saveKey.current = requestKey(); setDraft({ ...draft, email: event.target.value }) }} /></Field><Field label="Cellulare"><input type="tel" value={draft.mobile ?? ''} onChange={event => { saveKey.current = requestKey(); setDraft({ ...draft, mobile: event.target.value }) }} /></Field><Field label="Telefono"><input type="tel" value={draft.phone ?? ''} onChange={event => { saveKey.current = requestKey(); setDraft({ ...draft, phone: event.target.value }) }} /></Field><Field label="Preferenza per il Sistema Tessera Sanitaria"><select value={draft.cc_ts_preference ?? ''} onChange={event => { saveKey.current = requestKey(); setDraft({ ...draft, cc_ts_preference: event.target.value }) }}><option value="">Informazione non registrata</option><option value="No Opposition">Non si oppone alla trasmissione</option><option value="Opposed">Si oppone alla trasmissione</option></select></Field><Field label="Motivo" required><textarea required maxLength={500} value={reason} onChange={event => { saveKey.current = requestKey(); setReason(event.target.value) }} /></Field><FormError error={error} /><div className="form-actions"><Button type="button" variant="secondary" onClick={() => setDraft(null)}>Annulla</Button><Button type="submit" disabled={saving}>{saving ? 'Salvataggio…' : 'Salva'}</Button></div></form></Modal>}{payerOpen && <Modal title="Intestatario fiscale" onClose={() => setPayerOpen(false)}><form onSubmit={e => {e.preventDefault();void savePayer()}}>
-  <p className="scope-note">La modifica è consentita soltanto in assenza di appuntamenti o documenti economici già registrati.</p>
-  <fieldset className="detail-section">
+  <p className="scope-note">Puoi cambiare intestatario anche dopo il solo primo colloquio gratuito. Una prenotazione a pagamento o un documento economico bloccano la modifica in entrambe le sedi.</p>
+  <fieldset className="payer-options">
     <legend>Chi è l'intestatario fiscale?</legend>
     <label><input type="radio" name="edit-payer-mode" checked={payerMode==='self'} onChange={() => {setPayerMode('self');payerKey.current=requestKey()}} /> Il paziente stesso</label>
     <label><input type="radio" name="edit-payer-mode" checked={payerMode==='existing'} onChange={() => {setPayerMode('existing');payerKey.current=requestKey()}} /> Un'altra persona già registrata</label>
@@ -246,10 +296,10 @@ export function PatientDetail({ boot, financeBoot, patient, center, feedback, in
   {payerMode==='new' && <>
     <Field label="Nome intestatario" required><input required maxLength={140} value={payerFirst} onChange={e => {setPayerFirst(e.target.value);payerKey.current=requestKey()}} /></Field>
     <Field label="Cognome intestatario" required><input required maxLength={140} value={payerLast} onChange={e => {setPayerLast(e.target.value);payerKey.current=requestKey()}} /></Field>
-    <Field label="Identificativo fiscale intestatario" required><input required maxLength={50} value={payerTaxId} onChange={e => {setPayerTaxId(e.target.value);payerKey.current=requestKey()}} /></Field>
+    {!profile?.demo_billing && <Field label="Codice fiscale intestatario" required><input required maxLength={16} minLength={16} value={payerTaxId} onChange={e => {setPayerTaxId(e.target.value);payerKey.current=requestKey()}} /></Field>}
   </>}
   <Field label="Motivo della modifica" required><textarea required value={payerReason} onChange={e => {setPayerReason(e.target.value);payerKey.current=requestKey()}} maxLength={500} /></Field>
   <FormError error={payerError} />
-  <div className="form-actions"><Button type="button" variant="secondary" onClick={() => setPayerOpen(false)}>Annulla</Button><Button type="submit" disabled={payerBusy || !payerReason.trim() || (payerMode==='existing'&&!payerCustomer) || (payerMode==='new'&&(!payerFirst.trim()||!payerLast.trim()||!payerTaxId.trim()))}>{payerBusy?'Salvataggio…':'Salva intestatario'}</Button></div>
+  <div className="form-actions"><Button type="button" variant="secondary" onClick={() => setPayerOpen(false)}>Annulla</Button><Button type="submit" disabled={payerBusy || !payerReason.trim() || (payerMode==='existing'&&!payerCustomer) || (payerMode==='new'&&(!payerFirst.trim()||!payerLast.trim()||(!profile?.demo_billing&&!payerTaxId.trim())))}>{payerBusy?'Salvataggio…':'Salva intestatario'}</Button></div>
 </form></Modal>}</>
 }

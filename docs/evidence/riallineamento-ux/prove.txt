@@ -1,0 +1,133 @@
+Prove isolate del 17 dicembre 2026 · 5cdaca412df2c9faba7bd30d198ee2e039e85cd5
+
+Applicazione compilata da git archive. Servizi backend, websocket e frontend sulla medesima immagine.
+
+PASS full single-stack source parity
+#17 2.141 PASS full single-stack image parity
+#17 62.05 PASS full single-stack image parity
+READY
+
+Regressioni Python · unittest discover -s tests -q
+
+Ran 282 tests in 2.946s
+OK (skipped=4)
+
+TypeScript · npm run typecheck completato con codice 0.
+
+Playwright mirati dopo i rilievi su d3086d1, componenti invariati sul commit finale
+
+  22 passed (59.4s)
+
+  24 passed (1.2m)
+
+Chromium 1440 e 390 sul clone finale
+
+riepilogo 1440 OK
+fatture 1440 OK
+spese 1440 OK
+prospetto 1440 OK
+servizi 1440 OK
+agenda 1440 OK
+prenotazione 1440 OK
+riepilogo 390 OK
+fatture 390 OK
+spese 390 OK
+prospetto 390 OK
+servizi 390 OK
+agenda 390 OK
+prenotazione 390 OK
+
+Salvataggio dopo pagamento da browser su d3086d1
+
+native saved without new payment
+fattura-saldata 1440 OK
+fattura-saldata 390 OK
+
+Rilettura della seduta sul clone finale
+
+ux-fatturata 1440 OK
+ux-fatturata 390 OK
+
+Riepiloghi da entrambe le sedi e PDF finale
+
+staff 25
+invoices 3
+totals 10.00 26.40
+invoices 3
+totals 10.00 26.40
+3 invoices, 2 customer payments, latest balance zero. No emails.
+preview 3230 True True True
+PASS
+
+[PRINT-UAT] sales desktop {"frame":794,"document":794,"scroll":794,"headers":3,"right":785.5,"outerWidth":1424,"outerScroll":1424} multipage PDF pages 4
+[PRINT-UAT] sales mobile {"frame":794,"document":794,"scroll":794,"headers":3,"right":785.5,"outerWidth":374,"outerScroll":798} multipage PDF pages 4
+
+Chiamate dirette con permessi limitati, sedi errate e cambio importo
+
+role professional
+denied bootstrap
+denied records
+denied incoming
+denied patients
+denied compensation-cross
+denied queue
+denied dashboard
+denied csv
+denied pdf
+denied configure
+denied decide
+denied refresh
+role guest
+denied bootstrap
+denied records
+denied incoming
+denied patients
+denied compensation-cross
+denied queue
+denied dashboard
+denied csv
+denied pdf
+denied configure
+denied decide
+denied refresh
+denied records-invalid-anchor
+denied dashboard-invalid-anchor
+denied pdf-wrong-center
+denied patients-invalid-anchor
+denied changed-rate
+retry configured exactly two rules
+rollback True
+
+Ripetizioni e atomicità con errore nella seconda sede
+
+rule 1 same mode replay OK
+rule 1 cross-mode reuse denied
+unchanged after cross-mode True
+rule 0 same mode replay OK
+rule 0 cross-mode reuse denied
+unchanged after cross-mode True
+decide 1 same mode replay OK
+decide 1 cross-mode reuse denied
+unchanged after cross-mode True
+decide 0 same mode replay OK
+decide 0 cross-mode reuse denied
+unchanged after cross-mode True
+exception in second branch rolls back first branch with audit
+rollback verified
+
+Accessi contemporanei allo stesso account di test, limite riprodotto sul clone
+
+separate 200 200
+failure 500 OperationalError
+desktop and mobile [ 200, 500 ]
+failure 500 OperationalError
+desktop and mobile [ 200, 500 ]
+failure 500 OperationalError
+desktop and mobile [ 500, 200 ]
+
+Accessi contemporanei con due utenti di prova diversi
+
+separate 200 200
+desktop and mobile [ 200, 200 ]
+desktop and mobile [ 200, 200 ]
+desktop and mobile [ 200, 200 ]

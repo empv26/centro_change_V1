@@ -37,7 +37,7 @@ async function checkFinance(browser, fixture, {contextFor,login,artifacts,progre
       const page=await context.newPage()
       await login(page,fixture.users.director)
       progress('pagamenti pazienti '+width)
-      await open(page,f.center,'Finanza')
+      await open(page,f.center,'Amministrazione')
       await page.getByRole('tab',{name:'Pagamenti pazienti'}).click()
       await select(page,'Paziente',f.patient,f.label)
       const ledger=page.getByRole('region',{name:'Posizione pagamenti del paziente'})
@@ -53,7 +53,7 @@ async function checkFinance(browser, fixture, {contextFor,login,artifacts,progre
         assert.ok(f.cash_methods.includes(await paymentMethod.inputValue()), 'The selected method must post to the fixture cash account')
         await ledger.getByLabel('Causale').fill('Pagamento cumulativo sintetico browser')
         const posted=page.waitForResponse(r=>r.url().endsWith('finance.patient_billing.process') && r.request().method()==='POST')
-        await ledger.getByRole('button',{name:'Registra pagamento e genera fattura',exact:true}).click()
+        await ledger.getByRole('button',{name:'Registra pagamento e crea fattura',exact:true}).click()
         const res=await posted
         assert.equal(res.status(),200)
         const accounting=(await res.json()).message
@@ -103,7 +103,7 @@ async function checkFinance(browser, fixture, {contextFor,login,artifacts,progre
     await openStatement(panel,(await (await own).json()).message,statementName)
     const detail=page.getByRole('dialog',{name:'Prospetto compensi'})
     await detail.getByText(/Pubblicato nell’area personale/).waitFor()
-    assert.equal(await panel.getByRole('button',{name:'Nuova condizione'}).count(),0)
+    assert.equal(await panel.getByRole('button',{name:'Modifica compenso'}).count(),0)
     await detail.screenshot({path:path.join(artifacts,'compensi-personali-mobile.png'),animations:'disabled'})
   } finally {await personal.close()}
 }

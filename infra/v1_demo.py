@@ -120,7 +120,7 @@ def browser(prefix):
             totals['guest']+=1
         else:
             totals.update(json.loads(line.split(' ',2)[2]))
-    if any(totals[k]!=v for k,v in dict(views=102,redirects=80,guest=26,downloads=48,tabs=62).items()):
+    if any(totals[k]!=v for k,v in dict(views=102,redirects=80,guest=26,downloads=32,tabs=68).items()):
         raise RuntimeError('Incomplete browser matrix')
     print('Chromium',dict(totals),flush=True)
     intake=run('v1_patient_browser.cjs')
@@ -150,11 +150,17 @@ frappe.conf.cc_fiscal_simulation_test=1
 result=ts_acceptance.run()
 assert result['status']=='PASS' and result['cleanup']=='rollback'
 """)
+        assert check(backend,'v1_month_acceptance.py','run(60, local=True)["rollback"]')
+        print('operational month PASS',flush=True)
         print('month', check(backend,'v1_month_acceptance.py','prepare_demo(**'+repr(profile)+')'),flush=True)
-        for script,fn in [('scope','run'),('role','run'),('role','run_transitions')]:
+        for script,fn in [('scope','run'),('role','run'),('role','run_transitions'),('role','invoice_registers')]:
             print(script,fn,check(backend,'v1_'+script+'_acceptance.py',fn+'()'),flush=True)
         print('regressions',check(backend,'v1_role_acceptance.py','run_regressions()'),flush=True)
+        ready = (HERE/'v1_role_acceptance.py').read_text() + '\n' + (HERE/'v1_ready_acceptance.py').read_text()
+        for scenario in ('mail_workday','finance_day','payer_after_free'):
+            print(scenario, execute(backend, ready + f'\nprint({scenario}(_fixture))').decode().strip().splitlines()[-1], flush=True)
         web(prefix,clone.CLONE_IMAGE)
+        print('parallel logins', execute(backend, ready + '\nprint(parallel_logins(disposable_login_fixture))').decode().strip().splitlines()[-1], flush=True)
         for fn in ('run_http','run_live_permissions','run_post_guards','run_management_http'):
             print(fn,check(backend,'v1_role_acceptance.py',fn+'()'),flush=True)
         browser(prefix)

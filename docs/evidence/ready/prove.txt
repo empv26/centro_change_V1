@@ -1,0 +1,77 @@
+CC-V1-READY · Issue #18 · 17 dicembre 2026
+SHA applicativo 16ab507057518838bcf4baac0e9e97c28d5a046e
+Base b034663 · PR #19 · review https://github.com/empv26/centro_change_V1/pull/19#issuecomment-7810470726
+Solo prove sintetiche offline. Nessuna credenziale, coda di invio, attivazione o modifica UAT.
+
+Ambiente e riproduzione
+Frappe 16.50.0 con app e asset montati in sola lettura dal checkout, infrastruttura pinned
+della base UAT e50c0ef. MariaDB e Redis dedicati, reti interne, Site temporanei.
+I test sono stati eseguiti per gruppi in processi distinti. Non è un rilascio o una nuova immagine UAT.
+Per ricreare lo scenario partire da docs/qa/DEMO-INTEGRATA-V1.md e infra/v1_demo.py.
+Usare solo un clone isolato vuoto. Preparazione dati con v1_month_acceptance.prepare_demo().
+I gruppi con rollback vanno eseguiti prima delle scritture HTTP e delle modifiche tramite browser.
+Per la prova aggiuntiva sul PDF eseguire monthly_pdf(_fixture) insieme ai moduli
+infra/v1_role_acceptance.py e infra/v1_ready_acceptance.py nello stesso contesto di prova.
+
+PASS python3 -B infra/verify_full_single_stack.py --source
+PASS python3 -B -m unittest discover -s tests -q · 288 casi, 4 esclusi
+PASS frontend/premium · npm run typecheck · npm run build
+PASS git diff --check
+PASS Chromium isolato · playwright test --config=playwright.feedback.config.ts --workers=2
+Suite completa sul frontend invariato da 95e0491, 310 superati, 8 esclusi, nessun errore.
+Prove mirate, 12 su 12 a 1440 e 390 px con API simulate su 5183.
+Prove sul clone con lo stesso frontend e gli script di verifica dei tre percorsi del rapporto.
+Il browser ha registrato due nuovi intestatari sintetici. Il salvataggio senza motivo è disabilitato.
+Dopo HTTP 200, ricaricamento e riapertura appaiono nome e selezione della persona collegata.
+Ripetute le prove di modifica, disattivazione e riattivazione a 24 ore e simulazione singola fattura.
+Sei schermate dal clone della revisione finale. Nessuno scorrimento orizzontale della pagina.
+
+AC-1
+Prima, una risposta 500 in ognuna delle tre coppie sullo stesso identificativo.
+Dopo, parallel_logins con tre coppie sullo stesso account e tre su account distinti.
+Dodici accessi con verifica identità riusciti. Nessuna misura di capacità generale.
+v1_template_acceptance.run · 8 modelli, coda invariata, rollback.
+mail_workday · 6 eventi, 1 prova del modello predefinito, 12 dinieghi, nessun invio, rollback.
+Verificati limite delle 24 ore, appuntamento cancellato, cambio orario, account, reset,
+azione sulla fattura, ruoli, sito senza silenziamento, conflitti, duplicati e destinatario fittizio.
+
+AC-2
+finance.dev_acceptance.run · 107 controlli e rollback.
+v1_local_acceptance.run · fattura fornitore 100, pagamenti 40 e 60, replay e rollback.
+v1_month_acceptance.run · 21 giorni, 2 colloqui gratuiti, 23 fatture, 40 documenti di prova.
+1.012 EUR fatturati, 468 incassati, 544 residui. Compensi fittizi 506, spesa 100,
+fornitore pagato 40, residuo 60, margine 406. Società unica su due sedi, rollback.
+finance_day · anticipo 15 su 44, residuo 29 poi 0, cumulativa 88, nota di credito
+-88, annullamento e riemissione 44, tre fatture conteggiate, replay e rollback.
+invoice_registers · 4 ruoli, 10 dinieghi, 23 fatture, 2 Excel e 1 PDF.
+monthly_pdf · 23 pagine in 6,03 s, 150 pagine in 37,84 s, 151 rifiutate.
+Per il limite sono stati ripetuti i documenti del mese. Verifica del numero di pagine con pypdf.
+Picco RSS processo Python da 128428 a 318892 KiB, picco figli 316364 KiB.
+Valori non sommabili, rilevati con resource.getrusage durante altre prove sul medesimo host.
+Singolo processo di collaudo con limite container di 1280 MiB. Nessuno SLA o carico di produzione.
+
+AC-3
+110 ID univoci e tutti i 31 elementi da configurare, confermare o integrare hanno informazione,
+responsabile, conseguenza e attività. Vedere docs/qa/AVVIO-V1.md e la matrice CSV.
+payer_after_free · un evento con motivo e attore, replay senza duplicazione, rollback.
+Nove dinieghi fra profilo limitato, motivo vuoto, versione superata, prezzo positivo, tipo ordinario,
+seconda prenotazione nell’altra sede, fattura, pagamento e riuso della chiave con motivo diverso.
+Prima della correzione la chiamata legacy sul clone consentiva a tre profili la riassegnazione.
+Dopo la correzione ciascuno riceve un diniego. Il controllo HTTP sulle due sedi conferma
+6 ripetizioni del collegamento invariato e 12 rifiuti fra vecchia API e inizializzazione privata.
+
+AC-4
+v1_scope_acceptance.run · 6 oscuramenti, 88 di residuo condiviso, due sedute per la direzione,
+una per ciascun professionista, rollback.
+v1_role_acceptance.run · 316 consentiti e 488 negati, due sedi e otto profili.
+run_transitions · 2 assegnazioni, 2 spostamenti, 2 richiusure e 2 pagamenti parziali, rollback.
+run_regressions · 167 controlli integrazione, 3 di audit e 8 sulle conferme.
+run_http · 140 letture consentite e 180 negate.
+run_live_permissions · 48 scritture e 146 letture riuscite, 94 scritture e 68 letture negate,
+2 PDF troncati respinti. run_management_http · 24 scritture riuscite, 122 negate e 10 letture negate.
+run_post_guards · 100 metodi per ciascuna prova Guest e CSRF, 14 prime azioni.
+v1_month_browser.cjs · frontend 95e0491 invariato nella revisione finale. 102 viste, 68 schede,
+32 download, 80 reindirizzamenti, 26 prove Guest, 4947 controlli interattivi verificati.
+
+Le due review separate sono riportate sulla PR #19. I controlli GitHub e le decisioni
+di accettazione, aggiornamento UAT, merge e rilascio restano separati dalle prove qui riportate.

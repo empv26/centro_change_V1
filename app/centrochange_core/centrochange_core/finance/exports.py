@@ -4,6 +4,7 @@ from decimal import Decimal
 from io import StringIO
 
 import frappe
+from centrochange_core.finance.guards import administration_centers
 
 from centrochange_core.finance import economics, native_reports
 from centrochange_core.operations.reporting import safe_cell
@@ -43,8 +44,8 @@ def _download(filename, header, rows):
 
 
 @frappe.whitelist(methods=['GET'])
-def management(center, start, end, practitioner=None, category=None):
-    data = economics.dashboard(center, start, end, practitioner, category)
+def management(center, start, end, practitioner=None, category=None, company_anchor=None):
+    data = economics.dashboard(center, start, end, practitioner, category, company_anchor=company_anchor)
     rows = []
     for row in data['documents']:
         rows.append(['Dettaglio', frappe.utils.formatdate(row['date'], 'dd/MM/yyyy'), row['label'],
@@ -57,7 +58,7 @@ def management(center, start, end, practitioner=None, category=None):
 
 
 @frappe.whitelist(methods=['GET'])
-def accounting(center, start, end, register):
+def accounting(center, start, end, register, company_view=0):
     branch, start, end = native_reports._scope(center, start, end)
     types = {'sales':'Sales Invoice', 'purchases':'Purchase Invoice', 'payments':'Payment Entry',
              'receivables':'Sales Invoice'}
@@ -65,6 +66,11 @@ def accounting(center, start, end, register):
         frappe.throw('Seleziona un registro disponibile.')
     filters = dict(company=branch.cc_company, cc_center=branch.name, docstatus=1,
                    posting_date=['between', [start, end]])
+    if frappe.utils.cint(company_view):
+        offices = administration_centers(center)
+        for office in offices:
+            native_reports._scope(office, start, end)
+        filters['cc_center'] = ['in', offices]
     if register == 'receivables':
         filters['outstanding_amount'] = ['>', 0]
     payments = register == 'payments'
@@ -73,13 +79,13 @@ def accounting(center, start, end, register):
                'paid_from_account_currency','paid_to_account_currency'] if payments else
               [party,'currency','net_total','grand_total','outstanding_amount','due_date','return_against','amended_from'])
     # get_list applies native row policies including all centers on a cumulative invoice.
-    docs = frappe.get_list(types[register], filters=filters, fields=['name','posting_date',*fields],
+    docs = frappe.get_list(types[register], filters=filters, fields=['name','posting_date','cc_center',*fields],
                            order_by='posting_date asc, name asc', page_length=native_reports.MAX_ROWS+1)
     if len(docs) > native_reports.MAX_ROWS:
         frappe.throw('Riduci il periodo per esportare al massimo 2.000 documenti.')
     rows = []
     for doc in docs:
-        row = [branch.name, doc.name, frappe.utils.formatdate(doc.posting_date,'dd/MM/yyyy')]
+        row = [doc.cc_center, doc.name, frappe.utils.formatdate(doc.posting_date,'dd/MM/yyyy')]
         if payments:
             if doc.payment_type not in ('Pay','Receive') or doc.party_type not in ('Supplier','Customer'):
                 continue

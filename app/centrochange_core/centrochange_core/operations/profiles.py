@@ -93,8 +93,11 @@ def patient_detail(center, name):
     fiscal = {}
     if is_manager():
         customer = doc.get('customer')
-        fiscal = {'fiscal_customer': customer, 'fiscal_payer_external': bool(doc.get('cc_external_payer')),
+        fiscal = {'demo_billing': frappe.conf.get('cc_synthetic_dev') == 1, 'fiscal_customer': customer, 'fiscal_payer_external': bool(doc.get('cc_external_payer')),
                   'fiscal_customer_label': frappe.db.get_value('Customer',customer,'customer_name') if customer else None}
+        if active and customer:
+            from centrochange_core.finance import billing_data
+            fiscal['billing'] = billing_data.status(frappe.get_doc('Customer', customer))
     return {**{field: doc.get(field) for field in ('name', 'patient_name', 'first_name', 'last_name', 'email', 'mobile', 'phone', 'modified',
                         'cc_address_street', 'cc_address_house_number', 'cc_address_postal_code', 'cc_address_city', 'cc_address_province')},
             **({'cc_ts_preference': doc.get('cc_ts_preference')} if is_manager() else {}), **fiscal,
@@ -109,16 +112,36 @@ def fiscal_payers(center, search=''):
     needle=bounded(search,'Ricerca intestatario',100,required=False).casefold()
     # Match before limiting. Use literal substring search, including % and _.
     rows=frappe.db.sql("""
-        select c.name, c.customer_name, c.tax_id from tabCustomer c
+        select c.name, c.customer_name, coalesce(nullif(c.fiscal_code,''),c.tax_id) as tax_id from tabCustomer c
         where c.disabled=0 and (exists (select 1 from tabPatient p join `tabCC Patient Assignment` a on a.patient=p.name
                        where a.center=%s and p.customer=c.name)
                or exists (select 1 from `tabCC Economic Source Link` e where e.center=%s and e.customer=c.name))
-          and (locate(%s, c.customer_name) or locate(%s, c.name) or locate(%s, c.tax_id))
+          and (locate(%s, c.customer_name) or locate(%s, c.name) or locate(%s, coalesce(nullif(c.fiscal_code,''),c.tax_id)))
         order by c.customer_name, c.name limit 50
     """, (center, center, needle, needle, needle), as_dict=True)
     result=[{'name':row.name,'label':row.customer_name or '',
              'tax_hint':('••••'+str(row.tax_id)[-4:]) if row.tax_id else ''} for row in rows]
     return result
+
+
+def _payer_history_locked(patient):
+    """The payer is shared across centers. Only one verified free intake is exempt."""
+    if any(frappe.db.get_value(dt, {'patient':patient}, 'name', for_update=True)
+           for dt in ('CC Economic Source Link', 'Sales Invoice', 'CC Operational Receipt', 'CC Patient Package')):
+        return True
+    visits = frappe.db.get_values('Patient Appointment', {'patient':patient},
+        ['name','appointment_type','cc_price_snapshot','cc_service_item','cc_package','cc_paid','paid_amount'],
+        as_dict=True, for_update=True, limit=2)
+    if not visits:
+        return False
+    visit = visits[0]
+    if (len(visits) != 1 or visit.cc_price_snapshot != 0 or not visit.cc_service_item
+            or visit.cc_package or visit.cc_paid or visit.paid_amount or not visit.appointment_type):
+        return True
+    if not frappe.db.get_value('Appointment Type', visit.appointment_type, 'cc_first_meeting', for_update=True):
+        return True
+    # Closing a free intake creates an unpaid settlement. Any earlier payment still counts.
+    return bool(frappe.db.get_value('CC Settlement', {'appointment':visit.name,'paid':1}, 'name', for_update=True))
 
 
 @frappe.whitelist(methods=['POST'])
@@ -147,9 +170,11 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         first=bounded(payer_first_name,'Nome intestatario',140,required=False)
         last=bounded(payer_last_name,'Cognome intestatario',140,required=False)
         tax_id=bounded(payer_tax_id,'Identificativo fiscale',50,required=False)
+        if tax_id and frappe.conf.get('cc_synthetic_dev') == 1:
+            frappe.throw('Nella demo il sistema genera i dati fiscali. Lascia vuoto il codice fiscale.')
         if mode=='existing' and (not selected or first or last or tax_id):
             frappe.throw('Seleziona un intestatario già registrato.')
-        if mode=='new' and (selected or not first or not last or not tax_id):
+        if mode=='new' and (selected or not first or not last or (not tax_id and frappe.conf.get('cc_synthetic_dev') != 1)):
             frappe.throw('Compila i dati del nuovo intestatario fiscale.')
         if mode=='self' and (selected or first or last or tax_id):
             frappe.throw('Il paziente stesso non richiede altri dati.')
@@ -173,23 +198,20 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
         _patient(center,doc)
         if not expected_version or str(doc.modified)!=str(expected_version):
             frappe.throw('La scheda è stata modificata: ricaricala.')
-        # The relationship can affect all centers; refuse changes once a session
-        # or economic source exists anywhere, not merely in the selected center.
-        if any(frappe.db.get_value(dt, {'patient':doc.name}, 'name', for_update=True)
-               for dt in ('Patient Appointment', 'CC Economic Source Link', 'Sales Invoice')):
-            frappe.throw('Intestatario non modificabile con appuntamenti o documenti esistenti. Richiedi una rettifica amministrativa.')
+        if _payer_history_locked(doc.name):
+            frappe.throw('Puoi cambiare intestatario solo prima delle sedute a pagamento e senza documenti economici. È ammesso solo il primo colloquio gratuito.')
         before=doc.get('customer')
         if mode=='existing':
             next_customer=_fiscal_existing_in_center(center,selected)
         elif mode=='new':
             next_customer=_fiscal_customer_create(first+' '+last,tax_id)
         else:
-            next_customer = _fiscal_customer_create(doc.patient_name) if doc.get('cc_external_payer') else before
+            next_customer = _fiscal_customer_create(doc.patient_name) if doc.get('cc_external_payer') or not before else before
         changed = next_customer != before or bool(doc.get('cc_external_payer')) != (mode != 'self')
         if changed:
             with internal_write('cc_finance_mapping_write'):
-                # Marley marks Customer set_only_once. Like bridge.map_patient, change
-                # only the guarded mapping after the locked no-history check above.
+                # Marley marks Customer set_only_once. Change
+                # only the guarded mapping after the locked history check above.
                 doc.db_set({'customer': next_customer, 'cc_external_payer': int(mode != 'self'),
                             'cc_fiscal_mapping_confirmed': 1})
                 doc.reload()
@@ -197,6 +219,56 @@ def patient_fiscal_payer_save(center,name,payer_mode,expected_version,request_ke
                {'request_key_hash':digest,'fingerprint':fingerprint,'customer_hash':sha256(str(before).encode()).hexdigest()},
                {'customer_hash':sha256(str(next_customer).encode()).hexdigest(),'external':mode!='self'},reason_text)
         return {'name':doc.name,'modified':str(doc.modified),'replay':False}
+    return _atomic_provision(apply)()
+
+
+@frappe.whitelist(methods=['POST'])
+@retry_deadlock_once
+def patient_billing_complete(center, name, expected_customer, version, request_key,
+                             code='', street='', city='', cap='', province='', shared=0):
+    """Only add missing data to the current payer of an active patient."""
+    import json
+    from hashlib import sha256
+    from centrochange_core.finance import billing_data
+    from centrochange_core.finance.guards import require_company
+    from centrochange_core.security.audit import append, serialize
+    from centrochange_core.security.lifecycle import lock
+
+    def apply():
+        lock()
+        manager(center)
+        require_operational_center(center)
+        require_company(center)
+        patient = frappe.get_doc('Patient', bounded(name, 'Paziente'), for_update=True)
+        patient.check_permission('write')
+        if not frappe.db.get_value('CC Patient Assignment',
+                {'patient':patient.name,'center':center,'active':1}, 'name', for_update=True):
+            frappe.throw('Paziente non disponibile per questo centro', frappe.PermissionError)
+        if not patient.customer or patient.customer != expected_customer:
+            frappe.throw('Intestatario cambiato. Ricarica la scheda prima di continuare.')
+        customer = frappe.get_doc('Customer', patient.customer, for_update=True)
+        missing = billing_data.status(customer)
+        if not missing:
+            frappe.throw('Verifica che l’intestatario sia una persona attiva.')
+        key = sha256(bounded(request_key, 'Chiave richiesta', 160).encode()).hexdigest()
+        fingerprint = sha256(serialize([center, patient.name, customer.name, version, code, street,
+                                        city, cap, province, shared]).encode()).hexdigest()
+        event = 'PATIENT_BILLING_DATA_ADDED'
+        previous = frappe.db.get_value('CC Audit Event', {'event_type':event, 'actor':frappe.session.user,
+            'reference_name':patient.name, 'before_state':['like','%'+key+'%']}, 'before_state', for_update=True)
+        if previous:
+            if json.loads(previous).get('fingerprint') != fingerprint:
+                frappe.throw('Richiesta già usata con dati diversi.')
+            return {'name':patient.name,'replay':True}
+        if version != missing['version']:
+            frappe.throw('Dati cambiati. Ricarica la scheda prima di continuare.')
+        if missing['shared'] and str(shared) != '1':
+            frappe.throw('Conferma i dati per l’intestatario condiviso.')
+        billing_data.complete(customer, missing, code, street, city, cap, province)
+        append(event,'Patient',patient.name,{'request_key_hash':key,'fingerprint':fingerprint},
+               {'center':center,'code_added':missing['code'],'address_added':missing['address'],
+                'shared':missing['shared']},'Completamento dati per la fattura')
+        return {'name':patient.name,'replay':False}
     return _atomic_provision(apply)()
 
 
@@ -415,6 +487,8 @@ def practitioner_create(center, first_name, last_name, email, request_key, reaso
             if reset.path != '/update-password' or not reset.query.startswith('key='):
                 frappe.throw('Impossibile preparare il primo accesso in sicurezza.')
             result['first_access_url'] = '/cc-first-access#' + reset.query
+            from centrochange_core.operations import mail_events
+            mail_events.access('activate', user, result['name'])
             if getattr(frappe.local, 'request', None):
                 frappe.local.response_headers['Cache-Control'] = 'private, no-store, no-cache, max-age=0'
         return result
@@ -472,8 +546,10 @@ def practitioner_regenerate_access(center, name, expected_version, request_key, 
     reset = urlsplit(frappe.get_doc('User', user, for_update=True)._reset_password(send_email=False))
     if reset.path != '/update-password' or not reset.query.startswith('key='):
         frappe.throw('Impossibile preparare il primo accesso in sicurezza.')
-    append('PRACTITIONER_ACCESS_LINK_ROTATED', doc.doctype, doc.name,
+    event = append('PRACTITIONER_ACCESS_LINK_ROTATED', doc.doctype, doc.name,
            {'request_key_hash':key, 'fingerprint':fingerprint}, {'center':center}, reason)
+    from centrochange_core.operations import mail_events
+    mail_events.access('reset', user, event)
     if getattr(frappe.local, 'request', None):
         frappe.local.response_headers['Cache-Control'] = 'private, no-store, no-cache, max-age=0'
     return {'name':doc.name, 'replay':False, 'first_access_url':'/cc-first-access#' + reset.query}

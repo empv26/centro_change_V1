@@ -65,7 +65,7 @@ export function paymentMethodLabel(name: unknown, configured?: Record<string, st
 const syntheticAuditRoles: Record<string, string> = {
   m: 'Manager di prova', s: 'Segreteria di prova', a: 'Professionista di prova A',
   b: 'Professionista di prova B', c: 'Professionista di prova C',
-  f: 'Finanza di prova', t: 'Contabilità di prova'
+  f: 'Amministrazione di prova', t: 'Commercialista di prova'
 }
 
 export const auditActorName = (value: unknown) => {

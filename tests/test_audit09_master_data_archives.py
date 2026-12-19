@@ -108,6 +108,8 @@ class Audit09MasterDataSearchTest(ScopedApiTest):
         self.guards.roles = lambda: ['CC Manager']
         finance_guards = types.ModuleType('centrochange_core.finance.guards')
         finance_guards.require_finance = lambda center: None
+        finance_guards.administration_centers = lambda center: ['A', 'B']
+        self.frappe.utils = types.SimpleNamespace(cint=int)
         finance_guards.allowed = lambda write=False: True
         finance_pkg = types.ModuleType('centrochange_core.finance')
         finance_pkg.professional_economics = types.SimpleNamespace(POLICY={})
@@ -144,7 +146,9 @@ class Audit09MasterDataSearchTest(ScopedApiTest):
                 def listing(dt, filters=None, fields=None, order_by=None, start=0, page_length=20, **kwargs):
                     observed.clear()
                     observed.update({'doctype': dt, 'filters': filters, 'start': start, 'page_length': page_length, **kwargs})
-                    filtered = [r for r in dataset if r['cc_center'] == filters.get('cc_center')]
+                    scope = filters.get('cc_center')
+                    offices = scope[1] if isinstance(scope,list) else [scope]
+                    filtered = [r for r in dataset if r['cc_center'] in offices]
                     or_f = kwargs.get('or_filters')
                     if or_f:
                         needle = list(or_f.values())[0][1].strip('%')
@@ -172,6 +176,12 @@ class Audit09MasterDataSearchTest(ScopedApiTest):
                 self.assertFalse(s_res['has_more'])
                 self.assertEqual(s_res['rows'][0]['name'], f'{doctype[:3].upper()}-0520')
                 self.assertIn('or_filters', observed)
+
+                dataset.extend([dict(dataset[0],name='B1',cc_center='B'),dict(dataset[1],name='C1',cc_center='C')])
+                combined = reporting.records('A',doctype,limit=100,offset=500,company_view=1)
+                self.assertEqual(len(combined['rows']),26)
+                self.assertEqual(combined['rows'][-1]['name'],'B1')
+                self.assertFalse(combined['has_more'])
 
                 # 4. Unpaginated legacy call (limit=None) still enforces the 500-row cap
                 with self.assertRaises(Invalid):

@@ -51,7 +51,6 @@
 .searchable-select{position:relative}.searchable-select>label{display:block}.combobox-shell{position:relative}.combobox-shell input{padding-right:36px}.combobox-clear{position:absolute;right:4px;top:4px;width:30px;height:30px;border:0;border-radius:7px;background:transparent;color:var(--muted);font-size:21px;line-height:1}.combobox-clear:hover,.combobox-clear:focus-visible{background:#eaf5ff;color:#217bc7}.combobox-options{position:absolute;left:0;right:0;top:100%;z-index:55;max-height:220px;overflow:auto;background:#fff;border:1px solid #cbd9e6;border-radius:9px;box-shadow:0 12px 25px #1930492b;padding:4px}.combobox-options [role=option]{display:block;width:100%;border:0;border-radius:6px;background:#fff;color:#2e4055;padding:9px 10px;text-align:left;overflow-wrap:anywhere}.combobox-options [role=option]:hover,.combobox-options [role=option].active{background:#eaf5ff;color:#176cae}.combobox-options p{margin:0;padding:9px;color:var(--muted)}.patient-back{border:0;background:transparent;color:#217bc7;padding:0 0 20px;font-weight:700;text-align:left}.patient-back:focus-visible{outline:2px solid #217bc7;outline-offset:3px}.patient-appointment-detail .property-list{margin-top:18px}
 .combobox-error{color:#a6444a;font-weight:600}.searchable-select [aria-invalid=true]{border-color:#d16166}
 .audit-filters{align-items:end}.audit-search{display:flex;align-items:end;gap:12px;padding:16px var(--panel-inset)}.audit-search .field{margin:0;flex:1}.audit-pager{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;color:var(--muted);font-size:12px}.audit-changes>div{padding:12px 0;border-bottom:1px solid var(--line)}.audit-changes strong{text-transform:capitalize;color:#3f546b}.audit-changes p{overflow-wrap:anywhere;margin:6px 0}.audit-changes span{font-weight:700;color:#72849a}@media(max-width:700px){.audit-search{flex-direction:column;align-items:stretch}.audit-search .field{width:100%}}
-.catalog-practitioners{margin-top:18px}.catalog-practitioners .schedule-card{min-height:120px}.catalog-practitioners .schedule-card h3{margin-bottom:12px}
 .report-currency{border-bottom:1px solid var(--line)}.report-currency:last-of-type{border-bottom:0}.report-group{padding:16px 20px 18px;border-bottom:1px dashed var(--line)}.report-group:last-child{border-bottom:0}.report-group-title{margin:0 0 12px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#475e77}.report-group .scope-note{margin:12px 0 0;font-size:12px;color:#6b8098}.report-currency .metrics-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 .synthetic-banner{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;background:#fff8e8;border:1px solid #ead7a5;color:#694b15;border-radius:10px;padding:12px 16px;margin-bottom:18px;font-size:13px}.synthetic-banner strong{font-size:14px}.archive-layout{display:grid;grid-template-columns:224px minmax(0,1fr);gap:18px;align-items:start}.archive-menu{background:white;border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:var(--shadow)}.archive-menu h2{font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;padding:12px 10px 5px;margin:0}.archive-menu button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:#53667b;padding:10px;border-radius:8px;font-size:12px;font-weight:650;cursor:pointer}.archive-menu button span{color:#94a1af;font-variant-numeric:tabular-nums}.archive-menu button.active{background:#eaf5ff;color:#236fa8}.archive-menu button:hover:not(:disabled){background:#f3f8fc}.archive-menu button:disabled{opacity:.45;cursor:not-allowed}.archive-panel{min-width:0}.archive-filters{padding:0 20px 18px}.archive-filters .search-inline{max-width:420px}.archive-notice{margin-top:16px}.synthetic-form-note{background:#fff8e8;color:#694b15;padding:10px 12px;border-radius:8px;font-size:12px;margin:0 0 20px}.archive-panel .table-scroll tr.clickable:focus-visible{outline:2px solid #2787ca;outline-offset:-2px}.archive-menu button:focus-visible,.tab-nav button:focus-visible,.nav-item:focus-visible{outline:2px solid #2787ca;outline-offset:2px}
 @media(max-width:960px){.archive-layout{grid-template-columns:1fr}.archive-menu{display:flex;gap:14px;overflow-x:auto}.archive-menu>div{min-width:180px}.archive-menu h2{padding-top:3px}}
@@ -553,7 +552,7 @@
 .week-cell .week-day-status { position:absolute; inset:4px 8px auto; max-height:54px; overflow:auto }
 .week-cell .week-sessions { position:absolute; top:66px; left:8px; right:8px; margin:0; background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--week-tick-height) - 1px),#eef3f7 calc(var(--week-tick-height) - 1px),#eef3f7 var(--week-tick-height)) }
 .week-slot { position:absolute; left:0; right:0; border-bottom:1px solid #eef3f7; pointer-events:none }
-.week-slot .week-add { position:absolute; right:0; bottom:0; margin:0; width:24px; height:24px; z-index:3; pointer-events:auto }
+.week-slot .week-add { position:absolute; inset:0; margin:0; pointer-events:auto }
 .week-professional strong small { display:block; font-weight:400; color:#53657a }
 .week-event em { font-style:normal; font-weight:500; font-size:9px }
 .week-event.service-colored,.rbc-event.service-colored { background:color-mix(in srgb,var(--service-color) 25%,white)!important; color:#203346!important; border-left:3px solid var(--service-color)!important }
@@ -570,7 +569,29 @@
 .settings-hours-row input,.settings-hours-row select { width:100%; min-width:0 }
 
 .rbc-day-slot .day-available-slot { position:relative }
-.rbc-day-slot .day-slot-control { position:absolute; z-index:3; right:1px; bottom:1px; width:auto; max-width:100%; min-height:0; height:22px; padding:0 4px; border:1px solid #d2e7f8; border-radius:6px; background:#f2f9ff; color:#245d86; font:inherit; font-size:10px; font-weight:600; line-height:1.2; cursor:pointer }
 .day-slot-control:focus-visible { outline:2px solid #2787ca; outline-offset:1px }
 .booking-assignment { margin:12px 0 }
 .booking-assignment p { margin:0 }
+
+.service-dot { display:inline-block; width:.75rem; height:.75rem; border-radius:50%; margin-right:.5rem; box-shadow:inset 0 0 0 1px #0001 }
+
+.calendar-day .rbc-header {
+  min-height: 54px;
+  height: auto;
+  padding: 6px 4px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+@media (max-width: 600px) {
+  .service-catalog table { width: 100%; min-width: 0; table-layout: fixed; }
+  .service-catalog :is(th,td) { padding: 12px 8px; white-space: normal; overflow-wrap: anywhere; }
+  .service-catalog :is(th,td):nth-child(2) { width: 68px; }
+  .service-catalog :is(th,td):last-child { width: 84px; text-align: right; }
+  .service-catalog :is(th,td):first-child { padding-left: 14px; }
+}
+
+.payer-options{margin:0 0 12px;padding:0;min-width:0;border:0}
+.payer-options legend{padding:0 0 4px;font-weight:600}
+.payer-options label{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer}
+.payer-options input[type=radio]{flex:none;width:17px;height:17px;margin:0;accent-color:var(--blue-dark)}

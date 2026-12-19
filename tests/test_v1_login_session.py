@@ -25,6 +25,39 @@ class LoginSession(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         self.guard = module.before_request
+        self.module = module
+        frappe.local = SimpleNamespace()
+        frappe.cache = Mock()
+        frappe.AuthenticationError = PermissionError
+        self.frappe = frappe
+
+    def test_login_lock_private_bounded_and_released_once(self):
+        cache = self.frappe.cache
+        lease = cache.lock.return_value
+        self.form['usr'] = '  Case@Example.invalid '
+        self.module.serialize_login(None)
+        key = cache.make_key.call_args.args[0]
+        self.assertNotIn('@', key)
+        cache.lock.assert_called_once_with(cache.make_key.return_value, timeout=30, blocking_timeout=5)
+        with patch.dict(sys.modules, {'redis.exceptions': SimpleNamespace(LockNotOwnedError=RuntimeError)}):
+            self.module.release_login()
+            self.module.release_login()
+            lease.release.assert_called_once_with()
+            self.form['usr'] = 'case@example.invalid'
+            self.module.serialize_login(None)
+            self.assertEqual(cache.make_key.call_args.args[0], key)
+            lease.release.side_effect = RuntimeError
+            self.module.release_login()
+        self.assertIsNone(self.frappe.local.cc_login_lease)
+
+    def test_login_without_identifier_and_timeout(self):
+        self.module.serialize_login(None)
+        self.frappe.cache.lock.assert_not_called()
+        self.form['usr'] = 'test@example.invalid'
+        self.frappe.cache.lock.return_value.acquire.return_value = False
+        with self.assertRaises(PermissionError):
+            self.module.serialize_login(None)
+        self.assertFalse(hasattr(self.frappe.local, 'cc_login_lease'))
 
     def test_native_token_on_cookie_login(self):
         self.guard()

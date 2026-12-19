@@ -18,6 +18,7 @@ for lifecycle in (after_install, after_migrate):
 # Healthcare daily status writer; CC automation.catch_up owns session lifecycle.
 after_migrate.append("centrochange_core.scheduling.native_scheduler.configure")
 add_to_apps_screen = [{"name": "centrochange_core", "title": "Centro Change", "route": "/app/cc-unified-desk", "has_permission": "centrochange_core.operations.client_landing.app_visible"}]
+before_login = "centrochange_core.security.session.serialize_login"
 before_request = ["centrochange_core.security.session.before_request", "centrochange_core.finance.request_guard.before_request", "centrochange_core.security.diagnostics.before_request", "centrochange_core.security.api.before_request", "centrochange_core.operations.notes.request_guard"]
 
 permission_query_conditions = {
@@ -188,7 +189,7 @@ doctype_js = {
 before_request.append("centrochange_core.operations.website_brand.client_language")
 get_print_format_template = "centrochange_core.operations.website_brand.print_template_locale"
 boot_session = ["centrochange_core.operations.website_brand.client_time_format"]
-after_request = ["centrochange_core.security.response_cache.protect"]
+after_request = ["centrochange_core.security.response_cache.protect", "centrochange_core.security.session.release_login"]
 after_request.append("centrochange_core.operations.client_landing.redirect_launcher")
 doc_events["User"]["on_update"] = [doc_events["User"]["on_update"], "centrochange_core.operations.client_landing.configure_user"]
 before_request.append("centrochange_core.operations.website_brand.login_language")

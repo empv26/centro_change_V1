@@ -375,7 +375,7 @@ def presentation_intake_enabled():
 
 
 def _fiscal_customer_create(label, tax_id=None):
-    """Create one synthetic Customer within the caller's locked transaction."""
+    """Create one individual Customer within the caller's locked transaction."""
     from centrochange_core.scoped_api import bounded
     label = bounded(label, 'Intestatario fiscale', 140)
     tax_id = bounded(tax_id, 'Identificativo fiscale', 50, required=False) or None
@@ -387,7 +387,11 @@ def _fiscal_customer_create(label, tax_id=None):
         'territory': frappe.db.get_single_value('Selling Settings', 'territory'),
     }
     if tax_id:
-        values['tax_id'] = tax_id
+        if frappe.conf.get('cc_synthetic_dev') == 0:
+            from centrochange_core.finance.billing_data import unique_code
+            values['fiscal_code'] = unique_code(tax_id)
+        else:
+            values['tax_id'] = tax_id
     return frappe.get_doc(values).insert(ignore_permissions=True, ignore_mandatory=True).name
 
 
