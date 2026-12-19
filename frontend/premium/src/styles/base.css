@@ -1,0 +1,186 @@
+/* Base Typography, Controls & Button Hierarchy */
+*, *::before, *::after { box-sizing: border-box; }
+html {
+  margin: 0;
+  min-height: 100%;
+  width: 100%;
+  font-size: 16px;
+}
+body, #root {
+  margin: 0;
+  min-height: 100%;
+  width: 100%;
+  font-family: var(--cc-font);
+  font-size: var(--cc-text-base);
+  line-height: 1.5;
+  color: var(--cc-ink);
+  background: var(--cc-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, p { margin-top: 0; }
+h1 {
+  font-size: var(--cc-text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  color: var(--cc-ink);
+  margin-bottom: var(--cc-sp-2);
+}
+h2 {
+  font-size: var(--cc-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--cc-ink);
+  margin-bottom: var(--cc-sp-2);
+}
+h3 {
+  font-size: var(--cc-text-md);
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--cc-ink);
+}
+h4 {
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  color: var(--cc-ink-secondary);
+  margin-bottom: var(--cc-sp-2);
+}
+
+button, input, select, textarea { font-family: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: 0.52; }
+
+:where(button, a, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--cc-primary);
+  outline-offset: 2px;
+}
+
+.tabular, .metric-card strong, .invoice-hero-amount, td, time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified Button System (strict 4 variants + 40px height) */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--cc-control-h);
+  padding: 0 16px;
+  border-radius: var(--cc-radius-md);
+  border: 1px solid transparent;
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.button svg { width: 16px; height: 16px; flex-shrink: 0; }
+.button.primary {
+  background: var(--cc-primary);
+  color: #ffffff;
+  border-color: var(--cc-primary);
+  box-shadow: var(--cc-shadow-xs);
+}
+.button.primary:hover:not(:disabled) {
+  background: var(--cc-primary-hover);
+  border-color: var(--cc-primary-hover);
+}
+.button.secondary {
+  background: var(--cc-surface);
+  color: var(--cc-ink-secondary);
+  border-color: var(--cc-border-strong);
+  box-shadow: var(--cc-shadow-xs);
+}
+.button.secondary:hover:not(:disabled) {
+  background: var(--cc-surface-subtle);
+  border-color: #94a3b8;
+  color: var(--cc-ink);
+}
+.button.ghost {
+  background: transparent;
+  color: var(--cc-primary);
+  border-color: transparent;
+  padding-inline: 10px;
+}
+.button.ghost:hover:not(:disabled) {
+  background: var(--cc-primary-soft);
+  color: var(--cc-primary-hover);
+}
+.button.danger {
+  background: var(--cc-danger-bg);
+  color: var(--cc-danger);
+  border-color: var(--cc-danger-border);
+}
+.button.danger:hover:not(:disabled) {
+  background: #ffe4e6;
+  border-color: #fda4af;
+  color: var(--cc-danger-hover);
+}
+
+/* Unified Form Controls */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin-bottom: var(--cc-sp-4);
+  font-size: var(--cc-text-sm);
+  font-weight: 500;
+  color: var(--cc-ink-secondary);
+}
+.field input,
+.field select {
+  height: var(--cc-control-h);
+}
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: var(--cc-control-h);
+  padding: 8px 12px;
+  border: 1px solid var(--cc-border-strong);
+  border-radius: var(--cc-radius-sm);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: var(--cc-text-base);
+  font-weight: 400;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--cc-primary);
+  box-shadow: var(--cc-focus-ring);
+  outline: none;
+}
+.field textarea { min-height: 88px; resize: vertical; }
+.search-shell, .search-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--cc-control-h);
+  padding: 0 12px;
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border-strong);
+  border-radius: var(--cc-radius-sm);
+  color: var(--cc-muted);
+}
+.search-shell:focus-within, .search-inline:focus-within {
+  border-color: var(--cc-primary);
+  box-shadow: var(--cc-focus-ring);
+}
+.search-shell input, .search-inline input {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--cc-ink);
+  font-size: var(--cc-text-sm);
+  min-width: 0;
+  width: 220px;
+}
+
+@media (max-width: 760px) { .button { white-space: normal; } }

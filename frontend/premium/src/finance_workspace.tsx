@@ -1,3 +1,4 @@
+import { Download, FileText, Mail, ShieldCheck } from 'lucide-react'
 import { BalanceState, invoiceMoney, monthPeriod, PaymentFilter, PeriodPicker, RegisterSummary, type Period, type Summary } from './invoice_register'
 import { paymentMethodLabel } from './display_names'
 import { FinanceExports } from './finance_exports'
@@ -168,21 +169,30 @@ function InvoiceFiles({center,name,manager,currency}: {center:string;name:string
     return ()=>{live=false}
   },[name])
   const pdf='/api/method/centrochange_core.finance.documents.pdf?' + new URLSearchParams({center,doctype:'Sales Invoice',name})
-  return <><div className="button-group">
-    <a className="button secondary" href={pdf} target="_blank" rel="noreferrer">PDF e stampa</a>
-    {files.map(file=><a className="button secondary" download key={file.file_url} href={file.file_url}>Scarica XML · {file.file_name}</a>)}
-    {history?.can_simulate_mail&&<Button variant="secondary" disabled={running||mailRunning||!!mail} onClick={simulateMail}>{mailRunning?'Simulazione in corso…':'Simula email sulla fattura'}</Button>}
-    {manager&&<Button variant="secondary" disabled={running||mailRunning} onClick={check}>{running?'Verifica in corso…':'Verifica dati fiscali'}</Button>}
-  </div><FormError error={error}/><FormError error={issue}/>
-    {mail&&<p role="status">{mail}</p>}
+  return <>
+    <a className="button primary invoice-primary-cta" href={pdf} target="_blank" rel="noreferrer"><FileText size={16} aria-hidden="true"/> PDF e stampa</a>
+    {(files.length > 0 || history?.can_simulate_mail || manager) && <div className="invoice-action-grid">
+      {files.map(file=><a className="button secondary" download key={file.file_url} href={file.file_url} title={file.file_name}><Download size={15} aria-hidden="true"/> Scarica XML</a>)}
+      {manager&&<Button variant="secondary" disabled={running||mailRunning} onClick={check}><ShieldCheck size={15} aria-hidden="true"/> {running?'Verifica…':'Verifica dati fiscali'}</Button>}
+      {history?.can_simulate_mail&&<Button variant="secondary" className={files.length === 0 && !manager ? 'invoice-action-full' : ''} disabled={running||mailRunning||!!mail} onClick={simulateMail}><Mail size={15} aria-hidden="true"/> {mailRunning?'Simulazione…':'Simula email sulla fattura'}</Button>}
+    </div>}
+    <FormError error={error}/><FormError error={issue}/>
+    {mail&&<p className="detail-note-callout" role="status">{mail}</p>}
     <FormError error={historyError}/>
     {history && <>
-      {!!history.sessions?.length && <><h4>Sedute in fattura</h4>
-        <p>{history.sessions.map(d=>displayDate(d)).join(' · ')}</p></>}
-      <h4>Pagamenti collegati</h4>
-      {history.payments?.length ? history.payments.map((entry,i)=><p key={i}>
-        {displayDate(entry.date)} · {paymentMethodLabel(entry.method)} · <strong>{invoiceMoney(entry.amount,currency)}</strong>
-      </p>) : <p>Nessun pagamento collegato visibile.</p>}
+      {!!history.sessions?.length && <div className="invoice-info-card">
+        <h4>Sedute in fattura</h4>
+        <div className="invoice-info-list">{history.sessions.map((d,i)=><div className="invoice-info-row" key={i}><span>Seduta svolta</span><strong>{displayDate(d)}</strong></div>)}</div>
+      </div>}
+      <div className="invoice-info-card">
+        <h4>Pagamenti collegati</h4>
+        <div className="invoice-info-list">
+          {history.payments?.length ? history.payments.map((entry,i)=><div className="invoice-info-row" key={i}>
+            <span>{displayDate(entry.date)} · {paymentMethodLabel(entry.method)}</span>
+            <strong>{invoiceMoney(entry.amount,currency)}</strong>
+          </div>) : <p className="invoice-empty-note">Nessun pagamento collegato visibile.</p>}
+        </div>
+      </div>
     </>}
     {manager&&checks.length>0&&<section aria-live="polite">
       <h4>Verifica preliminare</h4>
@@ -230,13 +240,33 @@ function IssuedInvoices({boot,center,feedback,period,create}: Omit<Props,'operat
       ]}/></div>}
     {data && (page>0||data.has_more) && <div className="button-group"><Button variant="secondary" disabled={!page} onClick={()=>setPage(page-1)}>Precedente</Button><Button variant="secondary" disabled={!data.has_more} onClick={()=>setPage(page+1)}>Successiva</Button></div>}
     {selected && <Drawer title={selected.is_return?'Nota di credito':'Fattura emessa'} onClose={()=>setSelected(null)}>
-      <section className="detail-section" key={String(selected.name)}><h3>{demoText(selected.name)}</h3>
-      <p>{displayDate(selected.posting_date)} · {demoText(selected.party_label||selected.customer_name||selected.customer)}</p>
-      <p>Totale <strong>{invoiceMoney(selected.grand_total,selected.currency)}</strong> · <BalanceState state={selected.settlement}/></p>
-      {['partial','open'].includes(String(selected.settlement)) && <p>Ancora da incassare <strong>{moneyCell(selected.outstanding_amount)}</strong></p>}
-      {Number(selected.docstatus)===1 && <InvoiceFiles currency={selected.currency} manager={boot.is_manager} center={documentCenter} name={String(selected.name)}/>}
-      <FinanceActions row={selected} center={documentCenter} canWrite={boot.can_write} feedback={feedback} onChange={()=>setRevision(revision+1)}/>
-    </section></Drawer>}
+      <div key={String(selected.name)}>
+        <div className="invoice-drawer-content">
+          <div className="invoice-hero">
+            <div className="invoice-hero-top">
+              <div>
+                <h3 className="invoice-hero-number">{demoText(selected.name)}</h3>
+                <p className="invoice-hero-meta">{displayDate(selected.posting_date)} · {demoText(selected.party_label||selected.customer_name||selected.customer)}</p>
+              </div>
+              <BalanceState state={selected.settlement}/>
+            </div>
+            <div className="invoice-hero-total-row">
+              <span>Totale documento</span>
+              <strong className="invoice-hero-amount">{invoiceMoney(selected.grand_total,selected.currency)}</strong>
+            </div>
+            {['partial','open'].includes(String(selected.settlement)) && <div className="invoice-info-row">
+              <span>Ancora da incassare</span>
+              <strong>{moneyCell(selected.outstanding_amount)}</strong>
+            </div>}
+          </div>
+          {Number(selected.docstatus)===1 && <InvoiceFiles currency={selected.currency} manager={boot.is_manager} center={documentCenter} name={String(selected.name)}/>}
+        </div>
+        {boot.can_write && <div className="invoice-danger-zone">
+          <span className="invoice-danger-label">Azioni sul documento</span>
+          <FinanceActions row={selected} center={documentCenter} canWrite={boot.can_write} feedback={feedback} onChange={()=>setRevision(revision+1)}/>
+        </div>}
+      </div>
+    </Drawer>}
   </section>
 }
 

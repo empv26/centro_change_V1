@@ -13,7 +13,7 @@ export function FinanceActions({row, canWrite, feedback, onChange}: Props) {
   if (!canWrite) return null
   const actions=Number(row.docstatus)===0 ? [['submit','Approva fattura di prova']] : Number(row.docstatus)===2 ? [['amend','Rettifica e riemetti']] :
     [['cancel','Annulla documento'],...(row.is_return ? [] : [['credit','Nota di credito']])]
-  return <section className="finance-actions"><div className="button-group">{actions.map(([key,label])=><Button key={key} variant="secondary" onClick={()=>setAction(key)}>{label}</Button>)}</div>
+  return <section className="finance-actions"><div className="button-group">{actions.map(([key,label])=><Button key={key} variant={key === 'cancel' ? 'danger' : 'secondary'} onClick={()=>setAction(key)}>{label}</Button>)}</div>
     {action && <form onSubmit={event=>{
       event.preventDefault()
       const args:Row={name:row.name,reason}
